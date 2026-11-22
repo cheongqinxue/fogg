@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "FOGG",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "description": "Connect this browser to your FOGG account.",
+  "action": {
+    "default_title": "FOGG",
+    "default_popup": "popup/index.html",
+    "default_icon": {
+      "16": "icons/plane-logo-16.png",
+      "48": "icons/plane-logo-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "permissions": ["identity", "storage", "contextMenus", "activeTab", "scripting"],
+  "icons": {
+    "16": "icons/plane-logo-16.png",
+    "48": "icons/plane-logo-48.png",
+    "128": "icons/plane-logo-128.png"
+  }
+}

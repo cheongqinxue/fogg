@@ -6,7 +6,13 @@ from collections.abc import Callable, Coroutine
 from datetime import datetime
 from typing import Annotated, Literal
 
-from backend.accounts import EmailAlreadyRegistered, login_account, register_account, revoke_session
+from backend.accounts import (
+    EmailAlreadyRegistered,
+    Session,
+    login_account,
+    register_account,
+    revoke_session,
+)
 from backend.profiles import BioDetails, ImmigrationDetails
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -20,8 +26,15 @@ from utils.identity import (
     password_sign_in_enabled,
     session_endpoints_enabled,
 )
+from utils.settings import get_settings
 
-from api.auth import authenticated_account_id, parse_bearer_token
+from api.auth import (
+    WEB_COOKIE_AGE,
+    WEB_SESSION_COOKIE,
+    authenticated_account_id,
+    parse_bearer_token,
+    require_web_origin,
+)
 
 CountryCode = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{2}$")
@@ -75,6 +88,39 @@ class SessionResponse(SessionIdentity):
     expires_at: datetime
 
 
+def _set_web_cookie(response: Response, token: str) -> None:
+    origin = get_settings().session_web_origin
+    response.set_cookie(
+        WEB_SESSION_COOKIE,
+        token,
+        max_age=WEB_COOKIE_AGE,
+        httponly=True,
+        secure=origin.startswith("https://"),
+        samesite="lax",
+    )
+
+
+def _is_web_sign_in(request: Request) -> bool:
+    if "origin" in request.headers or WEB_SESSION_COOKIE in request.cookies:
+        require_web_origin(request)
+        return True
+    return False
+
+
+async def _session_response(
+    session: Session, request: Request, response: Response, web: bool
+) -> SessionIdentity:
+    response.headers["Cache-Control"] = "no-store"
+    request.state.account_id = session.account_id
+    if web:
+        previous = request.cookies.get(WEB_SESSION_COOKIE)
+        if previous:
+            await revoke_session(previous)
+        _set_web_cookie(response, session.access_token)
+        return SessionIdentity(account_id=session.account_id)
+    return SessionResponse.model_validate(session, from_attributes=True)
+
+
 class _AuthRoute(APIRoute):
     """Keep passwords and profile fields out of validation error responses."""
 
@@ -114,11 +160,14 @@ router = APIRouter(
 
 @router.post(
     "/register",
-    response_model=SessionResponse,
+    response_model=SessionResponse | SessionIdentity,
     status_code=201,
     dependencies=[Depends(_require_password_sign_in)],
 )
-async def register(body: AccountRegistration, response: Response) -> SessionResponse:
+async def register(
+    body: AccountRegistration, request: Request, response: Response
+) -> SessionIdentity:
+    web = _is_web_sign_in(request)
     bio = BioDetails(
         name=body.name,
         gender=body.gender,
@@ -132,48 +181,62 @@ async def register(body: AccountRegistration, response: Response) -> SessionResp
         session = await register_account(body.email, body.password.get_secret_value(), bio, entries)
     except EmailAlreadyRegistered as exc:
         raise HTTPException(409, "An account already exists for that email.") from exc
-    response.headers["Cache-Control"] = "no-store"
-    return SessionResponse.model_validate(session, from_attributes=True)
+    return await _session_response(session, request, response, web)
 
 
 @router.post(
-    "/login", response_model=SessionResponse, dependencies=[Depends(_require_password_sign_in)]
+    "/login",
+    response_model=SessionResponse | SessionIdentity,
+    dependencies=[Depends(_require_password_sign_in)],
 )
-async def login(body: PasswordLogin, response: Response) -> SessionResponse:
+async def login(body: PasswordLogin, request: Request, response: Response) -> SessionIdentity:
+    web = _is_web_sign_in(request)
     session = await login_account(body.email, body.password.get_secret_value())
     if session is None:
         raise HTTPException(401, "Email or password is incorrect.")
-    response.headers["Cache-Control"] = "no-store"
-    return SessionResponse.model_validate(session, from_attributes=True)
+    return await _session_response(session, request, response, web)
 
 
 @router.post(
-    "/google", response_model=SessionResponse, dependencies=[Depends(_require_google_sign_in)]
+    "/google",
+    response_model=SessionResponse | SessionIdentity,
+    dependencies=[Depends(_require_google_sign_in)],
 )
-async def google_login(body: GoogleSignIn, response: Response) -> SessionResponse:
+async def google_login(body: GoogleSignIn, request: Request, response: Response) -> SessionIdentity:
     """Exchange an Identity Platform token for a FOGG session."""
+    web = _is_web_sign_in(request)
     try:
         session = await exchange_google_token(body.id_token.get_secret_value().strip())
     except (IdentityConfigurationError, IdentityProviderUnavailable) as exc:
         raise HTTPException(503, "Google sign-in is unavailable.") from exc
     if session is None:
         raise HTTPException(401, "Google identity could not be verified.")
-    response.headers["Cache-Control"] = "no-store"
-    return SessionResponse.model_validate(session, from_attributes=True)
+    return await _session_response(session, request, response, web)
 
 
 @router.get(
     "/session", response_model=SessionIdentity, dependencies=[Depends(_require_session_endpoints)]
 )
 async def read_session(
-    response: Response, account_id: str = Depends(authenticated_account_id)
+    request: Request, response: Response, account_id: str = Depends(authenticated_account_id)
 ) -> SessionIdentity:
     response.headers["Cache-Control"] = "no-store"
+    cookie = request.cookies.get(WEB_SESSION_COOKIE)
+    if cookie and "authorization" not in request.headers:
+        _set_web_cookie(response, cookie)
     return SessionIdentity(account_id=account_id)
 
 
 @router.delete("/session", status_code=204, dependencies=[Depends(_require_session_endpoints)])
-async def logout(authorization: str | None = Header(default=None)) -> None:
+async def logout(
+    request: Request, response: Response, authorization: str | None = Header(default=None)
+) -> None:
     token = parse_bearer_token(authorization)
+    cookie = request.cookies.get(WEB_SESSION_COOKIE)
+    if cookie or "origin" in request.headers:
+        require_web_origin(request)
+    if cookie:
+        token = cookie
+    response.delete_cookie(WEB_SESSION_COOKIE)
     if token:
         await revoke_session(token)

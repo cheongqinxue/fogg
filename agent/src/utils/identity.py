@@ -98,7 +98,7 @@ def _verify_google_identity_token(token: str, project_id: str) -> str | None:
     return subject if isinstance(subject, str) and subject else None
 
 
-async def verify_identity_token(token: str | None) -> str | None:
+async def verify_identity_token(token: str | None, *, touch: bool = False) -> str | None:
     """Resolve an API bearer token against FOGG's session store."""
     backend = _identity_backend()
     if backend == "local":
@@ -108,7 +108,7 @@ async def verify_identity_token(token: str | None) -> str | None:
         return None
 
     try:
-        return await get_session_account_id(token.strip())
+        return await get_session_account_id(token.strip(), touch=touch)
     except (PostgresError, PoolTimeout) as exc:
         raise IdentityProviderUnavailable("Session verification is unavailable") from exc
 

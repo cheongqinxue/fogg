@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 
 request_account_id: ContextVar[str] = ContextVar("request_account_id")
+request_id_context: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
 def require_request_account_id() -> str:

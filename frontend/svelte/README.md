@@ -16,13 +16,13 @@ npm install
 npm run dev
 ```
 
-The default development port is `8081`. The app reads `AGENT_API_BASE_URL` from the repo root `.env` (default `http://127.0.0.1:18080`). You can override it in a local `frontend/svelte/.env.local` file:
+The default development port is `8081`. Browser requests use the same-origin `/api` path. Vite proxies `/api/*` to `AGENT_API_BASE_URL` from the repo root `.env` (default `http://127.0.0.1:18080`) and strips the `/api` prefix. `npm run preview` uses the same proxy.
 
-```dotenv
-VITE_AGENT_API_BASE_URL=http://127.0.0.1:18080
-```
+Sign in or create an account to access the app. The browser stores no bearer token: login sets a host-only HttpOnly session cookie, and reload restores the account through `GET /api/v1/auth/session`. Protected API requests send that same-origin cookie; a 401 clears the in-memory account and returns the UI to sign-in. Sign-out revokes the session and clears the cookie. Google sign-in is not yet available.
 
-Sign in or create an account to access the app. The bearer token is stored in session storage for the current browser tab and verified with the agent before restoring a session; the verified account ID determines API and layout-cache paths. Sign-out revokes the session. Google sign-in is not yet available. The agent's CORS configuration must permit the `Authorization` header. When opening the dev UI from a phone on your LAN, set the API URL to the development computer's LAN address (for example, `http://192.168.1.20:18080`); the agent must be reachable from the phone and allow the frontend origin. Use HTTPS endpoints when the deployed site uses HTTPS.
+For deployment, configure the web origin to reverse-proxy `/api/*` to the agent's `/v1/*` routes, removing the `/api` prefix. This keeps the session cookie first-party and avoids credentialed cross-origin requests. The agent validates the configured web `Origin` on cookie-authenticated writes; deployed sites must use HTTPS. For phone testing over LAN, open the Svelte dev server at the development computer's LAN address; the browser still calls that same origin's `/api` proxy, so no separate API URL or CORS allowance is needed.
+
+The `/auth/extension` route preserves the extension's `client_id`, registered `redirect_uri`, `state`, and PKCE challenge while the user signs in. It follows only the `redirect_url` returned by the backend authorization endpoint; it never trusts a redirect URL from the browser query.
 
 ## Build
 

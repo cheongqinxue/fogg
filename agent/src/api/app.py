@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import asyncio
+import logging
+import re
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
 from backend.accounts import seed_debug_account
 from backend.database import init_database, shutdown_database
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from ideas.worker import IdeasWorker
 from master import agent as agent_module
 from utils.checkpointing import get_checkpointer, init_checkpointer, shutdown_checkpointer
 from utils.kms import close_kms_client
+from utils.logging_config import audit_event, configure_logging, log_event, should_audit_request
 from utils.redis_client import close_async_redis_clients
+from utils.request_context import request_id_context
 from utils.settings import get_settings
 from utils.tracing import init_tracing, shutdown_tracing
 
@@ -21,9 +29,24 @@ from api.messages.store import backfill_checkpoint_transcripts
 from api.routes.dev import router as dev_router
 from api.routes.v1 import router as v1_router
 
+configure_logging()
+
+_lifecycle_logger = logging.getLogger("fogg.lifecycle")
+_http_logger = logging.getLogger("fogg.http")
+_UUID_IN_PATH = re.compile(
+    r"(?i)(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])"
+)
+
+
+def _safe_request_path(path: str) -> str:
+    """Keep endpoint names while removing UUID values from path logs."""
+    return _UUID_IN_PATH.sub("{id}", path)
+
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    ideas_stop = asyncio.Event()
+    ideas_task: asyncio.Task[None] | None = None
     try:
         init_tracing()
         await init_database()
@@ -32,8 +55,27 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await backfill_checkpoint_transcripts(get_checkpointer())
         agent_module.reset_graph_for_tests()
         agent_module.get_graph()
+        ideas_task = asyncio.create_task(IdeasWorker().run(ideas_stop), name="ideas-worker")
+        log_event(
+            _lifecycle_logger,
+            logging.INFO,
+            "service.ready",
+            "FOGG API service is ready",
+            service="agent-api",
+            status="healthy",
+        )
         yield
     finally:
+        ideas_stop.set()
+        if ideas_task is not None:
+            try:
+                await asyncio.wait_for(ideas_task, timeout=10)
+            except TimeoutError:
+                ideas_task.cancel()
+                try:
+                    await ideas_task
+                except asyncio.CancelledError:
+                    pass
         await shutdown_tracing()
         await shutdown_checkpointer()
         await shutdown_database()
@@ -44,6 +86,74 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Travel agent API", version="0.1.0", lifespan=_lifespan)
 
 
+@app.middleware("http")
+async def log_http_requests(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Trace request arrival/completion in development; audit selected actions everywhere."""
+    request_id = uuid4().hex
+    request_token = request_id_context.set(request_id)
+    elapsed_start = time.perf_counter()
+    path = _safe_request_path(request.url.path)
+    method = request.method.upper()
+    status_code = 500
+    if _http_logger.isEnabledFor(logging.DEBUG):
+        log_event(
+            _http_logger,
+            logging.DEBUG,
+            "api.request.received",
+            "HTTP request received",
+            method=method,
+            path=path,
+        )
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    except Exception as exc:
+        log_event(
+            _http_logger,
+            logging.DEBUG,
+            "api.request.failed",
+            "HTTP request raised an unhandled exception",
+            method=method,
+            path=path,
+            error_type=type(exc).__name__,
+        )
+        raise
+    finally:
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", path)
+        actor_account_id = getattr(request.state, "account_id", None)
+        if _http_logger.isEnabledFor(logging.DEBUG):
+            log_event(
+                _http_logger,
+                logging.DEBUG,
+                "api.request.completed",
+                "HTTP request completed",
+                method=method,
+                path=route_path,
+                status_code=status_code,
+                duration_ms=round((time.perf_counter() - elapsed_start) * 1000, 3),
+            )
+        if should_audit_request(method, route_path, status_code):
+            outcome = (
+                "denied"
+                if status_code in {401, 403}
+                else ("success" if status_code < 400 else "error")
+            )
+            audit_event(
+                action=method,
+                resource=route_path,
+                outcome=outcome,
+                status_code=status_code,
+                actor_account_id=actor_account_id,
+            )
+        request_id_context.reset(request_token)
+
+
 def _cors_origins() -> list[str]:
     return get_settings().cors_origins
 
@@ -51,7 +161,7 @@ def _cors_origins() -> list[str]:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

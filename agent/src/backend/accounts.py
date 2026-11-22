@@ -15,7 +15,7 @@ from utils.settings import get_settings
 from backend.database import get_pool
 from backend.profiles import BioDetails, ImmigrationDetails
 
-_SESSION_LIFETIME = timedelta(hours=12)
+SESSION_IDLE_TIMEOUT = timedelta(days=3)
 _DUMMY_SALT = token_bytes(16)
 _DUMMY_HASH = token_bytes(32)
 _password_slots = asyncio.Semaphore(2)
@@ -48,7 +48,7 @@ def _token_hash(token: str) -> bytes:
 
 
 async def _issue_session(conn: AsyncConnection, account_id: UUID) -> Session:
-    session = Session(str(account_id), token_urlsafe(32), datetime.now(UTC) + _SESSION_LIFETIME)
+    session = Session(str(account_id), token_urlsafe(32), datetime.now(UTC) + SESSION_IDLE_TIMEOUT)
     await conn.execute(
         "DELETE FROM user_sessions WHERE account_id = %s AND expires_at <= now()",
         (account_id,),
@@ -157,15 +157,22 @@ async def login_account(email: str, password: str) -> Session | None:
         return await _issue_session(conn, row["account_id"])
 
 
-async def get_session_account_id(token: str) -> str | None:
+async def get_session_account_id(token: str, *, touch: bool = False) -> str | None:
     """Resolve a valid session token to the account ID."""
     async with get_pool().connection() as conn:
-        cursor = await conn.execute(
-            """
-            SELECT account_id FROM user_sessions WHERE token_hash = %s AND expires_at > now()
-            """,
-            (_token_hash(token),),
-        )
+        if touch:
+            cursor = await conn.execute(
+                """
+                UPDATE user_sessions SET expires_at = now() + %s
+                WHERE token_hash = %s AND expires_at > now() RETURNING account_id
+                """,
+                (SESSION_IDLE_TIMEOUT, _token_hash(token)),
+            )
+        else:
+            cursor = await conn.execute(
+                "SELECT account_id FROM user_sessions WHERE token_hash = %s AND expires_at > now()",
+                (_token_hash(token),),
+            )
         row = await cursor.fetchone()
         return str(row["account_id"]) if row else None
 

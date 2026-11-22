@@ -172,6 +172,24 @@ body {
   color: #f2f7f4;
   box-shadow: 0 4px 18px rgba(8, 20, 19, 0.1);
 }
+.workspace-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid rgba(239, 250, 245, 0.34);
+  border-radius: 999px;
+  color: #f3faf6;
+  background: rgba(13, 26, 27, 0.48);
+  backdrop-filter: blur(12px);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.workspace-toggle:hover { background: rgba(13, 26, 27, 0.72); }
 .location-pulse {
   width: 6px;
   height: 6px;
@@ -972,6 +990,7 @@ body {
     gap: 11px;
     padding: calc(13px + env(safe-area-inset-top)) 15px 12px;
   }
+  .workspace-toggle { min-height: 34px; padding: 0 11px; font-size: 13px; }
   .wordmark {
     font-size: 28.05px;
     gap: 6px;

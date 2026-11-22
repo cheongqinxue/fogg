@@ -1,13 +1,30 @@
-"""Resolve authenticated API identity from the request's bearer token."""
+"""Resolve FOGG identity and enforce the web origin on cookie writes."""
 
 from __future__ import annotations
 
-from fastapi import Header, HTTPException, status
+from backend.extension_auth import get_extension_access_account_id
+from fastapi import Header, HTTPException, Request, status
+from psycopg import Error as PostgresError
+from psycopg_pool import PoolTimeout
 from utils.identity import (
     IdentityConfigurationError,
     IdentityProviderUnavailable,
     verify_identity_token,
 )
+from utils.settings import get_settings
+
+WEB_SESSION_COOKIE = "fogg_session"
+WEB_COOKIE_AGE = 30 * 24 * 60 * 60
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def require_web_origin(request: Request) -> None:
+    settings = get_settings()
+    origin = settings.session_web_origin
+    if settings.fogg_env == "prod" and not origin.startswith("https://"):
+        raise HTTPException(status_code=503, detail="Web sign-in is unavailable.")
+    if not origin or request.headers.get("origin") != origin:
+        raise HTTPException(status_code=403, detail="Request origin is not allowed.")
 
 
 def parse_bearer_token(authorization: str | None) -> str | None:
@@ -24,11 +41,23 @@ def parse_bearer_token(authorization: str | None) -> str | None:
     return None
 
 
-async def authenticated_account_id(authorization: str | None = Header(default=None)) -> str:
+async def authenticated_account_id(
+    authorization: str | None = Header(default=None), request: Request = None
+) -> str:
     """Return the verified ID for the current request."""
     token = parse_bearer_token(authorization)
+    touch = False
+    if token is None and request is not None:
+        token = request.cookies.get(WEB_SESSION_COOKIE)
+        if token and request.method not in _SAFE_METHODS:
+            require_web_origin(request)
+            touch = not request.url.path.endswith("/layout/sync")
     try:
-        account_id = await verify_identity_token(token)
+        account_id = (
+            await verify_identity_token(token, touch=True)
+            if touch
+            else await verify_identity_token(token)
+        )
     except (IdentityConfigurationError, IdentityProviderUnavailable) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -41,6 +70,8 @@ async def authenticated_account_id(authorization: str | None = Header(default=No
             detail="Bearer token is invalid or expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if request is not None:
+        request.state.account_id = account_id
     return account_id
 
 
@@ -52,3 +83,33 @@ def require_path_account_id(path_account_id: str, verified_account_id: str) -> s
     if cleaned != verified_account_id:
         raise HTTPException(status_code=403, detail="account_id does not match authenticated user")
     return verified_account_id
+
+
+async def authenticated_extension_account_id(
+    authorization: str | None = Header(default=None),
+    request: Request = None,
+) -> str:
+    """Resolve a browser extension access token without accepting web sessions."""
+    token = parse_bearer_token(authorization)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A browser extension access token is required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        account_id = await get_extension_access_account_id(token)
+    except (PostgresError, PoolTimeout) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Identity verification is unavailable",
+        ) from exc
+    if account_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Extension access token is invalid or expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if request is not None:
+        request.state.account_id = account_id
+    return account_id

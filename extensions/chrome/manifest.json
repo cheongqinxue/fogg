@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "FOGG",
+  "version": "0.1.0",
+  "description": "Preview FOGG's right-click options for collecting travel ideas.",
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "contextMenus"
+  ],
+  "icons": {
+    "16": "icons/plane-logo-16.png",
+    "48": "icons/plane-logo-48.png",
+    "128": "icons/plane-logo-128.png"
+  },
+  "action": {
+    "default_title": "FOGG",
+    "default_icon": {
+      "16": "icons/plane-logo-16.png",
+      "48": "icons/plane-logo-48.png"
+    }
+  }
+}

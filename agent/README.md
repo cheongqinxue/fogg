@@ -45,6 +45,9 @@ With Docker for Ollama/Redis/Postgres (no agent container): **`./scripts/compose
 ```
 
 - `GET /v1/health` — liveness
+- `POST /v1/ideas` — extension-only capture; persists the inbox item in quarantine before checking or enrichment
+- `GET /v1/ideas` — authenticated account inbox (newest first, cursor pagination)
+- `GET /v1/ideas/{idea_id}` — authenticated account-scoped idea status and enrichment
 - `POST /v1/users/{user_id}/chat` — JSON `{"message":"...", "client_context": optional}` — one full turn
 - `POST /v1/users/{user_id}/chat/stream` — same body, **SSE** (`text/event-stream`): `tool_call_start` (`name`, `arguments`, `run_id`), `tool_call_end` (`name`, `arguments`, `output`, `tool_call_id?`), `assistant_delta`, then `assistant_done`
 - `GET /v1/users/{user_id}/messages` — user/assistant transcript for UI restore
@@ -77,6 +80,12 @@ uv run python -m backend.migrate
 Production startup requires FOGG migrations to be current. The LangGraph
 checkpointer still initializes its own separately managed tables. The FOGG
 pool is shared by profile, transcript, layout, and tool configuration queries.
+
+The FastAPI lifespan also starts one async Ideas worker. Captures are saved to
+the `ideas` inbox before the worker checks them; Postgres scheduling state lives
+in the queue adapter's `idea_queue_jobs` table. The worker uses browser-captured
+page context and downloads only image bytes for the image availability check.
+Caption generation and suspicious-content review use the configured agent model.
 
 Trips belong to accounts and may have several itinerary versions. Each version
 stores ordered home, activity, and route steps. A trip can select one version
@@ -159,6 +168,7 @@ agent/
     ├── layout/      # independent layout functionality (store, sync, map tool)
     ├── gmaps/       # Google Maps client functionality; import name remains gmaps
     ├── web_search_tool/ # provider adapters and web_search/web_extract tools
+    ├── ideas/         # inbox capture, quarantine checks, enrichment, and isolated queue adapter
     └── utils/ # shared DB, environment, and request-context helpers
 ```
 

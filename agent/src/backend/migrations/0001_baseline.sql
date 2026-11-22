@@ -95,6 +95,30 @@ CREATE TABLE user_sessions (
 
 CREATE INDEX user_sessions_account_id_idx ON user_sessions (account_id);
 
+CREATE TABLE extension_authorization_codes (
+    code_hash BYTEA PRIMARY KEY CHECK (octet_length(code_hash) = 32),
+    session_hash BYTEA NOT NULL REFERENCES user_sessions(token_hash) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    redirect_uri TEXT NOT NULL,
+    code_challenge TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX extension_auth_codes_session_idx ON extension_authorization_codes (session_hash);
+
+CREATE TABLE extension_credentials (
+    refresh_hash BYTEA PRIMARY KEY CHECK (octet_length(refresh_hash) = 32),
+    access_hash BYTEA NOT NULL UNIQUE CHECK (octet_length(access_hash) = 32),
+    family_id UUID NOT NULL,
+    session_hash BYTEA NOT NULL REFERENCES user_sessions(token_hash) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    spent_at TIMESTAMPTZ
+);
+
+CREATE INDEX extension_credentials_session_idx ON extension_credentials (session_hash);
+CREATE INDEX extension_credentials_family_idx ON extension_credentials (family_id);
+
 CREATE TABLE account_identities (
     provider TEXT NOT NULL,
     subject TEXT NOT NULL,
@@ -145,3 +169,47 @@ CREATE TABLE itinerary_version_steps (
     details JSONB NOT NULL CHECK (jsonb_typeof(details) = 'object'),
     PRIMARY KEY (itinerary_version_id, sequence)
 );
+
+-- Captures stay in the inbox even when a check fails. Queue scheduling state is
+-- kept in its own adapter-owned table so this durable record stays queue-agnostic.
+CREATE TABLE ideas (
+    idea_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES users(account_id) ON DELETE CASCADE,
+    capture_id UUID NOT NULL,
+    capture JSONB NOT NULL CHECK (jsonb_typeof(capture) = 'object'),
+    status TEXT NOT NULL DEFAULT 'quarantined'
+        CHECK (status IN (
+            'quarantined', 'checking', 'pending_enrichment', 'enriching', 'ready',
+            'fail_check', 'enrichment_failed'
+        )),
+    source_context TEXT,
+    check_result JSONB NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(check_result) = 'object'),
+    enrichment_result JSONB NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(enrichment_result) = 'object'),
+    failure_reason TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (account_id, capture_id)
+);
+
+CREATE INDEX ideas_account_created_idx ON ideas (account_id, created_at DESC, idea_id DESC);
+CREATE INDEX ideas_pending_status_idx ON ideas (status, updated_at)
+    WHERE status IN ('quarantined', 'pending_enrichment');
+
+CREATE TABLE idea_queue_jobs (
+    job_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    idea_id UUID NOT NULL REFERENCES ideas(idea_id) ON DELETE CASCADE,
+    stage TEXT NOT NULL CHECK (stage IN ('check', 'enrich')),
+    status TEXT NOT NULL DEFAULT 'queued'
+        CHECK (status IN ('queued', 'running', 'completed', 'failed')),
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    locked_until TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (idea_id, stage)
+);
+
+CREATE INDEX idea_queue_jobs_available_idx ON idea_queue_jobs (available_at, created_at)
+    WHERE status IN ('queued', 'running');

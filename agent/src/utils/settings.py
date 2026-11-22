@@ -33,6 +33,19 @@ class AppSettings(BaseSettings):
         default="password", validation_alias="IDENTITY_BACKEND"
     )
     identity_project_id: str = Field(default="", validation_alias="IDENTITY_PROJECT_ID")
+    web_auth_origin: str = Field(default="", validation_alias="FOGG_WEB_AUTH_ORIGIN")
+    frontend_web_port_debug: int = Field(default=8081, validation_alias="FRONTEND_WEB_PORT_DEBUG")
+    extension_auth_callbacks: dict[str, str] = Field(
+        default_factory=dict, validation_alias="FOGG_EXTENSION_AUTH_CALLBACKS"
+    )
+
+    @property
+    def session_web_origin(self) -> str:
+        if self.web_auth_origin:
+            return self.web_auth_origin.rstrip("/")
+        if self.fogg_env != "prod":
+            return f"http://127.0.0.1:{self.frontend_web_port_debug}"
+        return ""
 
     # Secret encryption
     kms_backend: Literal["local", "google"] = Field(default="local", validation_alias="KMS_BACKEND")
@@ -116,8 +129,22 @@ class AppSettings(BaseSettings):
         validation_alias="FOGG_TRACING_ENDPOINT",
     )
     fogg_tracing_project: str = Field(default="fogg-dev", validation_alias="FOGG_TRACING_PROJECT")
-    agent_tool_io_log_path: str = Field(
-        default=".data/tool-io.jsonl", validation_alias="AGENT_TOOL_IO_LOG_PATH"
+    agent_log_path: str = Field(default=".data/logs/agent.jsonl", validation_alias="AGENT_LOG_PATH")
+    agent_log_max_bytes: int = Field(
+        default=5 * 1024 * 1024,
+        ge=1,
+        validation_alias="AGENT_LOG_MAX_BYTES",
+    )
+    agent_log_backup_count: int = Field(
+        default=4,
+        ge=0,
+        validation_alias="AGENT_LOG_BACKUP_COUNT",
+    )
+    ideas_queue_warn_threshold: int = Field(
+        default=20, ge=1, validation_alias="IDEAS_QUEUE_WARN_THRESHOLD"
+    )
+    ideas_queue_check_interval_seconds: float = Field(
+        default=5.0, gt=0, validation_alias="IDEAS_QUEUE_CHECK_INTERVAL_SECONDS"
     )
 
     # Web search providers and cache

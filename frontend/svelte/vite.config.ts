@@ -7,19 +7,22 @@ const appDirectory = fileURLToPath(new URL(".", import.meta.url));
 const repositoryRoot = resolve(appDirectory, "../..");
 
 export default defineConfig(({ mode }) => {
-  const appEnv = loadEnv(mode, appDirectory, "VITE_");
   const repoEnv = loadEnv(mode, repositoryRoot, "");
+  const agentTarget = (repoEnv.AGENT_API_BASE_URL || "http://127.0.0.1:18080").replace(/\/$/, "");
+  const debugPort = Number(repoEnv.FRONTEND_WEB_PORT_DEBUG ?? 8081);
+  const webOrigin = (repoEnv.FOGG_WEB_AUTH_ORIGIN || (mode === "production" ? "" : `http://127.0.0.1:${debugPort}`)).replace(/\/$/, "");
+  const apiProxy = {
+    "/api": {
+      target: agentTarget,
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/api(?=\/|$)/, ""),
+    },
+  };
 
   return {
     plugins: [sveltekit()],
-    define: {
-      "import.meta.env.VITE_AGENT_API_BASE_URL": JSON.stringify(
-        appEnv.VITE_AGENT_API_BASE_URL ||
-          repoEnv.AGENT_API_BASE_URL ||
-          "http://127.0.0.1:18080",
-      ),
-    },
-    server: { port: Number(repoEnv.FRONTEND_WEB_PORT_DEBUG ?? 8081) },
-    preview: { port: Number(repoEnv.FRONTEND_WEB_PORT_RELEASE ?? 8090) },
+    define: { __FOGG_WEB_ORIGIN__: JSON.stringify(webOrigin) },
+    server: { port: debugPort, proxy: apiProxy },
+    preview: { port: Number(repoEnv.FRONTEND_WEB_PORT_RELEASE ?? 8090), proxy: apiProxy },
   };
 });

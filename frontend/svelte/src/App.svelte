@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Compass, LocateFixed, LogOut, Map, Navigation } from "@lucide/svelte";
+  import { Compass, Image as ImageIcon, LocateFixed, LogOut, Map, Navigation } from "@lucide/svelte";
   import ChatPanel from "./components/ChatPanel.svelte";
+  import IdeasBackdrop from "./components/IdeasBackdrop.svelte";
   import MapView from "./components/MapView.svelte";
   import SavedItineraries from "./components/SavedItineraries.svelte";
   import {
     chatContext,
     clearHistory,
     fetchHistory,
+    fetchIdeas,
     fetchSavedItineraries,
     fetchToolReadiness,
     streamChat,
@@ -20,6 +22,7 @@
   import { DEFAULT_VIEWPORT, defaultLayout } from "./lib/types";
   import type {
     ChatMessage,
+    IdeaItem,
     EvaluationProgress,
     LayoutCache,
     MapPlace,
@@ -45,6 +48,32 @@
   let apiStatus = $state<"loading" | "ready" | "unavailable">("loading");
   let savedTrips = $state<SavedTrip[]>([]);
   let savedTripsStatus = $state<"loading" | "ready" | "error">("loading");
+  let ideas = $state<IdeaItem[]>([]);
+  let ideasStatus = $state<"loading" | "ready" | "error">("loading");
+  let currentIdeaId = $state("");
+  let showIdeas = $state(true);
+
+  async function refreshIdeas(): Promise<void> {
+    ideasStatus = "loading";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const items = await fetchIdeas(controller.signal);
+      if (!mounted) return;
+      ideas = items;
+      ideasStatus = "ready";
+      const mediaIdeas = items.filter((idea) => idea.media_url && (idea.kind === "image" || idea.kind === "video"));
+      const initial = mediaIdeas[Math.floor(Math.random() * mediaIdeas.length)] ?? items[0];
+      currentIdeaId = initial?.idea_id ?? "";
+    } catch {
+      if (mounted) ideasStatus = "error";
+    } finally { clearTimeout(timeout); }
+  }
+
+  function showAnotherIdea(): void {
+    const candidates = ideas.filter((idea) => idea.idea_id !== currentIdeaId && idea.media_url && (idea.kind === "image" || idea.kind === "video"));
+    if (candidates.length) currentIdeaId = candidates[Math.floor(Math.random() * candidates.length)].idea_id;
+  }
 
   async function refreshSavedTrips(): Promise<void> {
     savedTripsStatus = "loading";
@@ -85,16 +114,19 @@
   let viewportTimer: ReturnType<typeof setTimeout> | undefined;
   let localTimer: ReturnType<typeof setTimeout> | undefined;
   let mounted = false;
+  let appShellElement: HTMLElement;
   let chatPositionElement: HTMLDivElement;
-  let savedItineraryElement: HTMLDivElement;
+  let savedItineraryElement = $state<HTMLDivElement | undefined>(undefined);
   let topbarElement: HTMLDivElement;
   let overlayObserver: ResizeObserver | undefined;
   let historyGeneration = 0;
 
   function positionSavedItineraries(): void {
-    if (!chatPositionElement || !savedItineraryElement || !topbarElement) return;
+    if (!chatPositionElement || !topbarElement) return;
     const isMobile = window.matchMedia("(max-width: 800px)").matches;
     const chatRect = chatPositionElement.getBoundingClientRect();
+    appShellElement?.style.setProperty("--chat-occupied-height", `${Math.max(0, window.innerHeight - chatRect.top + 20)}px`);
+    if (!savedItineraryElement) return;
     const topbarBottom = topbarElement.getBoundingClientRect().bottom;
     const routeBottom = document.querySelector<HTMLElement>(".route-summary")?.getBoundingClientRect().bottom ?? 0;
     const hintBottom = isMobile ? document.querySelector<HTMLElement>(".map-hint")?.getBoundingClientRect().bottom ?? 0 : 0;
@@ -142,6 +174,7 @@
     window.addEventListener("resize", positionSavedItineraries);
     void refreshToolReadiness();
     void refreshSavedTrips();
+    void refreshIdeas();
     void hydrate();
     return () => {
       mounted = false;
@@ -452,9 +485,13 @@
   <title>FOGG — Plan somewhere wonderful</title>
 </svelte:head>
 
-<main class="app-shell">
-  <MapView {viewport} {places} {routes} onViewportChange={updateViewport} />
-  {#if routes.length}
+<main class="app-shell" bind:this={appShellElement}>
+  {#if showIdeas}
+    <IdeasBackdrop ideas={ideas} status={ideasStatus} currentId={currentIdeaId} onNext={showAnotherIdea} onRetry={refreshIdeas} />
+  {:else}
+    <MapView {viewport} {places} {routes} onViewportChange={updateViewport} />
+  {/if}
+  {#if !showIdeas && routes.length}
     <div class="route-summary">
       <strong>Route</strong>
       {#if routes[0].duration && Number.isFinite(Number(routes[0].duration.replace(/s$/, "")))}
@@ -463,7 +500,7 @@
       {#if routes[0].distanceMeters !== undefined}<span>{(routes[0].distanceMeters / 1000).toFixed(1)} km</span>{/if}
     </div>
   {/if}
-  <div class="map-wash"></div>
+  {#if !showIdeas}<div class="map-wash"></div>{/if}
 
   <div class="topbar" bind:this={topbarElement}>
     <button class="auth-logout" type="button" onclick={() => { confirmSignOut = true; }} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button>
@@ -471,20 +508,24 @@
       ><span class="logo-symbol"><Compass size={20} strokeWidth={1.6} /></span
       >fogg<span class="wordmark-period">.</span></a
     >
-    <div class="location-pill">
+    {#if !showIdeas}<div class="location-pill">
       <span class="location-pulse"></span><span
         >{viewport.label ?? "Exploring map"}</span
       ><span class="pill-divider"></span><span class="coordinates"
         >{viewport.latitude.toFixed(2)}° N</span
       >
-    </div>
+    </div>{/if}
+    <button class="workspace-toggle" type="button" onclick={() => { showIdeas = !showIdeas; }} aria-label={showIdeas ? "Show map" : "Show travel ideas"} title={showIdeas ? "Show map" : "Show travel ideas"}>
+      {#if showIdeas}<Map size={16} /> Map{:else}<ImageIcon size={16} /> Ideas{/if}
+    </button>
   </div>
 
-  <div class="map-hint">
+  {#if !showIdeas}<div class="map-hint">
     <span class="hint-icon"><Navigation size={13} /></span>Drag the map to
     explore
-  </div>
+  </div>{/if}
 
+  {#if !showIdeas}
   <button
     class="map-action"
     aria-label="Center on Singapore"
@@ -497,6 +538,7 @@
   <div class="saved-itinerary-position" bind:this={savedItineraryElement}>
     <SavedItineraries trips={savedTrips} status={savedTripsStatus} onRetry={refreshSavedTrips} />
   </div>
+  {/if}
 
   <div class:expanded class="chat-position" bind:this={chatPositionElement}>
     <ChatPanel
@@ -521,7 +563,7 @@
     />
   </div>
 
-  <div class="map-brand"><Map size={13} /> Map data © OpenStreetMap</div>
+  {#if !showIdeas}<div class="map-brand"><Map size={13} /> Map data © OpenStreetMap</div>{/if}
 </main>
 {#if confirmSignOut}
   <div class="confirm-overlay">

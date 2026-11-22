@@ -1,0 +1,46 @@
+{
+  "$schema": "https://lnav.org/schemas/format-v1.schema.json",
+  "fogg_json": {
+    "title": "FOGG JSONL logs",
+    "description": "Structured FOGG application, API audit, and Ideas ETL events.",
+    "file-type": "json",
+    "timestamp-field": "timestamp",
+    "level-field": "level",
+    "opid-field": "operation_id",
+    "line-format": [
+      { "field": "timestamp" },
+      " ",
+      { "field": "level" },
+      " ",
+      { "field": "event" },
+      " ",
+      { "field": "operation_id" },
+      " ",
+      { "field": "message" }
+    ],
+    "level": {
+      "notice": "(?i)^audit$"
+    },
+    "value": {
+      "timestamp": { "kind": "timestamp" },
+      "level": { "kind": "string" },
+      "message": { "kind": "string" },
+      "event": {
+        "kind": "string",
+        "identifier": true,
+        "highlights": {
+          "security_audit": { "pattern": "^security\\.audit$", "color": "magenta" },
+          "ideas_etl": { "pattern": "^ideas\\.", "color": "cyan" }
+        }
+      },
+      "operation_id": { "kind": "string", "identifier": true },
+      "request_id": { "kind": "string", "identifier": true },
+      "fields": { "kind": "json" }
+    },
+    "sample": [
+      {
+        "line": "{\"timestamp\":\"2026-11-22T13:43:17.000+00:00\",\"level\":\"debug\",\"logger\":\"ideas.worker\",\"event\":\"ideas.stage.started\",\"message\":\"Ideas ETL stage started\",\"request_id\":null,\"operation_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"fields\":{\"idea_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"stage\":\"check\",\"attempt\":1}}"
+      }
+    ]
+  }
+}

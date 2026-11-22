@@ -3,6 +3,7 @@ import type {
   LayoutCache,
   LayoutDocument,
   LayoutSyncResult,
+  IdeaItem,
   MessageHistoryPage,
   SavedItinerary,
   SavedTrip,
@@ -13,70 +14,161 @@ import type {
 } from "./types";
 import { layoutHash } from "./layout";
 
-const API_BASE = (
-  import.meta.env.VITE_AGENT_API_BASE_URL || "http://127.0.0.1:18080"
-).replace(/\/$/, "");
-let session: { accountId: string; token: string } | null = null;
-export function setAgentSession(value: { accountId: string; token: string } | null): void { session = value; }
+const API_BASE = "/api";
+let session: AuthSession | null = null;
+const unauthorizedListeners = new Set<() => void>();
+
+export function setAgentSession(value: AuthSession | null): void { session = value; }
+export function onSessionUnauthorized(callback: () => void): () => void {
+  unauthorizedListeners.add(callback);
+  return () => unauthorizedListeners.delete(callback);
+}
+
+function clearUnauthorizedSession(): void {
+  session = null;
+  for (const callback of unauthorizedListeners) callback();
+}
+
 function userPath(): string {
   if (!session) throw new AgentError("Please sign in.");
   return `/v1/users/${encodeURIComponent(session.accountId)}`;
 }
 
-function agentFetch(path: string, init: RequestInit = {}): Promise<Response> {
+async function agentFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  const token = session?.token;
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  return fetch(`${API_BASE}${path}`, { ...init, headers });
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "same-origin" });
+  if (response.status === 401 && path.startsWith("/v1/") && !path.startsWith("/v1/auth/")) {
+    clearUnauthorizedSession();
+  }
+  return response;
 }
 
-export interface AuthSession { accountId: string; token: string; expiresAt: string }
-const SESSION_KEY = "fogg.auth.session";
+export interface AuthSession { accountId: string }
+export interface ExtensionAuthRequest {
+  client_id: string;
+  redirect_uri: string;
+  state: string;
+  code_challenge: string;
+  code_challenge_method: "S256";
+  flow_id: string;
+}
 
 export async function authenticate(mode: "login" | "register", body: Record<string, unknown>): Promise<AuthSession> {
-  const response = await fetch(`${API_BASE}/v1/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!response.ok) throw new AgentError(mode === "login" ? "Sign-in failed. Check your details and try again." : "Account creation failed. Check your details and try again.");
+  const response = await agentFetch(`/v1/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new AgentError(mode === "login" ? "Sign-in failed. Check your details and try again." : "Account creation failed. Check your details and try again.", response.status);
   const data: unknown = await response.json();
   if (!data || typeof data !== "object") throw new AgentError("Invalid authentication response.");
   const row = data as Record<string, unknown>;
-  if (typeof row.account_id !== "string" || !row.account_id || typeof row.access_token !== "string" || !row.access_token || typeof row.expires_at !== "string") throw new AgentError("Invalid authentication response.");
-  const value = { accountId: row.account_id, token: row.access_token, expiresAt: row.expires_at };
+  if (typeof row.account_id !== "string" || !row.account_id) throw new AgentError("Invalid authentication response.");
+  const value = { accountId: row.account_id };
   setAgentSession(value);
-  try { await verifySession(); sessionStorage.setItem(SESSION_KEY, JSON.stringify(value)); }
+  try {
+    const verifiedAccountId = await verifySession();
+    if (verifiedAccountId !== value.accountId) throw new AgentError("Session verification failed. Please sign in again.");
+  }
   catch (error) { setAgentSession(null); throw error; }
   return value;
 }
 
-async function verifySession(): Promise<string> {
-  const response = await agentFetch("/v1/auth/session");
-  if (!response.ok) throw new AgentError("Session verification failed. Please sign in again.");
+async function verifySession(signal?: AbortSignal): Promise<string | null> {
+  const response = await agentFetch("/v1/auth/session", { signal });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new AgentError("Session verification failed. Please sign in again.", response.status);
   const data: unknown = await response.json();
-  if (!data || typeof data !== "object" || typeof (data as { account_id?: unknown }).account_id !== "string" || (data as { account_id: string }).account_id !== session?.accountId) throw new AgentError("Session verification failed. Please sign in again.");
-  return session.accountId;
+  if (!data || typeof data !== "object" || typeof (data as { account_id?: unknown }).account_id !== "string") throw new AgentError("Invalid session response.");
+  return (data as { account_id: string }).account_id;
 }
 
 export async function restoreSession(): Promise<AuthSession | null> {
+  setAgentSession(null);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as AuthSession;
-    if (typeof value.accountId !== "string" || !value.accountId || typeof value.token !== "string" || !value.token || typeof value.expiresAt !== "string") throw new Error("Invalid session");
+    const accountId = await verifySession(controller.signal);
+    if (!accountId) return null;
+    const value = { accountId };
     setAgentSession(value);
-    await verifySession();
     return value;
-  } catch { setAgentSession(null); sessionStorage.removeItem(SESSION_KEY); return null; }
+  } catch (error) { setAgentSession(null); throw error; }
+  finally { clearTimeout(timeout); }
 }
 
 export async function logout(): Promise<void> {
   try {
     const response = await agentFetch("/v1/auth/session", { method: "DELETE" });
-    if (!response.ok) throw new AgentError("Could not sign out. Please try again.");
+    if (!response.ok && response.status !== 401) throw new AgentError("Could not sign out. Please try again.", response.status);
   } catch { throw new AgentError("Could not sign out. Please try again."); }
   setAgentSession(null);
-  sessionStorage.removeItem(SESSION_KEY);
 }
 
-export class AgentError extends Error {}
+export class AgentError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
+
+export async function authorizeExtension(request: ExtensionAuthRequest): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let response: Response;
+  try {
+    response = await agentFetch("/v1/auth/extension/authorize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        client_id: request.client_id,
+        redirect_uri: request.redirect_uri,
+        state: request.state,
+        code_challenge: request.code_challenge,
+        code_challenge_method: request.code_challenge_method,
+      }),
+      signal: controller.signal,
+    });
+  } catch {
+    throw new AgentError("Could not connect the FOGG extension. Please try again.");
+  } finally { clearTimeout(timeout); }
+  if (!response.ok) {
+    if (response.status === 401) throw new AgentError("Sign in to connect the FOGG extension.", 401);
+    if (response.status === 400) throw new AgentError("This extension sign-in request is invalid. Start again from the extension.", 400);
+    throw new AgentError("Could not connect the FOGG extension. Please try again.", response.status);
+  }
+  const data: unknown = await response.json();
+  if (!data || typeof data !== "object" || typeof (data as { redirect_url?: unknown }).redirect_url !== "string" || !(data as { redirect_url: string }).redirect_url) {
+    throw new AgentError("The server returned an invalid extension redirect.");
+  }
+  return (data as { redirect_url: string }).redirect_url;
+}
+
+export async function deliverExtensionAuthorization(request: ExtensionAuthRequest, callbackUrl: string): Promise<void> {
+  let callback: URL;
+  let redirect: URL;
+  try {
+    callback = new URL(callbackUrl);
+    redirect = new URL(request.redirect_uri);
+  } catch { throw new AgentError("The server returned an invalid extension callback."); }
+  if (redirect.protocol !== "https:" || !redirect.hostname.endsWith(".chromiumapp.org") ||
+      callback.origin !== redirect.origin || callback.pathname !== redirect.pathname ||
+      callback.username || callback.password || callback.hash ||
+      callback.searchParams.getAll("state").length !== 1 ||
+      callback.searchParams.get("state") !== request.state ||
+      callback.searchParams.getAll("code").length !== 1 || !callback.searchParams.get("code")) {
+    throw new AgentError("The server returned an invalid extension callback.");
+  }
+  const extensionId = redirect.hostname.slice(0, -".chromiumapp.org".length);
+  const runtime = (globalThis as typeof globalThis & {
+    chrome?: { runtime?: { sendMessage: (id: string, message: unknown, callback: (reply: unknown) => void) => void; lastError?: { message?: string } } };
+  }).chrome?.runtime;
+  if (!runtime?.sendMessage) throw new AgentError("This browser cannot finish extension sign-in.");
+  await new Promise<void>((resolve, reject) => {
+    runtime.sendMessage(extensionId, {
+      type: "fogg.authorization_callback",
+      flow_id: request.flow_id,
+      callback_url: callback.href,
+    }, (reply) => {
+      if (runtime.lastError) reject(new AgentError("Could not return the sign-in to the extension."));
+      else if (!reply || typeof reply !== "object" || (reply as { accepted?: unknown }).accepted !== true) reject(new AgentError("The extension did not accept the sign-in."));
+      else resolve();
+    });
+  });
+}
 
 export async function fetchToolReadiness(signal?: AbortSignal): Promise<ToolReadiness[]> {
   const body = await requestJson("/v1/tools/status", { signal });
@@ -183,6 +275,43 @@ export async function fetchSavedItineraries(signal?: AbortSignal): Promise<Saved
       ends_on: typeof row.ends_on === "string" ? row.ends_on : null,
       head_itinerary_version_id: typeof row.head_itinerary_version_id === "string" ? row.head_itinerary_version_id : null,
       itineraries,
+    }];
+  });
+}
+
+export async function fetchIdeas(signal?: AbortSignal): Promise<IdeaItem[]> {
+  const body = await requestJson("/v1/ideas", { signal });
+  if (!Array.isArray(body.items)) throw new AgentError("Invalid ideas response.");
+  return body.items.flatMap((value: unknown): IdeaItem[] => {
+    if (!value || typeof value !== "object") return [];
+    const row = value as Record<string, unknown>;
+    const kind = row.kind;
+    const status = row.status;
+    if (typeof row.idea_id !== "string" || !row.idea_id ||
+        !(kind === "page" || kind === "link" || kind === "image" || kind === "video" || kind === "place") ||
+        !(status === "quarantined" || status === "checking" || status === "pending_enrichment" || status === "enriching" || status === "ready" || status === "fail_check" || status === "enrichment_failed") ||
+        typeof row.source_url !== "string") return [];
+    const enrichment = row.enrichment && typeof row.enrichment === "object" ? row.enrichment as Record<string, unknown> : {};
+    const safeUrl = (input: unknown): string | null => {
+      if (typeof input !== "string") return null;
+      try { const url = new URL(input); return url.protocol === "https:" || url.protocol === "http:" ? url.href : null; }
+      catch { return null; }
+    };
+    return [{
+      idea_id: row.idea_id,
+      kind,
+      source_url: safeUrl(row.source_url) ?? "",
+      media_url: safeUrl(row.media_url),
+      page_url: safeUrl(row.page_url),
+      page_title: typeof row.page_title === "string" ? row.page_title : null,
+      status,
+      failure_reason: typeof row.failure_reason === "string" ? row.failure_reason : null,
+      enrichment: {
+        caption: typeof enrichment.caption === "string" ? enrichment.caption : null,
+        location_name: typeof enrichment.location_name === "string" ? enrichment.location_name : null,
+        location_country: typeof enrichment.location_country === "string" ? enrichment.location_country : null,
+      },
+      created_at: typeof row.created_at === "string" ? row.created_at : "",
     }];
   });
 }

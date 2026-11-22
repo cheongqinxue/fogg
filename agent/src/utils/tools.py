@@ -6,18 +6,18 @@ import asyncio
 import functools
 import inspect
 import json
-import os
+import logging
 import time
-from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any, Callable, TypeVar, cast
+from collections.abc import Callable
+from typing import Any, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from utils.logging_config import log_event
 from utils.request_context import request_account_id
-from utils.settings import get_settings
 
 F = TypeVar("F", bound=Callable[..., Any])
+_tool_io_logger = logging.getLogger("fogg.tool_io")
 
 
 class ToolInput(BaseModel):
@@ -43,67 +43,31 @@ def serialize_tool_output(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _json_default(value: Any) -> Any:
-    model_dump = getattr(value, "model_dump", None)
-    if callable(model_dump):
-        return model_dump(mode="json")
-    if isinstance(value, bytes):
-        return value.decode("utf-8", errors="replace")
-    return repr(value)
-
-
-def _append_tool_io_record(record: dict[str, Any]) -> None:
-    path = Path(get_settings().agent_tool_io_log_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = (json.dumps(record, ensure_ascii=False, default=_json_default) + "\n").encode()
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-    try:
-        os.write(descriptor, payload)
-    finally:
-        os.close(descriptor)
-
-
 def capture_tool_io(function: F) -> F:
-    """Record tool arguments, result or exception, duration, and request identity."""
+    """Record tool-call metadata without duplicating trace payloads in application logs."""
     signature = inspect.signature(function)
     name = function.__name__
 
-    def make_record(
-        started: datetime,
-        began: float,
-        arguments: dict[str, Any],
-        output: Any,
-        error: BaseException | None,
-    ) -> dict[str, Any]:
+    def make_record(began: float, error: BaseException | None) -> dict[str, Any]:
         account_id = request_account_id.get(None)
         return {
-            "timestamp": started.isoformat(),
             "duration_ms": round((time.perf_counter() - began) * 1000, 3),
             "tool": name,
             "caller": {"request_account_id": account_id},
-            "inputs": arguments,
-            "output": output if error is None else None,
-            "error": None
-            if error is None
-            else {"type": type(error).__name__, "message": str(error)},
+            "outcome": "error" if error is not None else "success",
+            "error_type": type(error).__name__ if error is not None else None,
         }
-
-    def arguments_for(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
-        forwarded_kwargs = kwargs
-        if "priority" not in signature.parameters:
-            forwarded_kwargs = {key: value for key, value in kwargs.items() if key != "priority"}
-        try:
-            arguments = dict(signature.bind_partial(*args, **forwarded_kwargs).arguments)
-            if "priority" in kwargs:
-                arguments["priority"] = kwargs["priority"]
-            return arguments
-        except TypeError:
-            return {"args": args, "kwargs": kwargs}
 
     def write(record: dict[str, Any]) -> None:
         try:
-            _append_tool_io_record(record)
-        except OSError:
+            log_event(
+                _tool_io_logger,
+                logging.DEBUG,
+                "agent.tool_io",
+                "Agent tool call completed",
+                **record,
+            )
+        except (OSError, TypeError, ValueError):
             # A debug log must never change the result or failure of a tool call.
             pass
 
@@ -111,9 +75,7 @@ def capture_tool_io(function: F) -> F:
 
         @functools.wraps(function)
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
-            started, began = datetime.now(UTC), time.perf_counter()
-            arguments = arguments_for(args, kwargs)
-            output = None
+            began = time.perf_counter()
             error = None
             try:
                 forwarded_kwargs = kwargs
@@ -127,16 +89,14 @@ def capture_tool_io(function: F) -> F:
                 error = exc
                 raise
             finally:
-                record = make_record(started, began, arguments, output, error)
+                record = make_record(began, error)
                 await asyncio.to_thread(write, record)
 
         return cast(F, async_wrapper)
 
     @functools.wraps(function)
     def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
-        started, began = datetime.now(UTC), time.perf_counter()
-        arguments = arguments_for(args, kwargs)
-        output = None
+        began = time.perf_counter()
         error = None
         try:
             forwarded_kwargs = kwargs
@@ -150,6 +110,6 @@ def capture_tool_io(function: F) -> F:
             error = exc
             raise
         finally:
-            write(make_record(started, began, arguments, output, error))
+            write(make_record(began, error))
 
     return cast(F, sync_wrapper)

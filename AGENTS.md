@@ -2,7 +2,7 @@
 
 Read this file first for repo layout, entrypoints, and where human-facing docs live.
 
-**Last updated:** 2026-11-15
+**Last updated:** 2026-11-22
 
 **Last Python review:** 2026-11-09 — agent `master/` layout store, thread routes, chat/SSE, Postgres checkpoints.
 
@@ -13,7 +13,8 @@ FOGG is a travel-agent project.
 | Area | Path | Status |
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
-| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, and profile persistence |
+| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, and account-scoped persistence |
+| **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
 
@@ -70,6 +71,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/gmaps/requests/` | `gmaps.requests` | `GoogleMapRequest[T]` subclasses — `call()`, `check_quota()` |
 | `agent/src/gmaps/quota/` | `gmaps.quota` | Usage store (Redis/SQLite), free-tier caps |
 | `agent/src/backend/` | `backend` | Postgres migrations and async profile storage. Run `uv run python -m backend.migrate` to apply migrations explicitly. |
+| `agent/src/ideas/` | `ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
 
 **Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. Quota: `await req.check_quota()` → `QuotaBalance(used, balance)`.
 
@@ -85,6 +87,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/tests/test_layout_hash.py`, `test_layout_sync.py`, `test_map_set_viewport.py` | Layout hashing/sync and map viewport tool behavior |
 | `agent/tests/test_dev_reset.py` | Development reset behavior |
 | `agent/tests/test_database.py` | Postgres baseline bootstrap and profile persistence |
+| `agent/tests/test_ideas.py`, `test_ideas_api.py` | Ideas quarantine checks, worker behavior, extension capture API |
 
 Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv run pytest -m integration`. Benchmarks: `uv run pytest benchmarks/ -m benchmark`.
 
@@ -98,6 +101,8 @@ Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv r
 | Path | Audience |
 |------|----------|
 | [`docs/agent-api.md`](docs/agent-api.md) | Agent HTTP **v1** — `/chat`, SSE stream events |
+| [`docs/logging.md`](docs/logging.md) | Central JSONL logging levels, audit events, rotation, and lnav |
+| [`extensions/README.md`](extensions/README.md) | Browser extension capture contract and user journey |
 | [`docs/gmaps-client.md`](docs/gmaps-client.md) | Integrators using `gmaps` |
 | [`docs/google-maps-pricing.md`](docs/google-maps-pricing.md) | Pricing matrix for Google Maps endpoints used by FOGG |
 | [`docs/domain/domain-model.md`](docs/domain/domain-model.md) | User, trip, itinerary, geography, and conversation concepts |
@@ -133,7 +138,7 @@ Use **Postman** (Google Maps Platform workspace) for API exploration — not che
 
 LangGraph Studio: `cd agent && uv run langgraph dev` (needs Postgres URL like uvicorn).
 
-### Docker (Redis + Postgres + Ollama + Phoenix + agent service + backend stub)
+### Docker (Redis + Postgres + Ollama + Phoenix + agent service)
 
 Both `full` and `debug-agent` profiles include local Phoenix tracing, available at
 `http://127.0.0.1:16006` by default (`COMPOSE_PORT_PHOENIX`). Trace data persists
@@ -141,7 +146,7 @@ in the `phoenix_data` volume. The agent exports LangGraph spans using
 `utils/tracing.py`; see the [agent README](agent/README.md#local-phoenix-traces)
 for settings and how to disable tracing.
 
-From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`** + **`scripts/run-agent-debug.sh`** for host agent with reload; **`--list-profiles`**). **Ollama** uses **`gpus: all`** (needs [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html); see [`deploy/README.md`](deploy/README.md)) — comment that line out for CPU-only. Published host ports default to **16379** (redis), **15432** (postgres), **11434** (Ollama), **18080** (agent), **18000** (backend stub) — override with `COMPOSE_PORT_*` in [`.env`](deploy/compose.env.example). The Svelte dev server reads **`FRONTEND_WEB_PORT_DEBUG`** and **`AGENT_API_BASE_URL`** from root **`.env`**. The stack includes **Ollama**; the agent container gets **`COMPOSE_AGENT_OPENAI_BASE_URL`** (default **`http://ollama:11434/v1`**) mapped to **`OPENAI_BASE_URL`**, so host **`.env`** `OPENAI_BASE_URL` does not break Docker. For host-only Ollama: `COMPOSE_AGENT_OPENAI_BASE_URL=http://host.docker.internal:11434/v1`. Local agent (no Docker): `127.0.0.1:11434`.
+From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`** + **`scripts/run-agent-debug.sh`** for host agent with reload; **`--list-profiles`**). **Ollama** uses **`gpus: all`** (needs [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)) — comment that line out for CPU-only. Published host ports default to **16379** (Redis), **15432** (Postgres), **11434** (Ollama), and **18080** (agent) — override with **`COMPOSE_PORT_*`** in root **`.env`** (see [`.env-template`](.env-template)). The Svelte dev server reads **`FRONTEND_WEB_PORT_DEBUG`** and **`AGENT_API_BASE_URL`** from root **`.env`**. The agent container gets **`COMPOSE_AGENT_OPENAI_BASE_URL`** (default **`http://ollama:11434/v1`**) mapped to **`OPENAI_BASE_URL`**, so host **`.env`** `OPENAI_BASE_URL` does not break Docker. For host-only Ollama: **`COMPOSE_AGENT_OPENAI_BASE_URL=http://host.docker.internal:11434/v1`**. Local agent (no Docker): `127.0.0.1:11434`.
 
 
 ### Python package conventions
@@ -155,3 +160,4 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 - Keep SSE formatting and handling in `<package>/sse.py` when a functionality package needs it.
 - Keep imports flowing from shared utilities or laterally between functionality modules; do not make functionality modules depend on agent packages.
 - Package `__init__.py` files only re-export public names through `__all__`; keep implementation and other logic in regular modules.
+- Configure Python, FastAPI, and Uvicorn logging centrally through `utils/logging_config.py`. Agent log output is one rotated JSONL stream at `.data/logs/agent.jsonl`; do not add module-specific log files or log request bodies/secrets.

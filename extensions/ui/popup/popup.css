@@ -1,0 +1,55 @@
+:root {
+  font: 14px/1.5 system-ui, sans-serif;
+  color: #152e26;
+  background: #f5f6ef;
+}
+
+body {
+  margin: 0;
+  width: 290px;
+}
+
+main {
+  padding: 20px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+p {
+  margin: 8px 0 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  border: 1px solid #1b4939;
+  border-radius: 6px;
+  background: #1b4939;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: #1b4939;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+button:focus-visible {
+  outline: 2px solid #1b4939;
+  outline-offset: 2px;
+}

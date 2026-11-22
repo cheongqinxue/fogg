@@ -27,6 +27,23 @@ export interface SavedTrip {
   itineraries: SavedItinerary[];
 }
 
+export interface IdeaItem {
+  idea_id: string;
+  kind: "page" | "link" | "image" | "video" | "place";
+  source_url: string;
+  media_url: string | null;
+  page_url: string | null;
+  page_title: string | null;
+  status: "quarantined" | "checking" | "pending_enrichment" | "enriching" | "ready" | "fail_check" | "enrichment_failed";
+  failure_reason: string | null;
+  enrichment: {
+    caption: string | null;
+    location_name: string | null;
+    location_country: string | null;
+  };
+  created_at: string;
+}
+
 export interface Viewport {
   latitude: number;
   longitude: number;

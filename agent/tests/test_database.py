@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import os
+from base64 import urlsafe_b64encode
 from collections.abc import AsyncIterator
 from datetime import date
+from hashlib import sha256
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
@@ -22,6 +25,124 @@ from backend.profiles import (
 from psycopg import AsyncConnection, sql
 from psycopg.conninfo import make_conninfo
 from psycopg.errors import CheckViolation, ForeignKeyViolation
+
+
+@pytest.mark.integration
+async def test_web_and_extension_share_persistent_session(
+    isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from httpx import ASGITransport, AsyncClient
+
+    origin = "http://127.0.0.1:8081"
+    redirect = "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chromiumapp.org/fogg-auth"
+    monkeypatch.setenv("AGENT_DATABASE_URL", isolated_database_url)
+    monkeypatch.setenv("FOGG_ENV", "dev")
+    monkeypatch.setenv("IDENTITY_BACKEND", "password")
+    monkeypatch.setenv("FOGG_WEB_AUTH_ORIGIN", origin)
+    monkeypatch.setenv("FOGG_EXTENSION_AUTH_CALLBACKS", f'{{"fogg-chrome":"{redirect}"}}')
+    from api.app import app
+
+    await init_database()
+    try:
+        await seed_debug_account()
+        async with AsyncClient(transport=ASGITransport(app=app), base_url=origin) as client:
+            client_id = "fogg-chrome"
+            headers = {"Origin": origin}
+            verifier = "v" * 43
+            challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).decode().rstrip("=")
+            body = {
+                "client_id": client_id,
+                "redirect_uri": redirect,
+                "state": "s" * 43,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+            }
+            prefix = "/v1/auth/extension"
+            assert (
+                await client.post(f"{prefix}/authorize", json=body, headers=headers)
+            ).status_code == 401
+            login = await client.post(
+                "/v1/auth/login",
+                headers=headers,
+                json={"email": "user@fogg.com", "password": "password"},
+            )
+            assert login.status_code == 200
+            assert set(login.json()) == {"account_id"}
+            assert "HttpOnly" in login.headers["set-cookie"]
+            assert "Max-Age" in login.headers["set-cookie"]
+            assert (
+                await client.delete("/v1/auth/session", headers={"Origin": "https://other.example"})
+            ).status_code == 403
+            assert (
+                await client.post(
+                    f"{prefix}/authorize",
+                    headers=headers,
+                    json={**body, "redirect_uri": "https://other.example/"},
+                )
+            ).status_code == 400
+            authorization = await client.post(f"{prefix}/authorize", headers=headers, json=body)
+            params = parse_qs(urlsplit(authorization.json()["redirect_url"]).query)
+            assert params["state"] == [body["state"]]
+            grant = {
+                "grant_type": "authorization_code",
+                "client_id": client_id,
+                "redirect_uri": redirect,
+                "code": params["code"][0],
+                "code_verifier": verifier,
+            }
+            bad = await client.post(f"{prefix}/token", json={**grant, "code_verifier": "w" * 43})
+            assert bad.json() == {"error": "invalid_grant"}
+            exchanged = await client.post(f"{prefix}/token", json=grant)
+            assert exchanged.status_code == 200
+            assert exchanged.json()["account_id"] == login.json()["account_id"]
+            assert (await client.post(f"{prefix}/token", json=grant)).status_code == 400
+            idea_capture = {
+                "capture_id": str(uuid4()),
+                "kind": "image",
+                "source_url": "https://images.example/photo.jpg",
+                "media_url": "https://images.example/photo.jpg",
+                "page_url": "https://travel.example/article",
+                "page_context_html": "<figure><img alt='Lake'><figcaption>Lake view</figcaption></figure>",
+            }
+            saved_idea = await client.post(
+                "/v1/ideas",
+                headers={"Authorization": f"Bearer {exchanged.json()['access_token']}"},
+                json=idea_capture,
+            )
+            assert saved_idea.status_code == 201
+            assert saved_idea.json()["idea"]["status"] == "quarantined"
+            assert "page_context_html" not in saved_idea.json()["idea"]
+            ideas = await client.get("/v1/ideas")
+            assert ideas.status_code == 200
+            assert ideas.json()["items"][0]["idea_id"] == saved_idea.json()["idea"]["idea_id"]
+            refresh = {
+                "grant_type": "refresh_token",
+                "client_id": client_id,
+                "refresh_token": exchanged.json()["refresh_token"],
+            }
+            async with get_pool().connection() as conn:
+                cursor = await conn.execute(
+                    "UPDATE user_sessions SET expires_at = now() + interval '1 hour' "
+                    "RETURNING expires_at"
+                )
+                idle_deadline = (await cursor.fetchone())["expires_at"]
+            renewed = await client.post(f"{prefix}/token", json=refresh)
+            assert renewed.status_code == 200
+            assert renewed.json()["refresh_token"] != refresh["refresh_token"]
+            assert (await client.get("/v1/auth/session")).status_code == 200
+            async with get_pool().connection() as conn:
+                cursor = await conn.execute("SELECT expires_at FROM user_sessions")
+                assert (await cursor.fetchone())["expires_at"] == idle_deadline
+            signed_out = await client.post(
+                f"{prefix}/logout",
+                json={k: v for k, v in refresh.items() if k != "grant_type"},
+            )
+            assert signed_out.status_code == 204
+            assert (await client.get("/v1/auth/session")).status_code == 401
+            refresh["refresh_token"] = renewed.json()["refresh_token"]
+            assert (await client.post(f"{prefix}/token", json=refresh)).status_code == 400
+    finally:
+        await shutdown_database()
 
 
 @pytest.fixture
@@ -289,6 +410,57 @@ async def test_password_registration_login_and_session_isolation(
                 "https://other-issuer.example", "shared-subject"
             )
             assert other_identity.account_id != same_identity[0].account_id
+    finally:
+        await shutdown_database()
+
+
+@pytest.mark.integration
+async def test_ideas_inbox_and_postgres_queue_lifecycle(
+    isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.ideas import get_idea
+    from ideas.queue.postgres import PostgresIdeasQueue
+    from ideas.schemas import IdeaCapture
+    from ideas.service import save_capture
+
+    await migrate_database(isolated_database_url)
+    monkeypatch.setenv("AGENT_DATABASE_URL", isolated_database_url)
+    monkeypatch.setenv("FOGG_ENV", "test")
+    await init_database()
+    try:
+        async with get_pool().connection() as conn:
+            cursor = await conn.execute("INSERT INTO users DEFAULT VALUES RETURNING account_id")
+            account_id = str((await cursor.fetchone())["account_id"])
+        capture = IdeaCapture(
+            capture_id=uuid4(),
+            kind="image",
+            source_url="https://media.example/photo.jpg",
+            media_url="https://media.example/photo.jpg",
+            page_url="https://travel.example/article",
+            page_context_html="<figure><img alt='Lake'><figcaption>Lake view</figcaption></figure>",
+        )
+        row, created = await save_capture(account_id, capture)
+        assert created is True
+        assert row["status"] == "quarantined"
+
+        queue = PostgresIdeasQueue()
+        check_work = await queue.claim_next()
+        assert check_work is not None
+        assert check_work.stage == "check"
+        await queue.complete_check(
+            check_work,
+            source_context="Lake view",
+            result={"page_context_available": True},
+        )
+
+        enrichment_work = await queue.claim_next()
+        assert enrichment_work is not None
+        assert enrichment_work.stage == "enrich"
+        await queue.complete_enrichment(enrichment_work, {"caption": "A lake"})
+        final = await get_idea(account_id, row["idea_id"])
+        assert final is not None
+        assert final["status"] == "ready"
+        assert final["enrichment_result"] == {"caption": "A lake"}
     finally:
         await shutdown_database()
 
