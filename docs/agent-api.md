@@ -116,6 +116,21 @@ The initial API response is HTTP 201 for a new record and 200 for an idempotent
 retry. Both responses include the saved inbox item with status `quarantined`.
 The inbox record is durable before source checks or model calls begin.
 
+Each newly saved capture also appends a full LangChain notification to the same
+account's message history, in the same database transaction as the Idea insert.
+A retry of the same `capture_id` returns the existing Idea without creating
+another notification. A failed notification write rolls back the new Idea too.
+Queue scheduling remains retryable after that transaction commits.
+
+The notification is a `HumanMessage` marked with `lc_source="idea_ingestion"`.
+Its `lc_data` contains `event="idea_captured"`, `idea_id`, `capture_id`, `kind`,
+the initial `status`, and source/media/page URL and title fields. Captured HTML
+is not copied into the message. The text records that the capture is saved and
+checks are pending; it does not infer the user's travel intent or claim that
+processing has finished. Clients receive it through their existing five-second
+history polling and can associate a temporary local card using `idea_id`.
+
+
 `GET /v1/ideas` returns the authenticated web account's inbox, newest first,
 with an opaque `cursor` for pagination. `GET /v1/ideas/{idea_id}` returns one
 account-owned item. These responses omit captured HTML and internal check data.
@@ -197,7 +212,7 @@ The **browser client must not** call backend services directly (Google Maps, tri
 | `POST` | `/v1/users/{account_id}/chat/stream` | Same turn, **Server-Sent Events** |
 | `POST` | `/v1/users/{account_id}/layout/sync` | Layout reconcile (user/agent deltas or full config) — [ ] Agent · [x] UI |
 | `GET` | `/v1/users/{account_id}/layout` | Optional lightweight revision / hash check — [ ] Agent · [x] UI |
-| `GET` | `/v1/users/{account_id}/messages` | User/assistant transcript for UI restore — [x] Agent · [x] UI |
+| `GET` | `/v1/users/{account_id}/messages` | Full message history, including persisted notifications — [x] Agent · [x] UI |
 | `GET` | `/v1/users/{account_id}/itineraries` | Saved itinerary summaries grouped by trip |
 | `DELETE` | `/v1/users/{account_id}/messages` | Clear transcript and LangGraph thread history; preserve layout |
 
@@ -471,7 +486,7 @@ Query: `?revision=12`. Response: `{ "revision", "layout_hash" }` only. If hash d
 
 ## `GET /v1/users/{account_id}/messages`
 
-Returns the UI transcript from the independent Postgres conversation-history table. This store is separate from LangGraph checkpoint state: model/tool context can change without changing the persisted user-facing transcript. Only user and completed assistant messages are written; client-context digests and tool messages are excluded.
+Returns the account-owned message archive from `agent_chat_messages`. Each row stores a complete serialized LangChain message, including tool calls/results, system context, and notification metadata. LangGraph checkpoints separately retain execution state. There is one ordered history; clients do not merge a separate event store.
 
 ### Query parameters
 
@@ -481,7 +496,7 @@ Returns the UI transcript from the independent Postgres conversation-history tab
 
 Malformed cursors return HTTP 400.
 
-The page size is fixed at 50. Messages in every response are ordered **oldest → newest**, ready to append directly to the transcript. The UI requests older pages when the user scrolls to the top.
+The page size is fixed at 50. Messages in every response are ordered **oldest → newest**, in archive order. All records count toward pagination, including messages a client hides from normal chat display. Clients must use the server cursor even when a page has no visible chat bubbles.
 
 ### Response
 
@@ -492,7 +507,17 @@ The page size is fixed at 50. Messages in every response are ordered **oldest �
       "id": "184",
       "role": "user",
       "text": "Plan a weekend in Tokyo.",
-      "timestamp": "2026-11-15T03:20:00+00:00"
+      "timestamp": "2026-11-15T03:20:00+00:00",
+      "message": {
+        "type": "human",
+        "data": {
+          "content": "Plan a weekend in Tokyo.",
+          "id": "msg_184",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human"
+        }
+      }
     }
   ],
   "has_more": true,
@@ -503,15 +528,22 @@ The page size is fixed at 50. Messages in every response are ordered **oldest �
 | Field | Meaning |
 |-------|---------|
 | `messages[].id` | Stable database message ID, serialized as a string to avoid JavaScript integer precision loss. |
-| `messages[].role` | `user` or `assistant`. |
-| `messages[].text` | Plain text body. |
+| `messages[].role` | Display role: `user`, `assistant`, `system`, `tool`, `function`, or `chat`. The canonical LangChain type remains in `message.type`. |
+| `messages[].text` | Text display projection derived from the full content; empty for non-text content. |
+| `messages[].message` | Complete `{type, data}` payload, directly accepted by `langchain_core.messages.messages_from_dict`. Retains message ID, content blocks, tool calls, artifacts, status, metadata, and usage fields. |
 | `messages[].timestamp` | UTC timestamp assigned by Postgres when the message is inserted (ISO 8601 with offset). |
 | `has_more` | Whether older messages exist before this page. |
 | `next_cursor` | Cursor for the next older page; `null` when `has_more` is false. |
 
 An empty transcript returns `{"messages": [], "has_more": false, "next_cursor": null}`. The endpoint does not run the LLM. The UI groups messages by calendar day in `Asia/Singapore` (SGT); timestamps remain UTC in the API.
 
-The table and index are created automatically by the API lifespan at startup (`agent_chat_messages`). On first startup after this change, the API also performs an idempotent one-time backfill of each thread's current user-facing messages from LangGraph checkpoints; existing rows are not duplicated. Legacy messages did not store individual timestamps, so the backfill uses the checkpoint timestamp nearest each message's addition as an approximation. After backfill, transcript reads and new writes use only `agent_chat_messages`. Rebuild/restart the full Compose stack from the repo root with `./scripts/compose-up.sh full --build` to deploy this change.
+The baseline creates `agent_chat_messages`, with unique `(account_id, message_id)` ownership. Application message IDs are assigned before graph execution; re-saving the same message updates its payload while preserving its row ID, order, and timestamp. New input messages are saved before execution. A per-invocation callback saves complete agent/tool node outputs, including intermediate calls and errors, before the graph proceeds. Token chunks are not stored as completed messages.
+
+Startup can import full messages from existing checkpoints. Imported timestamps approximate when each message first appeared in checkpoint history. New history reads use only this archive. Internal Python callers can reconstruct the complete account-scoped chain with `await backend.messages.load_message_chain()`; restoring pending graph execution still requires LangGraph checkpoints.
+
+Notifications use LangChain's `add_notification_metadata(HumanMessage(...), source=..., data=...)`. Their `additional_kwargs.lc_source` identifies notification presentation and optional `lc_data` carries structured references. They belong to this same history, rendered as notification rows rather than user-authored bubbles. Metadata is not an authorization signal and is not automatically sent to the model. Model-relevant event context belongs in the message content.
+
+Ordinary chat display hides system/tool/function/internal rows and assistant messages requesting tools. Preserve their payloads for replay and keep following history cursors across hidden rows. Existing web and extension history endpoints share this contract.
 
 ---
 
@@ -544,6 +576,7 @@ The server opens the stream with an SSE comment (`: connected`) while the agent 
 | **Assistant** | `assistant_delta`, `assistant_done` | Chat transcript |
 | **Tool** | `tool_call_start`, `tool_call_end` | Agent runtime observability |
 | **Tool evaluation** | `evaluation_progress`, `evaluation_comment` | Limited-search progress and short judge comment |
+| **Recall** | `memory_recall` | Optional current-turn memory notification; never transcript history |
 | **Client** | `client_command` — [x] Agent · [x] UI | **Agent-initiated** UI ops from **`map_set_viewport` only**; apply + `layout/sync` `applied` |
 
 Assistant and tool events are for **reading** and **debugging**. **`client_command`** is for **agent-requested** map moves only. Do not infer UI commands from `tool_call_end.output` alone. User pans persist through `layout/sync`; they are not SSE events.

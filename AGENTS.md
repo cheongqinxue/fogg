@@ -14,8 +14,10 @@ FOGG is a travel-agent project.
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
 | **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence, and retrieval contracts |
-| **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter |
+| **Memory recall** | `agent/src/backend/memory/` | Engine-independent recall contract; turn-local presentation in `master/context.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
+| **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter; new captures atomically append timeline notifications |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
+| **Shared presentation** | `frontend/shared/` | Common assets and presentation resources for the web UI and browser extensions; owned by `fogg-ui` |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
 
 ## Client platform plan (browser first)
@@ -23,6 +25,10 @@ FOGG is a travel-agent project.
 The product UI targets **mobile and desktop browsers**. Users may open it in Safari, Chrome, or an equivalent browser; native app packaging is not currently required.
 
 **Frontend:** SvelteKit in `frontend/svelte/`, built as a static client-rendered SPA with SSR disabled; the agent API remains a separate service.
+
+**Presentation ownership:** `fogg-ui` owns the shared visual design of chat, notifications, and the mascot. `fogg-ui` and `fogg-extensions` coordinate directly on shared contracts and consumer changes. Keep common assets and reusable presentation resources in `frontend/shared/`, organized by purpose, and consume that canonical source from both clients. Host-specific sizing, layout, and platform adapters may differ; do not duplicate or independently redesign the shared visuals. The main agent orchestrates backend work and delegates UI implementation to `fogg-ui`.
+
+**Background message updates:** Active clients poll the existing message-history APIs every five seconds. Pause polling for hidden pages, closed extension chats, signed-out sessions, and disposed clients; refresh on activation. Merge messages by their stable IDs and preserve local streaming state. Agent-response SSE remains separate. Do not add subscription endpoints or broadcast infrastructure for background updates.
 
 **Maps:** use OSM tiles and browser map layers. Route/place **data** comes from our **backend** (GeoJSON / polylines), not map tiles from `gmaps`. A Google basemap can be added later with browser-restricted keys; these are separate from server-side `GOOGLE_MAPS_API_KEY`.
 
@@ -71,6 +77,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/gmaps/requests/` | `gmaps.requests` | `GoogleMapRequest[T]` subclasses — `call()`, `check_quota()` |
 | `agent/src/gmaps/quota/` | `gmaps.quota` | Usage store (Redis/SQLite), free-tier caps |
 | `agent/src/backend/` | `backend` | Postgres migrations and async profile storage. Run `uv run python -m backend.migrate` to apply migrations explicitly. |
+| `agent/src/backend/messages/` | `backend.messages` | Shared full-message archive and replay, reusable inside feature transactions; notifications and chat use the same history. |
 | `agent/src/backend/retrieval/` | `backend.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Sentence Transformers embeddings, and stable async `add_point`, `remove_point`, `search` API. |
 | `agent/src/ideas/` | `ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
 
@@ -170,6 +177,7 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 
 ### Authorization at data boundaries
 
+- Persist complete LangChain message payloads in `agent_chat_messages`; use `backend.messages` public write/replay functions. Preserve IDs, tool pairs, content blocks, and notification metadata. UI history and notifications share this ordered archive; LangGraph checkpoints additionally store execution state.
 - Use `ContextVar` universally to propagate request-scoped credentials (`utils.authorization`). Set credentials at HTTP admission and reset context at request completion; intermediate logic and repository/helper signatures must not accept or forward headers, tokens, or credential objects. Storage boundaries read credentials from context. Never put credentials in model inputs, tool schemas, checkpoints, traces, or logs.
 - Protected retrieval and persistence boundaries resolve and verify credentials immediately before reading or writing account-owned data. Derive the account scope from verified credentials; never trust an account ID from a tool call or business payload.
 - Business data models such as `RetrievalPoint` are identity agnostic. SQL helpers such as `upsert_document` require credentials from context and insert the verified account scope internally. Apply the same ownership predicate to reads, updates, and deletes.

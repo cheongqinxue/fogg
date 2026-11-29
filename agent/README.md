@@ -6,6 +6,13 @@ The **`graph`** package is included in the **repository root** `uv` project (`py
 
 Model backend: **OpenAI-compatible API** via **`ChatOpenAI`**. Defaults: **Ollama** + **LFM3 1.7B** (`lfm3:1.7b`). Same code path works for **vLLM** / **SGLang** — change **`OPENAI_BASE_URL`** and **`AGENT_MODEL`**.
 
+## Turn context
+
+Memory recall is called once per chat turn. Relevant facts are supplied only to
+that turn's model inputs and SSE, never checkpoints or message history. The engine
+is not wired yet; the initial adapter returns `None`. See
+[`docs/memory-context.md`](../docs/memory-context.md) for the replaceable contract.
+
 ## Prerequisite: Ollama
 
 ```bash
@@ -50,7 +57,7 @@ With Docker for Ollama/Redis/Postgres (no agent container): **`./scripts/compose
 - `GET /v1/ideas/{idea_id}` — authenticated account-scoped idea status and enrichment
 - `POST /v1/users/{user_id}/chat` — JSON `{"message":"...", "client_context": optional}` — one full turn
 - `POST /v1/users/{user_id}/chat/stream` — same body, **SSE** (`text/event-stream`): `tool_call_start` (`name`, `arguments`, `run_id`), `tool_call_end` (`name`, `arguments`, `output`, `tool_call_id?`), `assistant_delta`, then `assistant_done`
-- `GET /v1/users/{user_id}/messages` — user/assistant transcript for UI restore
+- `GET /v1/users/{user_id}/messages` — full serialized message history with client display fields
 - `DELETE /v1/users/{user_id}/messages` — clear transcript and LangGraph history; preserves layout
 - Layout and map: `GET|POST /v1/users/{user_id}/layout…` — viewport changes are saved through debounced `layout/sync`
 
@@ -81,10 +88,26 @@ Production startup requires FOGG migrations to be current. The LangGraph
 checkpointer still initializes its own separately managed tables. The FOGG
 pool is shared by profile, transcript, layout, and tool configuration queries.
 
+The message archive stores complete LangChain `{type, data}` payloads in JSONB.
+`backend.messages.append_message(message)` and `append_messages(messages)` derive
+ownership from request credentials and upsert stable message IDs. Agent/tool
+node completion callbacks persist outputs for both normal and streamed turns.
+`await backend.messages.load_message_chain()` returns an ordered `BaseMessage` list
+suitable for graph input. System context, tool requests/results, notification
+metadata, and content blocks are retained; LangGraph checkpoints independently
+preserve execution state. History API responses include the canonical payload
+plus derived display fields. Notifications render within the same timeline.
+
+
 The FastAPI lifespan also starts one async Ideas worker. Captures are saved to
 the `ideas` inbox before the worker checks them; Postgres scheduling state lives
 in the queue adapter's `idea_queue_jobs` table. The worker uses browser-captured
 page context and downloads only image bytes for the image availability check.
+A new Idea and its capture notification commit together. Notifications are saved
+through `backend.messages`, shared by feature modules and API handlers; backend
+code does not depend on the HTTP package. Capture retries do not duplicate the
+notification, and queue failures can be retried without losing the saved event.
+
 Caption generation and suspicious-content review use the configured agent model.
 
 Trips belong to accounts and may have several itinerary versions. Each version
@@ -109,6 +132,11 @@ The Ideas queue executes under its persisted job ownership, transcript backfill
 runs during startup, and development resets use explicit maintenance authority;
 these flows do not pretend to be live user requests. LangGraph partition keys
 remain an explicit account boundary.
+
+`from backend import save_preference_summary` exposes an async write helper:
+`await save_preference_summary(summary)` inserts or replaces the authenticated
+account's preference summary, preserves its trip summary, and refreshes
+`updated_at`. It returns whether the account exists and rejects blank text.
 
 ### Retrieval indexes
 
