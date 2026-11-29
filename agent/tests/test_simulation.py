@@ -266,6 +266,9 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
             return AIMessage(content="Here are resorts.")
 
     monkeypatch.setenv("FOGG_ENV", "dev")
+    # Tool readiness must not depend on a developer's private .env. The dev
+    # graph replaces the provider call with simulation before it can execute.
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "unit-test-not-a-real-key")
     reset_usage_store_for_tests()
     try:
         graph = agent.build_graph(model=Model(), checkpointer=InMemorySaver())
