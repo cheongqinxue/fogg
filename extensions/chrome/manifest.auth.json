@@ -17,6 +17,19 @@
     "type": "module"
   },
   "permissions": ["identity", "storage", "contextMenus", "activeTab", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "commands": {
+    "toggle-fogg-dialogue": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Period",
+        "mac": "Command+Shift+Period"
+      },
+      "description": "Open or close the FOGG dialogue"
+    }
+  },
   "icons": {
     "16": "icons/plane-logo-16.png",
     "48": "icons/plane-logo-48.png",

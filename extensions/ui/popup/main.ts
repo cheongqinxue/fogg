@@ -1,4 +1,4 @@
-import type { AuthAction, AuthReply } from '../../auth/messages.js';
+import type { AuthAction, AuthReply, PopupAction } from '../../auth/messages.js';
 
 const labels: Record<AuthAction, string> = {
   status: 'Try again',
@@ -12,10 +12,12 @@ const pendingMessages: Record<AuthAction, string> = {
   signOut: 'Signing out…',
 };
 
-export function startPopup(requestAuth: (action: AuthAction) => Promise<AuthReply>): void {
+export function startPopup(requestAuth: (action: PopupAction) => Promise<AuthReply>): void {
   const status = document.querySelector<HTMLParagraphElement>('#status')!;
   const actionButton = document.querySelector<HTMLButtonElement>('#action')!;
   const signOutButton = document.querySelector<HTMLButtonElement>('#sign-out')!;
+  const assistantSetting = document.querySelector<HTMLLabelElement>('#assistant-setting')!;
+  const assistantEnabled = document.querySelector<HTMLInputElement>('#assistant-enabled')!;
   let nextAction: AuthAction = 'status';
   let closeTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -32,6 +34,9 @@ export function startPopup(requestAuth: (action: AuthAction) => Promise<AuthRepl
       const reconnect = !signedIn && reply.status.reconnect;
       nextAction = signedIn ? 'signOut' : 'signIn';
       signOutButton.hidden = !reconnect;
+      assistantSetting.hidden = false;
+      assistantEnabled.disabled = false;
+      assistantEnabled.checked = reply.assistantEnabled === true;
       if (action === 'signIn' && signedIn) {
         actionButton.hidden = true;
         signOutButton.hidden = true;
@@ -65,5 +70,15 @@ export function startPopup(requestAuth: (action: AuthAction) => Promise<AuthRepl
 
   actionButton.addEventListener('click', () => void run(nextAction));
   signOutButton.addEventListener('click', () => void run('signOut'));
+  assistantEnabled.addEventListener('change', () => {
+    const previous = !assistantEnabled.checked;
+    void requestAuth({ type: 'assistantEnabled', enabled: assistantEnabled.checked }).then((reply) => {
+      if ('error' in reply) throw new Error(reply.error);
+      assistantEnabled.checked = reply.assistantEnabled === true;
+    }).catch(() => {
+      assistantEnabled.checked = previous;
+      status.textContent = 'Could not update the assistant setting.';
+    });
+  });
   void run('status');
 }

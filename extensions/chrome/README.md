@@ -24,7 +24,21 @@ FOGG_EXTENSION_CLIENT_ID=fogg-chrome \
 npm --prefix extensions run build:auth
 ```
 
-Load `extensions/chrome/dist-auth` as an unpacked extension. This build opens the FOGG web authorization page in a regular browser tab from the toolbar popup. This keeps the website's HttpOnly session cookie in the normal browser profile; the page returns the one-use authorization code to the extension through origin-restricted external messaging. Its context menu entries stay disabled until session renewal succeeds. Sign-in and sign-out in the popup update the menu state. It does not yet save ideas when a menu item is selected.
+Load `extensions/chrome/dist-auth` as an unpacked extension. This build opens the FOGG web authorization page in a regular browser tab from the toolbar popup. This keeps the website's HttpOnly session cookie in the normal browser profile; the page returns the one-use authorization code to the extension through origin-restricted external messaging. Its context menu entries stay disabled until session renewal succeeds. Sign-in and sign-out in the popup update the menu state. Context-menu saves submit the selected item and its current page context to `POST /v1/ideas`.
+
+The auth build requests access to all HTTP and HTTPS pages so the in-page orb can appear on any site. The orb is visible by default regardless of sign-in; **Show FOGG assistant on web pages** in the popup can hide or show it at any time. Clicking it while signed out opens a dialogue with a sign-in link that launches the FOGG authorization flow. Signing out leaves the orb visible and changes the dialogue back to its sign-in prompt. The standalone preview keeps its narrower permissions.
+
+The auth build draws the split-flap mascot directly in extension-owned HTML and CSS from `extensions/ui/mascot-board/split-flap.ts`. It uses no remote assets, image requests, or animation runtime. Each tile cycles through letters and digits toward its fixed label on hover; the second row starts shortly after the first row begins, and the orange indicator pulses while the assistant is visible. The board occupies about 240 × 139 CSS pixels in the lower-right corner; clicking it still opens the existing dialogue.
+
+To adjust the mascot, edit the board markup, dimensions, tile styling, or flip timing in `extensions/ui/mascot-board/split-flap.ts`, then rebuild the auth extension:
+
+```sh
+npm --prefix extensions run build:auth
+```
+
+Click the orb or press **Ctrl+Shift+.** on Windows/Linux or **Command+Shift+.** on macOS to open or close its dialogue. It loads saved conversation history from `GET /v1/extension/chat/messages` and streams new messages from `POST /v1/extension/chat/stream`; the service worker attaches the extension access token and relays events to the page UI. **Ctrl+Enter** sends, while Enter inserts a new line. Closing the dialogue cancels the active stream. A 401 prompts you to sign in again from the toolbar popup. Chrome may reserve shortcuts for browser or operating-system actions; customize the binding at `chrome://extensions/shortcuts` if it conflicts.
+
+Use the dialogue’s **Capture** button or enter exactly `/capture` to take a visible-tab screenshot. The extension hides its orb, verifies that the originating HTTP(S) tab is still active in the same window, previews the PNG locally, and uploads its raw bytes to `POST /v1/extension/captures`. The PNG is limited to 10 MiB. Chrome’s `captureVisibleTab` requires `<all_urls>` or an active `activeTab` grant; this build does not add `<all_urls>` or another permission. Click the FOGG toolbar action on the target page or open the dialogue with the FOGG extension keyboard shortcut before capturing. Clicking the in-page orb by itself does not grant `activeTab`; if needed, the dialogue reports this and asks you to invoke FOGG from the browser.
 
 Chrome generates the OAuth callback from the unpacked extension ID. With the default local extension ID, it is:
 

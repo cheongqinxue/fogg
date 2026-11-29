@@ -1,4 +1,4 @@
-import type { AuthAction, AuthReply } from '../../../auth/messages.js';
+import type { PopupAction, AuthReply } from '../../../auth/messages.js';
 import type { AuthorizationBrowser, CredentialStore } from '../../../platform/adapter.js';
 
 export const authorizationBrowser: AuthorizationBrowser = {
@@ -56,7 +56,7 @@ export function createCredentialStore(scope: string): CredentialStore {
   };
 }
 
-export function requestAuth(action: AuthAction): Promise<AuthReply> {
+export function requestAuth(action: PopupAction): Promise<AuthReply> {
   return chrome.runtime.sendMessage(action);
 }
 
