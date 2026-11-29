@@ -1,5 +1,6 @@
-<img src="assets/road.jpg" style="width: 100%; height: 230px; overflow: hidden; object-fit: cover; object-position: 0px -40px;">
-Credits: <a href="https://stocksnap.io/photo/rural-road-XKRV8C936U">Photo</a> by <a href="https://stocksnap.io/author/mattbangophotos">Matt Bango</a> on <a href="https://stocksnap.io">StockSnap</a>
+<div align="center">
+  <img src="assets/fogg-flip-panel.svg" alt="FOGG travel agent split-flap panel" width="640">
+</div>
 
 # FOGG
 
@@ -25,9 +26,6 @@ for starters its not going to be this amazing thing on your phone that helps you
 itinerary everytime theres an issue. Its just a smart suggestion machine. And
 your decisions to follow or not will give it clues about your preferences.
 
-Note: I dont know why I chose that photo. It just evoked a sense of freedom in me to see a single
-road set against a wide clear landscape.
-
 ## Build log
 
 ### 2026-10-27 — In-process Google Maps client
@@ -37,3 +35,46 @@ road set against a wide clear landscape.
 - Eight public request classes (Places, Routes, legacy Geocoding/Directions). See **`docs/gmaps-client.md`** and **`AGENTS.md`** (repo map for agents).
 - **Tests**: `agent/tests/test_requests.py` (all request classes + quota/retry/cache; fakeredis).
 - **`benchmarks/`**: mocked HTTP via `PlacesTextSearchRequest`, overhead vs simulated latency, `python -m benchmarks` CLI.
+
+### 2026-11-15 — Agent service, local stack, and browser app
+
+- Reorganized the Google Maps client into the agent service and added a FastAPI application with chat, streaming, layout, transcript, and development reset routes.
+- Added a local Docker development stack for Postgres, Redis, Ollama, and Phoenix, plus host reload scripts, Compose profiles, health checks, and Bruno requests.
+- Replaced the Flutter scaffold with a Svelte browser app using Leaflet and OpenStreetMap tiles. The API remains a separate service.
+- Expanded the travel domain and integration documentation, and refreshed repository orientation and development tooling.
+
+### 2026-11-18 — ReAct agent and travel journeys
+
+- Reorganized the master agent around LangGraph ReAct components, with clearer state, nodes, tools, and simulation boundaries.
+- Documented travel planning and execution journeys, including itinerary exploration, pre-event reminders, and disruptions.
+
+### 2026-11-21 — Tool control, search evaluation, and onboarding
+
+- Modularized functionality tools and provider credentials. Added priority ordering for tool calls and an LLM evaluation loop for search results, with SSE progress and comments.
+- Added reusable tool menus and credential entry to the dialogue UI.
+- Removed viewport-action history from the agent's conversation context while retaining viewport synchronization.
+- Added account creation, persistent authenticated sessions, profile and immigration-status storage, and login/registration screens.
+- Rewrote the Postgres baseline for the first runnable account-aware schema and documented the API and onboarding contract.
+
+### 2026-11-22 — Itineraries and ideas capture
+
+- Added account-scoped trip and itinerary storage and API support for listing saved itineraries.
+- Added floating itinerary photo tiles over the map, with representative and default imagery.
+- Added the ideas capture pipeline: authenticated extension capture, quarantine checks, background enrichment, and a replaceable queue adapter.
+
+### 2026-11-29 — Browser companion and retrieval foundation
+
+- Added a reusable debug-stack skill and standardized agent package exports and data-boundary authorization. Account scope is resolved from request credentials at storage boundaries.
+- Added authenticated extension chat, streaming, history, and screenshot capture API support.
+- Built the Chrome on-page companion with a glass orb, dialogue, keyboard shortcut, streaming chat, history, and idea capture.
+- Added the retrieval package with configurable text embeddings, pgvector, BM25, and a shared ranking interface. The underlying storage and embedding model can be replaced behind its public API.
+
+### 2026-11-30 — Shared messages, presentation, and memory context
+
+- Added full LangChain message archival and replay. Tool calls, tool results, content blocks, IDs, and notification metadata are preserved for history and checkpoints.
+- Idea captures now append a durable timeline notification in the same database transaction as the idea. Web and extension clients receive it through the existing history API.
+- Added authenticated preference-summary persistence.
+- Established shared chat notification styles, idea cards, and split-flap mascot assets in `frontend/shared/` for the web app and extension.
+- Added five-second history polling with stable-ID reconciliation, pause/resume behavior, and extension transcript synchronization. Improved capture context for images and linked images.
+- Established the engine-independent memory recall contract. Relevant facts become transient notification-tagged model context for the current turn and stay out of checkpoints and history. The memory engine is not connected yet; the default adapter returns no memories.
+- **Checks on this checkpoint:** 205 Python unit tests, 3 web tests, and 29 extension tests; Svelte and TypeScript checks and commit hooks passed.

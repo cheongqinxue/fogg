@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">FOGG travel agent split-flap panel</title>
+  <desc id="desc">A dark mechanical travel board displaying TRAVEL AGENT.</desc>
+  <defs>
+    <linearGradient id="case" x2="0" y2="1"><stop stop-color="#41433c"/><stop offset=".5" stop-color="#292b26"/><stop offset="1" stop-color="#181a17"/></linearGradient>
+    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#44463f"/><stop offset=".48" stop-color="#30322d"/><stop offset=".5" stop-color="#181a17"/><stop offset=".53" stop-color="#383a34"/><stop offset="1" stop-color="#292b27"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffc85e"/><stop offset=".5" stop-color="#ffc85e" stop-opacity=".85"/><stop offset="1" stop-color="#ed9e3c" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-.2" y="-.3" width="1.4" height="1.7"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="1200" height="420" rx="34" fill="#eae7df"/>
+  <ellipse cx="600" cy="376" rx="470" ry="20" fill="#000" opacity=".28" filter="url(#shadow)"/>
+  <rect x="60" y="38" width="1080" height="330" rx="28" fill="url(#case)" stroke="#55574e" stroke-width="5"/>
+  <rect x="78" y="55" width="1044" height="296" rx="19" fill="#22241f" stroke="#10120f" stroke-width="4"/>
+  <circle cx="142" cy="163" r="42" fill="url(#glow)"/>
+  <circle cx="142" cy="163" r="23" fill="#d98231" stroke="#464943" stroke-width="5"/>
+  <circle cx="142" cy="163" r="13" fill="#f2aa48" opacity=".75"/>
+  <circle cx="142" cy="273" r="23" fill="#d98231" stroke="#464943" stroke-width="5"/>
+  <circle cx="142" cy="273" r="13" fill="#f2aa48" opacity=".75"/>
+  <g fill="url(#tile)" stroke="#11130f" stroke-width="3">
+    <rect x="203" y="105" width="80" height="100" rx="5"/><rect x="288" y="105" width="80" height="100" rx="5"/><rect x="373" y="105" width="80" height="100" rx="5"/><rect x="458" y="105" width="80" height="100" rx="5"/><rect x="543" y="105" width="80" height="100" rx="5"/><rect x="628" y="105" width="80" height="100" rx="5"/><rect x="713" y="105" width="80" height="100" rx="5"/><rect x="798" y="105" width="80" height="100" rx="5"/><rect x="883" y="105" width="80" height="100" rx="5"/><rect x="968" y="105" width="80" height="100" rx="5"/>
+    <rect x="203" y="226" width="80" height="100" rx="5"/><rect x="288" y="226" width="80" height="100" rx="5"/><rect x="373" y="226" width="80" height="100" rx="5"/><rect x="458" y="226" width="80" height="100" rx="5"/><rect x="543" y="226" width="80" height="100" rx="5"/><rect x="628" y="226" width="80" height="100" rx="5"/><rect x="713" y="226" width="80" height="100" rx="5"/><rect x="798" y="226" width="80" height="100" rx="5"/><rect x="883" y="226" width="80" height="100" rx="5"/><rect x="968" y="226" width="80" height="100" rx="5"/>
+  </g>
+  <g fill="#d0cdbf" font-family="monospace" font-size="62" font-weight="500" text-anchor="middle" dominant-baseline="central">
+    <text x="243" y="155">T</text><text x="328" y="155">R</text><text x="413" y="155">A</text><text x="498" y="155">V</text><text x="583" y="155">E</text><text x="668" y="155">L</text>
+    <text x="328" y="276">A</text><text x="413" y="276">G</text><text x="498" y="276">E</text><text x="583" y="276">N</text><text x="668" y="276">T</text>
+  </g>
+</svg>
