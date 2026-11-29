@@ -13,7 +13,7 @@ FOGG is a travel-agent project.
 | Area | Path | Status |
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
-| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence |
+| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence, and retrieval contracts |
 | **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
@@ -71,6 +71,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/gmaps/requests/` | `gmaps.requests` | `GoogleMapRequest[T]` subclasses — `call()`, `check_quota()` |
 | `agent/src/gmaps/quota/` | `gmaps.quota` | Usage store (Redis/SQLite), free-tier caps |
 | `agent/src/backend/` | `backend` | Postgres migrations and async profile storage. Run `uv run python -m backend.migrate` to apply migrations explicitly. |
+| `agent/src/backend/retrieval/` | `backend.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Sentence Transformers embeddings, and stable async `add_point`, `remove_point`, `search` API. |
 | `agent/src/ideas/` | `ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
 
 **Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. Quota: `await req.check_quota()` → `QuotaBalance(used, balance)`.

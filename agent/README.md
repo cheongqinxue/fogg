@@ -110,6 +110,44 @@ runs during startup, and development resets use explicit maintenance authority;
 these flows do not pretend to be live user requests. LangGraph partition keys
 remain an explicit account boundary.
 
+### Retrieval indexes
+
+`src/backend/retrieval/` provides an account-scoped hybrid index behind
+`create_retrieval()`. `add_point(point)`, `remove_point(point_id)`, and
+`search(query)` derive account scope from private request credentials, verified
+at the persistence boundary. `RetrievalPoint` contains no account ID. These operations use both a
+Postgres inverted index scored with BM25 and a pgvector cosine index. Results
+are merged with reciprocal rank fusion. `retrieval_documents` contains derived
+search text and metadata only; source records remain authoritative in their
+feature tables. Postings, vectors, and documents cascade when their account or
+document is removed. Similarity search is exact for now, with SQL filtering by
+account, model, and dimensions before candidates are ranked.
+
+Embedding generation is lazy and async-facing; Sentence Transformers work is
+sent to a worker thread. The default is `google/embeddinggemma-2` at 256
+dimensions on CPU. Both the model and `RETRIEVAL_EMBEDDING_NUM_DIMENSIONS` are
+configurable; dimensions can be changed from 1 to 4096 subject to the selected
+model's output support. Embedding runs on CPU to keep the GPU available for the
+chat model. Prompt names are configurable too; blank uses EmbeddingGemma's
+query/document prompts and sends no prompt for other models, while `NONE`
+explicitly disables the named prompt. The adapter accepts Sentence Transformers multimodal payloads;
+resolving account-owned media keys into safe local image/video inputs belongs to
+the calling feature, not the model adapter. No URLs are fetched during embedding.
+
+Install embedding dependencies with `uv sync --extra retrieval` (the agent
+container includes this extra). Change model/dimension settings, then
+re-embed source records before relying on vector search for the new
+configuration; old vector versions are retained so switching back does not
+require another rebuild. The default model is downloaded from Hugging Face on
+first use if not already cached.
+
+The Postgres image is built from `docker/postgres/Dockerfile`, which preserves
+PostGIS and compiles pgvector. The baseline now enables the `vector` extension.
+Because this project is still pre-release, schema changes go directly into the
+baseline. An already-initialized development database has the previous baseline
+checksum; do not restart it against the edited baseline without resetting that
+development database or explicitly handling its migration history.
+
 With `FOGG_ENV=dev` and `IDENTITY_BACKEND=password`, API startup creates the
 debug login `user@fogg.com` with password `password` if that email is unused.
 
@@ -151,6 +189,9 @@ Use `graph.astream()` or `graph.astream_events()` on the compiled graph (see Lan
 | `OPENAI_BASE_URL` | OpenAI-compatible root, default **`http://127.0.0.1:11434/v1`** (Ollama); vLLM/SGLang use their `/v1` base |
 | `OPENAI_API_KEY` | Sent as `Authorization`; Ollama ignores it — default `ollama` |
 | `AGENT_MODEL` | Server model id (default `lfm3:1.7b`) |
+| `RETRIEVAL_EMBEDDING_MODEL` | Sentence Transformers model id (default `google/embeddinggemma-2`) |
+| `RETRIEVAL_EMBEDDING_NUM_DIMENSIONS` | Truncated vector dimensions (default `256`) |
+| `RETRIEVAL_EMBEDDING_QUERY_PROMPT` / `RETRIEVAL_EMBEDDING_DOCUMENT_PROMPT` | Prompt overrides; blank uses model defaults, `NONE` disables |
 | `AGENT_DATABASE_URL` / `DATABASE_URL` | Postgres for LangGraph thread checkpoints (required) |
 | `CORS_ORIGINS` | FastAPI CORS: `*` or comma-separated origins |
 | `AGENT_INTERNAL_PORT` | Uvicorn listen port when run locally (match `AGENT_API_BASE_URL`) |

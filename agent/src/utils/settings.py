@@ -122,6 +122,25 @@ class AppSettings(BaseSettings):
         default=3, ge=1, le=5, validation_alias="AGENT_TOOL_JUDGE_MAX_ATTEMPTS"
     )
 
+    # Account-scoped hybrid retrieval
+    retrieval_embedding_model: str = Field(
+        default="google/embeddinggemma-2",
+        min_length=1,
+        validation_alias="RETRIEVAL_EMBEDDING_MODEL",
+    )
+    retrieval_embedding_num_dimensions: int = Field(
+        default=256,
+        ge=1,
+        le=4096,
+        validation_alias="RETRIEVAL_EMBEDDING_NUM_DIMENSIONS",
+    )
+    retrieval_embedding_query_prompt: str = Field(
+        default="", validation_alias="RETRIEVAL_EMBEDDING_QUERY_PROMPT"
+    )
+    retrieval_embedding_document_prompt: str = Field(
+        default="", validation_alias="RETRIEVAL_EMBEDDING_DOCUMENT_PROMPT"
+    )
+
     # Tracing and tool I/O records
     fogg_tracing_enabled: bool = Field(default=False, validation_alias="FOGG_TRACING_ENABLED")
     fogg_tracing_endpoint: str = Field(

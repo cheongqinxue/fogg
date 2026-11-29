@@ -2,10 +2,44 @@
 
 import asyncio
 from uuid import uuid4
+from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
+from backend.retrieval import RetrievalPoint
+from backend.retrieval._postgres import upsert_document
 from utils.authorization import RequestCredentials, authorized_account_id, request_credentials
+
+
+async def test_storage_derives_account_from_credentials(monkeypatch):
+    account = uuid4()
+    verifier = AsyncMock(return_value=str(account))
+    monkeypatch.setattr("utils.identity.verify_identity_token", verifier)
+    conn = AsyncMock()
+    point = RetrievalPoint(point_id="idea:1", content={"text": "Nagano"})
+    token = request_credentials.set(RequestCredentials("Bearer secret"))
+    try:
+        await upsert_document(conn, point, "Nagano", 1)
+    finally:
+        request_credentials.reset(token)
+    assert conn.execute.call_args.args[1][0] == account
+    verifier.assert_awaited_once_with("secret", connection=conn)
+    assert "secret" not in repr(RequestCredentials("Bearer secret"))
+    with pytest.raises(ValidationError):
+        RetrievalPoint(point_id="x", content={}, account_id=str(account))
+
+
+async def test_storage_denies_invalid_credentials_before_writing(monkeypatch):
+    monkeypatch.setattr("utils.identity.verify_identity_token", AsyncMock(return_value=None))
+    conn = AsyncMock()
+    token = request_credentials.set(RequestCredentials("Bearer expired"))
+    try:
+        with pytest.raises(PermissionError):
+            await upsert_document(conn, RetrievalPoint(point_id="x", content={}), "", 0)
+    finally:
+        request_credentials.reset(token)
+    conn.execute.assert_not_called()
 
 
 async def test_concurrent_requests_keep_credentials_isolated(monkeypatch):

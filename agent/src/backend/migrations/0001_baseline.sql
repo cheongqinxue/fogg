@@ -1,5 +1,7 @@
 -- Pre-release FOGG baseline. LangGraph manages its own checkpoint tables.
 
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE agent_chat_messages (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     account_id TEXT NOT NULL,
@@ -213,3 +215,43 @@ CREATE TABLE idea_queue_jobs (
 
 CREATE INDEX idea_queue_jobs_available_idx ON idea_queue_jobs (available_at, created_at)
     WHERE status IN ('queued', 'running');
+
+-- Retrieval indexes are derived references; authoritative idea/trip/preference content remains
+-- in its owning tables. All rows and postings are account-scoped and cascade on account deletion.
+CREATE TABLE retrieval_documents (
+    account_id UUID NOT NULL REFERENCES users(account_id) ON DELETE CASCADE,
+    point_id TEXT NOT NULL CHECK (btrim(point_id) <> ''),
+    search_text TEXT NOT NULL DEFAULT '',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
+    document_length INTEGER NOT NULL DEFAULT 0 CHECK (document_length >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (account_id, point_id)
+);
+
+CREATE TABLE retrieval_terms (
+    account_id UUID NOT NULL,
+    point_id TEXT NOT NULL,
+    term TEXT NOT NULL CHECK (term <> ''),
+    term_frequency INTEGER NOT NULL CHECK (term_frequency > 0),
+    PRIMARY KEY (account_id, point_id, term),
+    FOREIGN KEY (account_id, point_id)
+        REFERENCES retrieval_documents(account_id, point_id) ON DELETE CASCADE
+);
+
+CREATE INDEX retrieval_terms_account_term_idx
+    ON retrieval_terms (account_id, term, point_id);
+
+CREATE TABLE retrieval_vectors (
+    account_id UUID NOT NULL,
+    point_id TEXT NOT NULL,
+    model_name TEXT NOT NULL CHECK (btrim(model_name) <> ''),
+    num_dimensions INTEGER NOT NULL CHECK (num_dimensions > 0),
+    embedding vector NOT NULL,
+    PRIMARY KEY (account_id, point_id, model_name, num_dimensions),
+    FOREIGN KEY (account_id, point_id)
+        REFERENCES retrieval_documents(account_id, point_id) ON DELETE CASCADE,
+    CHECK (vector_dims(embedding) = num_dimensions)
+);
+
+CREATE INDEX retrieval_vectors_account_model_idx
+    ON retrieval_vectors (account_id, model_name, num_dimensions, point_id);

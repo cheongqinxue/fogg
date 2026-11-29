@@ -14,7 +14,7 @@ COPY agent/src/utils ./agent/src/utils
 COPY agent/src/master ./agent/src/master
 COPY agent/src/backend ./agent/src/backend
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --extra retrieval
 
 COPY . .
 
