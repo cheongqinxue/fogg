@@ -1,9 +1,35 @@
 export interface ChatMessage {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "system" | "tool" | "function" | "chat";
   text: string;
   timestamp: string;
   source?: "history" | "current";
+  /** Original serialized LangChain message, retained for future notification rendering. */
+  message?: SerializedLangChainMessage;
+  notification?: {
+    source: string;
+    data?: unknown;
+  };
+}
+
+export interface SerializedLangChainMessage {
+  type: string;
+  data: {
+    content: unknown;
+    additional_kwargs?: Record<string, unknown>;
+    tool_calls?: unknown;
+    id?: unknown;
+    metadata?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+}
+
+export function isDisplayableChatMessage(message: ChatMessage): boolean {
+  if (message.role !== "user" && message.role !== "assistant") return false;
+  const data = message.message?.data;
+  if (message.notification || typeof data?.additional_kwargs?.lc_source === "string") return true;
+  const calls = data?.tool_calls;
+  return !(Array.isArray(calls) ? calls.length > 0 : Boolean(calls));
 }
 
 export interface MessageHistoryPage {

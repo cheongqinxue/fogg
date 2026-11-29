@@ -7,6 +7,7 @@ import type {
   MessageHistoryPage,
   SavedItinerary,
   SavedTrip,
+  SerializedLangChainMessage,
   StreamEvent,
   ToolReadiness,
   SyncStatus,
@@ -123,12 +124,12 @@ export async function authorizeExtension(request: ExtensionAuthRequest): Promise
       signal: controller.signal,
     });
   } catch {
-    throw new AgentError("Could not connect the FOGG extension. Please try again.");
+    throw new AgentError("Could not connect the Travel Agent extension. Please try again.");
   } finally { clearTimeout(timeout); }
   if (!response.ok) {
-    if (response.status === 401) throw new AgentError("Sign in to connect the FOGG extension.", 401);
+    if (response.status === 401) throw new AgentError("Sign in to connect the Travel Agent extension.", 401);
     if (response.status === 400) throw new AgentError("This extension sign-in request is invalid. Start again from the extension.", 400);
-    throw new AgentError("Could not connect the FOGG extension. Please try again.", response.status);
+    throw new AgentError("Could not connect the Travel Agent extension. Please try again.", response.status);
   }
   const data: unknown = await response.json();
   if (!data || typeof data !== "object" || typeof (data as { redirect_url?: unknown }).redirect_url !== "string" || !(data as { redirect_url: string }).redirect_url) {
@@ -216,9 +217,9 @@ async function requestJson(
   return body as Record<string, unknown>;
 }
 
-export async function fetchHistory(cursor?: string): Promise<MessageHistoryPage> {
+export async function fetchHistory(cursor?: string, signal?: AbortSignal): Promise<MessageHistoryPage> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
-  const body = await requestJson(`${userPath()}/messages${query}`);
+  const body = await requestJson(`${userPath()}/messages${query}`, { signal });
   if (!Array.isArray(body.messages))
     return { messages: [], has_more: false, next_cursor: null };
   const messages = body.messages.flatMap((item: unknown): ChatMessage[] => {
@@ -228,20 +229,43 @@ export async function fetchHistory(cursor?: string): Promise<MessageHistoryPage>
       role?: unknown;
       text?: unknown;
       timestamp?: unknown;
+      message?: unknown;
     };
+    const role = row.role;
     if (
       typeof row.id !== "string" ||
-      (row.role !== "user" && row.role !== "assistant") ||
+      !(role === "user" || role === "assistant" || role === "system" || role === "tool" || role === "function" || role === "chat") ||
       typeof row.text !== "string" ||
       typeof row.timestamp !== "string"
     )
       return [];
+
+    let serializedMessage: SerializedLangChainMessage | undefined;
+    if (row.message && typeof row.message === "object") {
+      const raw = row.message as Record<string, unknown>;
+      if (typeof raw.type === "string" && raw.data && typeof raw.data === "object" && !Array.isArray(raw.data)) {
+        const data = raw.data as Record<string, unknown>;
+        if (Object.hasOwn(data, "content")) {
+          serializedMessage = raw as unknown as SerializedLangChainMessage;
+        }
+      }
+    }
+    const additionalKwargs = serializedMessage?.data.additional_kwargs;
+    const notificationSource = additionalKwargs?.lc_source;
+    const isNotification = typeof notificationSource === "string";
     return [{
       id: row.id,
-      role: row.role,
+      role,
       text: row.text,
       timestamp: row.timestamp,
       source: "history",
+      ...(serializedMessage ? { message: serializedMessage } : {}),
+      ...(isNotification ? {
+        notification: {
+          source: notificationSource,
+          ...(additionalKwargs && Object.hasOwn(additionalKwargs, "lc_data") ? { data: additionalKwargs.lc_data } : {}),
+        },
+      } : {}),
     }];
   });
   return {

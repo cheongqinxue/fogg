@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import App from "../App.svelte";
   import MapView from "./MapView.svelte";
+  import TravelAgentBoard from "./TravelAgentBoard.svelte";
   import { DEFAULT_VIEWPORT } from "../lib/types";
   import { countries } from "../lib/countries";
   import { redirectToCanonicalWebOrigin } from "../lib/web-origin";
@@ -76,13 +77,13 @@
       const failure = e as Error & { status?: number };
       if (failure.status === 401) {
         session = null;
-        error = "Sign in to connect the FOGG extension.";
+        error = "Sign in to connect the Travel Agent extension.";
       } else if (failure.status === 400) {
         session = null;
         extensionRejected = true;
         error = failure.message;
       } else {
-        error = failure.message || "Could not connect the FOGG extension. Please try again.";
+        error = failure.message || "Could not connect the Travel Agent extension. Please try again.";
       }
     } finally { extensionBusy = false; }
   }
@@ -122,17 +123,17 @@
   <main class="auth-screen">
     <section class="auth-card" aria-label={creating ? "Create account" : "Sign in"}>
       {#if invalidExtensionRequest || extensionRejected}
-        <h1>fogg<span>.</span></h1>
+        <TravelAgentBoard size="auth" />
         <h2>Can’t connect the extension</h2>
         <p class="auth-error" role="alert">{error || "This extension sign-in request is invalid. Start again from the extension."}</p>
-        <a href="/">Return to FOGG</a>
+        <a href="/">Return to Travel Agent</a>
       {:else if extensionRequest && session}
-        <h1>fogg<span>.</span></h1>
+        <TravelAgentBoard size="auth" />
         <h2>{extensionConnected ? "Extension connected" : "Connecting extension"}</h2>
         <p>{error || (extensionConnected ? "You can close this tab and return to the extension." : "Finishing sign-in securely…")}</p>
         {#if !extensionBusy}<button class="auth-submit" type="button" onclick={() => void continueExtension()}>Try again</button>{/if}
       {:else}
-      <h1>fogg<span>.</span></h1>
+      <TravelAgentBoard size="auth" />
       <h2>{creating ? "Create your account" : extensionRequest ? "Sign in to connect your extension" : "Welcome back"}</h2>
       <form onsubmit={(event) => { event.preventDefault(); void submit(); }}>
         <label>Email<input type="email" bind:value={email} required autocomplete="email" /></label>

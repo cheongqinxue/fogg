@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test",
     "format": "prettier --plugin prettier-plugin-svelte --write \"src/**/*.{ts,svelte,css}\" \"*.{json,js,ts,html,md}\"",
     "prepare": "svelte-kit sync"
   },

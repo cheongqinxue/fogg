@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Compass, Image as ImageIcon, LocateFixed, LogOut, Map, Navigation } from "@lucide/svelte";
+  import { Image as ImageIcon, LocateFixed, LogOut, Map, Navigation } from "@lucide/svelte";
   import ChatPanel from "./components/ChatPanel.svelte";
   import IdeasBackdrop from "./components/IdeasBackdrop.svelte";
   import MapView from "./components/MapView.svelte";
   import SavedItineraries from "./components/SavedItineraries.svelte";
+  import TravelAgentBoard from "./components/TravelAgentBoard.svelte";
   import {
     chatContext,
     clearHistory,
@@ -18,6 +19,7 @@
     viewportPayload,
   } from "./lib/agent";
   import { loadLayout, saveLayout, withViewport } from "./lib/layout";
+  import { mergePolledHistory } from "./lib/history.js";
   import { parseRoutes } from "./lib/routes";
   import { DEFAULT_VIEWPORT, defaultLayout } from "./lib/types";
   import type {
@@ -44,6 +46,11 @@
   let evaluationProgress = $state<EvaluationProgress[]>([]);
   let evaluationComment = $state("");
   let evaluationCommentTimer: ReturnType<typeof setTimeout> | undefined;
+  let historyPollTimer: ReturnType<typeof setInterval> | undefined;
+  let historyPollController: AbortController | undefined;
+  let historyPollInFlight = false;
+  let historyPollResumeRequested = false;
+  const pendingCanonicalMessageIds = new Set<string>();
   let toolReadiness = $state<ToolReadiness[]>([]);
   let apiStatus = $state<"loading" | "ready" | "unavailable">("loading");
   let savedTrips = $state<SavedTrip[]>([]);
@@ -156,8 +163,10 @@
 
   async function clearConversation(): Promise<void> {
     if (sending) throw new Error("Wait for the current response to finish.");
-    await clearHistory();
     historyGeneration++;
+    historyPollController?.abort();
+    await clearHistory();
+    pendingCanonicalMessageIds.clear();
     messages = [];
     hasOlderHistory = false;
     olderHistoryCursor = null;
@@ -172,6 +181,14 @@
     if (chatPositionElement) overlayObserver.observe(chatPositionElement);
     if (topbarElement) overlayObserver.observe(topbarElement);
     window.addEventListener("resize", positionSavedItineraries);
+    const onVisibilityChange = () => {
+      if (document.hidden) historyPollController?.abort();
+      else if (sending) return;
+      else if (historyPollInFlight) historyPollResumeRequested = true;
+      else void pollHistory();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    historyPollTimer = setInterval(() => void pollHistory(), 5000);
     void refreshToolReadiness();
     void refreshSavedTrips();
     void refreshIdeas();
@@ -180,6 +197,9 @@
       mounted = false;
       overlayObserver?.disconnect();
       window.removeEventListener("resize", positionSavedItineraries);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (historyPollTimer) clearInterval(historyPollTimer);
+      historyPollController?.abort();
       clearTimeout(viewportTimer);
       clearTimeout(localTimer);
       clearTimeout(evaluationCommentTimer);
@@ -203,6 +223,44 @@
     ]);
     if (!mounted) return;
     loadingHistory = false;
+  }
+
+  async function pollHistory(): Promise<void> {
+    if (!mounted || loadingHistory || document.hidden || sending) return;
+    if (historyPollInFlight) return;
+    historyPollInFlight = true;
+    historyPollResumeRequested = false;
+    const generation = historyGeneration;
+    const pollAccountId = accountId;
+    const controller = new AbortController();
+    historyPollController = controller;
+    try {
+      const knownIds = new Set(messages.filter((message) => message.source !== "current").map((message) => message.id));
+      const newPages: ChatMessage[][] = [];
+      let page = await fetchHistory(undefined, controller.signal);
+      if (!mounted || document.hidden || sending || generation !== historyGeneration || pollAccountId !== accountId) return;
+      while (true) {
+        const fresh = page.messages.filter((message) => !knownIds.has(message.id));
+        if (fresh.length) newPages.push(fresh);
+        if (page.messages.some((message) => knownIds.has(message.id))) break;
+        if (!page.has_more || !page.next_cursor) break;
+        page = await fetchHistory(page.next_cursor, controller.signal);
+        if (!mounted || document.hidden || sending || generation !== historyGeneration || pollAccountId !== accountId) return;
+      }
+      if (controller.signal.aborted || generation !== historyGeneration || pollAccountId !== accountId) return;
+
+      messages = mergePolledHistory(messages, newPages.reverse().flat(), pendingCanonicalMessageIds);
+      for (const id of pendingCanonicalMessageIds) pendingCanonicalMessageIds.delete(id);
+
+      // Polling only reads the latest edge. Keep the older-page cursor unchanged;
+      // it still points before the oldest page already loaded by this view.
+    } catch {
+      // A transient poll failure must not clear the visible transcript.
+    } finally {
+      if (historyPollController === controller) historyPollController = undefined;
+      historyPollInFlight = false;
+      if (historyPollResumeRequested && mounted && !document.hidden) void pollHistory();
+    }
   }
 
   async function loadOlderHistory(): Promise<void> {
@@ -279,6 +337,7 @@
   async function send(message: string): Promise<void> {
     if (sending) return;
     sending = true;
+    historyPollController?.abort();
     toolActivity = [];
     evaluationProgress = [];
     const userMessage: ChatMessage = {
@@ -298,6 +357,7 @@
     messages = [...messages, userMessage, responseMessage];
     const responseId = responseMessage.id;
     let accumulated = "";
+    let assistantCompleted = false;
     let searchResultsShown = false;
     let routeShown = false;
     const routeArguments = new globalThis.Map<string, Record<string, unknown>>();
@@ -392,6 +452,9 @@
           }
         }
         else if (event.type === "assistant_done") {
+          assistantCompleted = true;
+          pendingCanonicalMessageIds.add(userMessage.id);
+          pendingCanonicalMessageIds.add(responseMessage.id);
           if (event.layout_hash && event.layout_hash !== cache.layout_hash) {
             syncStatus = "conflict";
             try {
@@ -423,6 +486,7 @@
       if (paintFrame) cancelAnimationFrame(paintFrame);
       if (mounted) { sending = false; toolActivity = []; evaluationProgress = []; }
     }
+    if (mounted && assistantCompleted) void pollHistory();
   }
 
   function replaceMessage(id: string, text: string): void {
@@ -482,7 +546,7 @@
 </script>
 
 <svelte:head>
-  <title>FOGG — Plan somewhere wonderful</title>
+  <title>Travel Agent — Find somewhere wonderful</title>
 </svelte:head>
 
 <main class="app-shell" bind:this={appShellElement}>
@@ -504,10 +568,7 @@
 
   <div class="topbar" bind:this={topbarElement}>
     <button class="auth-logout" type="button" onclick={() => { confirmSignOut = true; }} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button>
-    <a class="wordmark" href="/" aria-label="FOGG home"
-      ><span class="logo-symbol"><Compass size={20} strokeWidth={1.6} /></span
-      >fogg<span class="wordmark-period">.</span></a
-    >
+    <a class="brand-home" href="/" aria-label="Travel Agent home"><TravelAgentBoard /></a>
     {#if !showIdeas}<div class="location-pill">
       <span class="location-pulse"></span><span
         >{viewport.label ?? "Exploring map"}</span

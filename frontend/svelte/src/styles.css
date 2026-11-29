@@ -1,3 +1,5 @@
+@import "../../shared/chat/presentation.css";
+
 :root {
   font-family: "DM Sans", sans-serif;
   font-size: 127.5%;
@@ -61,7 +63,7 @@ body {
 .route-summary {
   position: absolute;
   z-index: 500;
-  top: 80px;
+  top: 154px;
   left: 24px;
   display: flex;
   gap: 10px;
@@ -158,6 +160,7 @@ body {
   margin-left: -8px;
   color: var(--mint);
 }
+.brand-home { display: block; flex: none; line-height: 0; text-decoration: none; }
 .location-pill {
   display: flex;
   align-items: center;
@@ -298,6 +301,7 @@ body {
     bottom 0.28s ease;
 }
 .chat-card {
+  --ta-message-font-size: 13px;
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 132px);
@@ -318,28 +322,6 @@ body {
   align-items: center;
   min-height: 33px;
   flex: none;
-}
-.brand-mark {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #edf5f1;
-  font:
-    700 16.575px "DM Mono",
-    monospace;
-  letter-spacing: 0.1em;
-}
-.brand-icon {
-  display: grid;
-  place-items: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 8px;
-  background: rgba(159, 225, 199, 0.12);
-  color: var(--mint);
 }
 .header-context {
   display: flex;
@@ -500,26 +482,6 @@ body {
 .message-bubble {
   max-width: min(88%, 340px);
   padding: 10px 12px;
-  border: 1px solid rgba(233, 245, 239, 0.08);
-  border-radius: 13px 13px 13px 4px;
-  background: rgba(225, 241, 234, 0.065);
-  color: #e3ebe7;
-  font-size: 16.575px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.from-user .message-bubble {
-  border-color: rgba(159, 225, 199, 0.15);
-  border-radius: 13px 13px 4px 13px;
-  background: rgba(101, 177, 145, 0.17);
-  color: #e7f5ee;
-}
-.message-row.from-history .message-bubble {
-  color: #d0dad4;
-}
-.message-row.from-history.from-user .message-bubble {
-  color: #d4e4da;
 }
 .message-bubble p {
   margin: 0;
@@ -559,6 +521,17 @@ body {
   color: #9eada6;
   font-size: 15.3px;
 }
+.history-load-button {
+  margin-top: 8px;
+  padding: 3px 0;
+  border: 0;
+  color: #9cc5ad;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.history-load-button:disabled { opacity: .55; cursor: wait; }
 .loading-history {
   display: flex;
   align-items: center;
@@ -918,22 +891,6 @@ body {
     monospace;
 }
 
-.day-separator {
-  display: flex;
-  justify-content: center;
-  margin: 14px 0;
-}
-
-.day-separator span {
-  border: 1px solid var(--line, #e8e5df);
-  border-radius: 999px;
-  background: #fff;
-  color: #78756e;
-  font-size: 14.025px;
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
-}
-
 .history-loading-older {
   color: #78756e;
   font-size: 15.3px;
@@ -1119,24 +1076,10 @@ body {
 .saved-itineraries * {
   font-family: "DM Sans", sans-serif;
 }
-.brand-mark { color: #24372c; letter-spacing: 0.04em; }
-.brand-icon { background: #e9f4ed; color: #367653; }
 .header-context { color: #63746a; }
 .icon-button { color: #65756b; }
 .icon-button:hover { border-color: #d8e2da; background: #f2f6f3; color: #27392e; }
 .transcript { scrollbar-color: rgba(52, 91, 67, 0.22) transparent; }
-.message-bubble {
-  border-color: #e0e8e2;
-  background: #f3f6f3;
-  color: #26372d;
-}
-.from-user .message-bubble {
-  border-color: #d2e7d8;
-  background: #e5f2e8;
-  color: #213b2a;
-}
-.message-row.from-history .message-bubble { color: #596a5e; }
-.message-row.from-history.from-user .message-bubble { color: #526c58; }
 .assistant-avatar { border-color: #dcebe0; background: #eff6f0; color: #42835b; }
 .markdown a { color: #247248; }
 .welcome-message strong { color: #26392e; }
@@ -1174,7 +1117,6 @@ body {
 .send-button.ready { background: #a6e6cf; color: #173a27; }
 .chat-footer { color: #78867d; }
 .chat-footer kbd { border-color: #d9e3dc; color: #65746a; }
-.day-separator span { border-color: #dce5de; }
 
 .saved-itineraries {
   border-color: #dce6df;

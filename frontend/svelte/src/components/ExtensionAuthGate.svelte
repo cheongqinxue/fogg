@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { authenticate, authorizeExtension, deliverExtensionAuthorization, logout, restoreSession, type AuthSession, type ExtensionAuthRequest } from "../lib/agent";
+  import TravelAgentBoard from "./TravelAgentBoard.svelte";
 
   let { extensionRequest, invalidExtensionRequest = false }: { extensionRequest: ExtensionAuthRequest | null; invalidExtensionRequest?: boolean } = $props();
   let session = $state<AuthSession | null>(null);
@@ -69,14 +70,14 @@
 </script>
 
 <main class="screen">
-  <section class="card" aria-label="Connect FOGG extension">
-    <h1>fogg<span>.</span></h1>
+  <section class="card" aria-label="Connect Travel Agent extension">
+    <TravelAgentBoard size="auth" />
     {#if checking}
       <p>Checking your session…</p>
     {:else if invalidExtensionRequest || !extensionRequest}
       <h2>Can’t connect the extension</h2>
       <p role="alert">This sign-in request is invalid. Start again from the extension.</p>
-      <a href="/">Return to FOGG</a>
+      <a href="/">Return to Travel Agent</a>
     {:else if session}
       <h2>{completed ? "Extension connected" : "Connecting extension"}</h2>
       <p>{error || (completed ? "You can close this tab and return to the extension." : "Finishing sign-in securely…")}</p>
@@ -90,7 +91,7 @@
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <button type="submit" disabled={submitting || authorizing}>{submitting ? "Signing in…" : authorizing ? "Connecting…" : "Sign in"}</button>
       </form>
-      <a href="/">Create an account or return to FOGG</a>
+      <a href="/">Create an account or return to Travel Agent</a>
     {/if}
   </section>
 </main>
@@ -99,8 +100,6 @@
   :global(body) { margin: 0; }
   .screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #f4f3ef; color: #17211f; font-family: system-ui, sans-serif; }
   .card { width: min(100%, 380px); padding: 32px; box-sizing: border-box; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px #17211f12; }
-  h1 { margin: 0 0 24px; font-size: 36px; letter-spacing: -2px; }
-  h1 span { color: #db744b; }
   h2 { margin: 0 0 20px; font-size: 20px; }
   form { display: grid; gap: 16px; margin: 20px 0; }
   label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }

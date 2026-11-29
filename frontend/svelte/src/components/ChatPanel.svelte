@@ -12,13 +12,13 @@
     ArrowUp,
     Check,
     Expand,
-    MapPinned,
     MessageCircle,
     Minus,
     Sparkles,
     Trash2,
   } from "@lucide/svelte";
-  import type { ChatMessage, EvaluationProgress, SyncStatus, ToolActivity, ToolReadiness } from "../lib/types";
+  import { isDisplayableChatMessage, type ChatMessage, type EvaluationProgress, type SyncStatus, type ToolActivity, type ToolReadiness } from "../lib/types";
+  import { renderIdeaCaptureNotification } from "../../../shared/chat/idea-notification.js";
 
   let {
     messages,
@@ -152,7 +152,8 @@
   function renderMarkdown(text: string): string {
     return DOMPurify.sanitize(marked.parse(displayText(text), { async: false }));
   }
-  const visibleMessages = $derived(expanded ? messages : messages.slice(-2));
+  const conversationMessages = $derived(messages.filter(isDisplayableChatMessage));
+  const visibleMessages = $derived(expanded ? conversationMessages : conversationMessages.slice(-2));
   const displayedMessages = $derived.by(() => {
     let previousDay = "";
     return visibleMessages.map((message) => {
@@ -249,12 +250,8 @@
   }
 </script>
 
-<section class:expanded class:menu-open={slashOpen} class="chat-card" aria-label="FOGG travel assistant">
+<section class:expanded class:menu-open={slashOpen} class="chat-card" aria-label="Travel Agent assistant">
   <header class="chat-header">
-    <div class="brand-mark" aria-label="FOGG">
-      <span class="brand-icon"><MapPinned size={17} strokeWidth={1.8} /></span>
-      <span class="brand-word">FOGG</span>
-    </div>
     <div class="header-context">
       <span class="status-dot" class:offline={syncStatus === "offline"}></span>
       <span>{syncStatus === "offline" ? "Offline" : "Trip planner"}</span>
@@ -290,34 +287,51 @@
       <div class="loading-history">
         <span class="loading-orb"></span>Picking up your trip…
       </div>
-    {:else if messages.length === 0}
+    {:else if conversationMessages.length === 0}
       <div class="welcome-message">
         <div class="welcome-icon"><Sparkles size={17} /></div>
         <div>
           <strong>Your next trip starts here.</strong>
           <p>Tell me where you’re dreaming of going.</p>
+          {#if hasOlderMessages}<button class="history-load-button" type="button" disabled={loadingOlder || !onLoadOlder} onclick={() => void onLoadOlder?.()}>{loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}</button>{/if}
         </div>
       </div>
     {:else}
+      {#if expanded && hasOlderMessages}
+        <button class="history-load-button" type="button" disabled={loadingOlder || !onLoadOlder} onclick={() => void onLoadOlder?.()}>{loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}</button>
+      {/if}
       {#if loadingOlder}<div class="history-loading-older">Loading earlier messages…</div>{/if}
       {#each displayedMessages as entry (entry.message.id)}
-        {#if entry.showDay}<div class="day-separator"><span>{entry.dayLabel}</span></div>{/if}
-        <article
-          class:from-user={entry.message.role === "user"}
-          class:from-history={entry.message.source === "history"}
-          class="message-row"
-        >
-          {#if entry.message.role === "assistant"}
-            <span class="assistant-avatar"><Sparkles size={13} /></span>
+        {#if entry.showDay}<div class="day-separator ta-day-separator"><span>{entry.dayLabel}</span></div>{/if}
+        {#if entry.message.notification}
+          {#if entry.message.notification.source === "idea_ingestion"}
+            {@html renderIdeaCaptureNotification(entry.message.notification.data)}
+          {:else}
+            <div class="ta-message notification" role="note">{displayText(entry.message.text)}</div>
           {/if}
-          <div class="message-bubble">
-            {#if entry.message.text}
-              {#if entry.message.role === "assistant"}<div class="markdown">{@html renderMarkdown(entry.message.text)}</div>{:else}<p>{displayText(entry.message.text)}</p>{/if}
-            {:else}<span
-                class="thinking-dots"><i></i><i></i><i></i></span
-              >{/if}
-          </div>
-        </article>
+        {:else}
+          <article
+            class:from-user={entry.message.role === "user"}
+            class:from-history={entry.message.source === "history"}
+            class="message-row"
+          >
+            {#if entry.message.role === "assistant"}
+              <span class="assistant-avatar"><Sparkles size={13} /></span>
+            {/if}
+            <div
+              class:user={entry.message.role === "user"}
+              class:assistant={entry.message.role === "assistant"}
+              class:history={entry.message.source === "history"}
+              class="message-bubble ta-message"
+            >
+              {#if entry.message.text}
+                {#if entry.message.role === "assistant"}<div class="markdown">{@html renderMarkdown(entry.message.text)}</div>{:else}<p>{displayText(entry.message.text)}</p>{/if}
+              {:else}<span
+                  class="thinking-dots"><i></i><i></i><i></i></span
+                >{/if}
+            </div>
+          </article>
+        {/if}
       {/each}
       {#if sending && messages[messages.length - 1]?.role !== "assistant"}
         <div class="message-row">

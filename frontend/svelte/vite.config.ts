@@ -1,10 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 
 const appDirectory = fileURLToPath(new URL(".", import.meta.url));
 const repositoryRoot = resolve(appDirectory, "../..");
+const workspaceRoot = searchForWorkspaceRoot(appDirectory);
 
 export default defineConfig(({ mode }) => {
   const repoEnv = loadEnv(mode, repositoryRoot, "");
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [sveltekit()],
     define: { __FOGG_WEB_ORIGIN__: JSON.stringify(webOrigin) },
-    server: { port: debugPort, proxy: apiProxy },
+    server: { port: debugPort, fs: { allow: [workspaceRoot, repositoryRoot] }, proxy: apiProxy },
     preview: { port: Number(repoEnv.FRONTEND_WEB_PORT_RELEASE ?? 8090), proxy: apiProxy },
   };
 });
