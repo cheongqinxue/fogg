@@ -96,6 +96,30 @@ async def save_bio_details(bio: BioDetails) -> bool:
         return cursor.rowcount == 1
 
 
+async def save_preference_summary(summary: str) -> bool:
+    """Replace the authenticated account's preference summary; return whether it exists.
+
+    Summaries must contain text. This replaces the previous summary rather than appending
+    to it, and preserves the account's trip summary.
+    """
+    account_id = str(await authorized_account_id())
+    summary = summary.strip()
+    if not summary:
+        raise ValueError("Preference summary must not be empty")
+    async with get_pool().connection() as conn:
+        cursor = await conn.execute(
+            """
+            INSERT INTO user_summaries (account_id, preference_summary)
+            SELECT account_id, %s FROM users WHERE account_id = %s
+            ON CONFLICT (account_id) DO UPDATE SET
+                preference_summary = EXCLUDED.preference_summary,
+                updated_at = now()
+            """,
+            (summary, account_id),
+        )
+        return cursor.rowcount == 1
+
+
 async def save_immigration_status(
     details: ImmigrationDetails, *, status_id: UUID | None = None
 ) -> UUID | None:
