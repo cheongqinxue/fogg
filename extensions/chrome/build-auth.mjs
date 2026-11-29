@@ -18,6 +18,10 @@ const webOrigin = getOrigin('FOGG_WEB_ORIGIN', 'http://127.0.0.1:8081');
 const apiOrigin = getOrigin('FOGG_API_ORIGIN', 'http://127.0.0.1:18080');
 const clientId = process.env.FOGG_EXTENSION_CLIENT_ID?.trim() || 'fogg-chrome';
 const manifest = JSON.parse(await readFile(new URL('./manifest.auth.json', import.meta.url), 'utf8'));
+const chatPresentationCss = await readFile(
+  new URL('../../frontend/shared/chat/presentation.css', import.meta.url),
+  'utf8',
+);
 // The user explicitly enables the assistant for all HTTP(S) sites.
 manifest.host_permissions = ['http://*/*', 'https://*/*'];
 // The web page can return the short-lived authorization code to this extension
@@ -44,6 +48,7 @@ await build({
     API_ORIGIN: JSON.stringify(apiOrigin),
     WEB_ORIGIN: JSON.stringify(webOrigin),
     CLIENT_ID: JSON.stringify(clientId),
+    CHAT_PRESENTATION_CSS: JSON.stringify(chatPresentationCss),
   },
 });
 

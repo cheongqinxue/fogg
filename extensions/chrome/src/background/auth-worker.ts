@@ -6,8 +6,9 @@ import { isAuthAction, isPopupAction, type AuthAction } from '../../../auth/mess
 import { SessionManager } from '../../../auth/session.js';
 import { authorizationBrowser, createCredentialStore, readFrameContext } from '../platform/browser.js';
 import { onCaptureClick, registerContextMenus, setContextMenusEnabled } from '../platform/context-menus.js';
-import { assistantEnabledKey, shouldShowOrb } from '../../../assistant/state.js';
+import { assistantEnabledKey, isFrontendOrigin, shouldShowOrb } from '../../../assistant/state.js';
 import { messageForCommand } from '../../../ui/orb/dialogue.js';
+import { isHttpUrl } from '../../../capture/saved-idea.js';
 
 declare const WEB_ORIGIN: string;
 declare const API_ORIGIN: string;
@@ -52,6 +53,7 @@ chrome.runtime.onMessageExternal.addListener((message: unknown, sender, respond)
 
 let menusEnabled: boolean | undefined;
 let signedIn = false;
+let accountId: string | undefined;
 function updateMenus(enabled: boolean, force = false): void {
   if (!force && menusEnabled === enabled) return;
   menusEnabled = enabled;
@@ -62,10 +64,12 @@ async function checkSession(): Promise<void> {
   try {
     const status = await session.status();
     signedIn = status.signedIn;
+    accountId = status.signedIn ? status.accountId : undefined;
     updateMenus(status.signedIn);
     await syncOrbVisibility();
   } catch {
     signedIn = false;
+    accountId = undefined;
     updateMenus(false);
     await syncOrbVisibility();
   }
@@ -78,10 +82,12 @@ async function syncOrbVisibility(): Promise<void> {
   await Promise.all(tabs.flatMap((tab) => {
     if (typeof tab.id !== 'number') return [];
     const tabId = tab.id;
-    if (!show) return [chrome.tabs.sendMessage(tabId, 'assistant:disable').catch(() => undefined)];
+    if (!show || (tab.url && isFrontendOrigin(tab.url, WEB_ORIGIN))) {
+      return [chrome.tabs.sendMessage(tabId, 'assistant:disable').catch(() => undefined)];
+    }
     return [(async () => {
       await chrome.scripting.executeScript({ target: { tabId }, files: ['content/orb.js'] }).catch(() => undefined);
-      await chrome.tabs.sendMessage(tabId, { type: 'assistant:auth-state', signedIn }).catch(() => undefined);
+      await chrome.tabs.sendMessage(tabId, { type: 'assistant:auth-state', signedIn, ...(accountId ? { accountId } : {}) }).catch(() => undefined);
     })()];
   }));
 }
@@ -120,6 +126,7 @@ async function toggleDialogueOnActiveTab(message: string): Promise<void> {
     if (!token || values[assistantEnabledKey] !== true) return;
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (typeof tab?.id !== 'number' || !tab.url?.startsWith('http')) return;
+    if (isFrontendOrigin(tab.url, WEB_ORIGIN)) return;
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content/orb.js'] });
     await chrome.tabs.sendMessage(tab.id, message);
   } catch {
@@ -394,30 +401,57 @@ async function startHistory(port: chrome.runtime.Port, requestId: string, cursor
 
 async function handleCapture(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab): Promise<void> {
   if (typeof info.menuItemId !== 'string' || !info.menuItemId.startsWith('fogg-')) return;
-  const token = await session.getAccessToken().catch(() => undefined);
-  if (!token) {
-    updateMenus(false);
-    showCaptureResult('SIGN IN', 'Sign in to FOGG before saving.');
-    return;
-  }
   const kind = info.menuItemId.slice('fogg-'.length);
   const tabId = tab?.id;
   if (typeof tabId !== 'number') {
     showCaptureResult('CTX', 'Could not access this tab.');
     return;
   }
+  try {
+    await saveIdeaFromFrame(tabId, info.frameId ?? 0, kind, info.srcUrl, info.linkUrl);
+  } catch (error) {
+    showIdeaSaveFailure(error);
+  }
+}
+
+async function saveIdeaFromFrame(
+  tabId: number,
+  frameId: number,
+  kind: string,
+  mediaUrl?: string,
+  linkUrl?: string,
+): Promise<void> {
+  const token = await session.getAccessToken().catch(() => undefined);
+  if (!token) {
+    updateMenus(false);
+    throw new IdeaSaveError('unauthorized');
+  }
   let context;
   try {
-    context = await readFrameContext(tabId, info.frameId ?? 0, info.srcUrl, info.linkUrl);
+    context = await readFrameContext(tabId, frameId, mediaUrl, linkUrl);
   } catch {
-    showCaptureResult('CTX', 'Could not read page context. Try saving from the page itself.');
-    return;
+    throw new IdeaSaveError('context');
   }
   try {
-    const capture: IdeaCapture = buildCapture(kind, context, crypto.randomUUID(), info.srcUrl, info.linkUrl);
-    await submitIdea(API_ORIGIN, token, capture);
+    const capture: IdeaCapture = buildCapture(kind, context, crypto.randomUUID(), mediaUrl, linkUrl);
+    const idea = await submitIdea(API_ORIGIN, token, capture);
+    await chrome.tabs.sendMessage(tabId, { type: 'assistant:idea-captured', idea }).catch(() => undefined);
     showCaptureResult('SAVED', 'Idea saved to FOGG.');
   } catch {
+    throw new IdeaSaveError('save');
+  }
+}
+
+class IdeaSaveError extends Error {
+  constructor(readonly code: 'unauthorized' | 'context' | 'save') { super(code); }
+}
+
+function showIdeaSaveFailure(error: unknown): void {
+  if (error instanceof IdeaSaveError && error.code === 'unauthorized') {
+    showCaptureResult('SIGN IN', 'Sign in to FOGG before saving.');
+  } else if (error instanceof IdeaSaveError && error.code === 'context') {
+    showCaptureResult('CTX', 'Could not read page context. Try saving from the page itself.');
+  } else {
     showCaptureResult('SAVE', 'FOGG could not save this idea. Check your connection or sign in again.');
   }
 }
@@ -442,7 +476,41 @@ chrome.runtime.onMessage.addListener((action: unknown, sender, respond) => {
   const isPopup = sender?.id === chrome.runtime.id &&
     sender.url === chrome.runtime.getURL('popup/index.html') && isPopupAction(action);
   const isOrb = isWebPageSender(sender) && (action === 'status' || action === 'signIn');
-  if (!isPopup && !isOrb) return;
+  const row = typeof action === 'object' && action !== null ? action as Record<string, unknown> : undefined;
+  const isHoverSave = isWebPageSender(sender) && row?.type === 'assistant:save-hover-item';
+  if (!isPopup && !isOrb && !isHoverSave) return;
+
+  if (isHoverSave) {
+    const mediaUrl = row?.media_url;
+    const linkUrl = row?.link_url;
+    const kind = row?.kind;
+    if (typeof mediaUrl !== 'string' || !isHttpUrl(mediaUrl) ||
+        (kind !== 'image' && kind !== 'link') ||
+        (linkUrl !== undefined && (typeof linkUrl !== 'string' || !isHttpUrl(linkUrl))) ||
+        (kind === 'link' && (typeof linkUrl !== 'string' || !isHttpUrl(linkUrl)))) {
+      respond({ success: false, code: 'invalid_image' });
+      return;
+    }
+    const tabId = sender.tab?.id;
+    if (typeof tabId !== 'number') {
+      respond({ success: false, code: 'unavailable' });
+      return;
+    }
+    void (async () => {
+      try {
+        if (!(await getAssistantEnabled())) {
+          respond({ success: false, code: 'disabled' });
+          return;
+        }
+        await saveIdeaFromFrame(tabId, sender.frameId ?? 0, kind, mediaUrl, typeof linkUrl === 'string' ? linkUrl : undefined);
+        respond({ success: true });
+      } catch (error) {
+        showIdeaSaveFailure(error);
+        respond({ success: false, code: error instanceof IdeaSaveError ? error.code : 'save' });
+      }
+    })();
+    return true;
+  }
 
   if (isPopup && typeof action === 'object') {
     void setAssistantEnabled(action.enabled).then(async () => {
@@ -455,6 +523,7 @@ chrome.runtime.onMessage.addListener((action: unknown, sender, respond) => {
   void session[authAction]().then(
     async (status) => {
       signedIn = status.signedIn;
+      accountId = status.signedIn ? status.accountId : undefined;
       updateMenus(status.signedIn);
       await syncOrbVisibility();
       if (isOrb) {
@@ -476,6 +545,7 @@ chrome.runtime.onMessage.addListener((action: unknown, sender, respond) => {
     },
     () => {
       signedIn = false;
+      accountId = undefined;
       updateMenus(false);
       void syncOrbVisibility();
       respond({ error: errors[authAction] });

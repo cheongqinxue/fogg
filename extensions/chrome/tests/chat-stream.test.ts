@@ -36,15 +36,21 @@ test('extension chat sends bearer auth and incrementally parses FOGG SSE events'
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test('extension chat history uses cursor pagination and validates chronology fields', async () => {
+test('extension chat history preserves serialized messages and uses cursor pagination', async () => {
   const originalFetch = globalThis.fetch;
   let request: Request | undefined;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     request = new Request(input, init);
     return Response.json({
       messages: [
-        { id: 'm1', role: 'user', text: 'Hello', timestamp: '2026-11-24T01:00:00Z' },
-        { id: 'm2', role: 'assistant', text: 'Hi', timestamp: '2026-11-24T01:00:01Z' },
+        {
+          id: 'm1', role: 'user', text: 'Hello', timestamp: '2026-11-24T01:00:00Z',
+          message: { type: 'human', data: { content: 'Hello', id: 'lc-1', additional_kwargs: {}, response_metadata: {} } },
+        },
+        {
+          id: 'm2', role: 'assistant', text: 'Hi', timestamp: '2026-11-24T01:00:01Z',
+          message: { type: 'ai', data: { content: 'Hi', id: 'lc-2', additional_kwargs: {}, tool_calls: [] } },
+        },
       ],
       has_more: true,
       next_cursor: 'opaque-next-page',
@@ -53,6 +59,7 @@ test('extension chat history uses cursor pagination and validates chronology fie
   try {
     const page = await getChatHistory('http://127.0.0.1:18080', 'secret-token', 'older-cursor', new AbortController().signal);
     assert.deepEqual(page.messages.map((item) => item.id), ['m1', 'm2']);
+    assert.deepEqual(page.messages[0].message.data, { content: 'Hello', id: 'lc-1', additional_kwargs: {}, response_metadata: {} });
     assert.equal(page.has_more, true);
     assert.equal(page.next_cursor, 'opaque-next-page');
     assert.equal(request?.url, 'http://127.0.0.1:18080/v1/extension/chat/messages?cursor=older-cursor');

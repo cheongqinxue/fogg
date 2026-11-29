@@ -1,5 +1,6 @@
 import type { IssuedSession, SessionApi } from '../auth/session.js';
 import type { IdeaCapture } from '../capture/types.js';
+import { isSavedIdeaPreview, type SavedIdeaPreview } from '../capture/saved-idea.js';
 
 const apiError = 'Could not connect to FOGG. Try again.';
 
@@ -74,7 +75,7 @@ export function createSessionApi(apiOrigin: string, clientId: string): SessionAp
   };
 }
 
-export async function submitIdea(apiOrigin: string, accessToken: string, capture: IdeaCapture): Promise<void> {
+export async function submitIdea(apiOrigin: string, accessToken: string, capture: IdeaCapture): Promise<SavedIdeaPreview> {
   let response: Response;
   try {
     response = await fetch(new URL('/v1/ideas', apiOrigin), {
@@ -94,6 +95,12 @@ export async function submitIdea(apiOrigin: string, accessToken: string, capture
       ? 'Your FOGG session expired. Sign in again.'
       : 'Could not save this idea. Try again.');
   }
+  let result: unknown;
+  try { result = await response.json(); } catch { throw new Error('Could not read the saved idea preview.'); }
+  if (typeof result !== 'object' || result === null || !('idea' in result) || !isSavedIdeaPreview(result.idea)) {
+    throw new Error('Could not read the saved idea preview.');
+  }
+  return result.idea;
 }
 
 export type ChatEvent = Record<string, unknown> & { type: string };
@@ -102,11 +109,20 @@ export class ChatStreamError extends Error {
   constructor(readonly reason: ChatStreamFailure) { super(reason); }
 }
 
+export type ChatHistoryRole = 'user' | 'assistant' | 'system' | 'tool' | 'function' | 'chat';
+
+/** Serialized LangChain message payload, kept intact for UI event handling. */
+export interface SerializedChatMessage {
+  type: string;
+  data: Record<string, unknown> & { content: unknown };
+}
+
 export interface ChatHistoryMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: ChatHistoryRole;
   text: string;
   timestamp: string;
+  message: SerializedChatMessage;
 }
 export interface ChatHistoryPage {
   messages: ChatHistoryMessage[];
@@ -116,6 +132,65 @@ export interface ChatHistoryPage {
 export type ChatHistoryFailure = 'unauthorized' | 'network' | 'history';
 export class ChatHistoryError extends Error {
   constructor(readonly reason: ChatHistoryFailure) { super(reason); }
+}
+
+const chatHistoryRoles = new Set<ChatHistoryRole>(['user', 'assistant', 'system', 'tool', 'function', 'chat']);
+
+function isSerializedChatMessage(value: unknown): value is SerializedChatMessage {
+  if (typeof value !== 'object' || value === null || !('type' in value) || typeof value.type !== 'string' ||
+      !('data' in value) || typeof value.data !== 'object' || value.data === null || !('content' in value.data)) {
+    return false;
+  }
+  return true;
+}
+
+export function isChatHistoryMessage(value: unknown): value is ChatHistoryMessage {
+  return typeof value === 'object' && value !== null &&
+    'id' in value && typeof value.id === 'string' && value.id.length > 0 &&
+    'role' in value && typeof value.role === 'string' && chatHistoryRoles.has(value.role as ChatHistoryRole) &&
+    'text' in value && typeof value.text === 'string' &&
+    'timestamp' in value && typeof value.timestamp === 'string' &&
+    'message' in value && isSerializedChatMessage(value.message);
+}
+
+export function isChatHistoryPage(value: unknown): value is ChatHistoryPage {
+  if (typeof value !== 'object' || value === null || !('messages' in value) || !Array.isArray(value.messages) ||
+      !('has_more' in value) || typeof value.has_more !== 'boolean' ||
+      !('next_cursor' in value) || (typeof value.next_cursor !== 'string' && value.next_cursor !== null) ||
+      (value.has_more && (typeof value.next_cursor !== 'string' || !value.next_cursor))) return false;
+  return value.messages.every(isChatHistoryMessage);
+}
+
+/** Human-authored protocol notifications carry source metadata in the payload. */
+export function isChatNotificationMessage(item: ChatHistoryMessage): boolean {
+  if (item.role !== 'user') return false;
+  const data = item.message.data;
+  const additionalKwargs = data.additional_kwargs;
+  return typeof additionalKwargs === 'object' && additionalKwargs !== null &&
+    'lc_source' in additionalKwargs && typeof additionalKwargs.lc_source === 'string';
+}
+
+/** Stable linked idea ID carried by a persisted idea notification, if present. */
+export function chatNotificationIdeaId(item: ChatHistoryMessage): string | undefined {
+  if (!isChatNotificationMessage(item)) return undefined;
+  const additionalKwargs = item.message.data.additional_kwargs;
+  if (typeof additionalKwargs !== 'object' || additionalKwargs === null || !('lc_data' in additionalKwargs)) return undefined;
+  const data = additionalKwargs.lc_data;
+  if (typeof data !== 'object' || data === null || !('idea_id' in data) || typeof data.idea_id !== 'string' || !data.idea_id) return undefined;
+  return data.idea_id;
+}
+
+/** True for ordinary text and visible neutral notifications, but not internal rows. */
+export function isRenderableChatMessage(item: ChatHistoryMessage): boolean {
+  if (!item.text.trim()) return false;
+  if (isChatNotificationMessage(item)) return true;
+  if (item.role !== 'user' && item.role !== 'assistant') return false;
+  const data = item.message.data;
+  if (item.role === 'assistant') {
+    if (Array.isArray(data.tool_calls) && data.tool_calls.length > 0) return false;
+    if (typeof data.function_call === 'object' && data.function_call !== null && Object.keys(data.function_call).length > 0) return false;
+  }
+  return true;
 }
 
 export type ExtensionCaptureFailure = 'unauthorized' | 'network' | 'too_large' | 'upload';
@@ -201,21 +276,8 @@ export async function getChatHistory(
   if (!response.ok) throw new ChatHistoryError('history');
   let value: unknown;
   try { value = await response.json(); } catch { throw new ChatHistoryError('history'); }
-  if (typeof value !== 'object' || value === null || !('messages' in value) || !Array.isArray(value.messages) ||
-      !('has_more' in value) || typeof value.has_more !== 'boolean' ||
-      !('next_cursor' in value) || (typeof value.next_cursor !== 'string' && value.next_cursor !== null) ||
-      (value.has_more && (typeof value.next_cursor !== 'string' || !value.next_cursor))) {
-    throw new ChatHistoryError('history');
-  }
-  const messages: ChatHistoryMessage[] = [];
-  for (const row of value.messages) {
-    if (typeof row !== 'object' || row === null || !('id' in row) || typeof row.id !== 'string' || !row.id ||
-        !('role' in row) || (row.role !== 'user' && row.role !== 'assistant') ||
-        !('text' in row) || typeof row.text !== 'string' ||
-        !('timestamp' in row) || typeof row.timestamp !== 'string') throw new ChatHistoryError('history');
-    messages.push({ id: row.id, role: row.role, text: row.text, timestamp: row.timestamp });
-  }
-  return { messages, has_more: value.has_more, next_cursor: value.next_cursor };
+  if (!isChatHistoryPage(value)) throw new ChatHistoryError('history');
+  return value;
 }
 
 /** Stream a chat turn without exposing the bearer token to page content. */
