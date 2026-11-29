@@ -109,6 +109,21 @@ async def test_web_and_extension_share_persistent_session(
             assert saved_idea.status_code == 201
             assert saved_idea.json()["idea"]["status"] == "quarantined"
             assert "page_context_html" not in saved_idea.json()["idea"]
+            for path, request_headers in [
+                (
+                    "/v1/extension/chat/messages",
+                    {"Authorization": f"Bearer {exchanged.json()['access_token']}"},
+                ),
+                (f"/v1/users/{login.json()['account_id']}/messages", {}),
+            ]:
+                history = await client.get(path, headers=request_headers)
+                assert history.status_code == 200
+                messages = history.json()["messages"]
+                assert len(messages) == 1
+                notification = messages[0]["message"]["data"]["additional_kwargs"]
+                assert notification["lc_source"] == "idea_ingestion"
+                assert notification["lc_data"]["idea_id"] == saved_idea.json()["idea"]["idea_id"]
+
             ideas = await client.get("/v1/ideas")
             assert ideas.status_code == 200
             assert ideas.json()["items"][0]["idea_id"] == saved_idea.json()["idea"]["idea_id"]

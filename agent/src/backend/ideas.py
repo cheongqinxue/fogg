@@ -7,17 +7,43 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from langchain_core.messages import HumanMessage, add_notification_metadata
 from psycopg.types.json import Jsonb
 from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
+from backend.messages import append_message
+
+
+def _capture_notification(record: Mapping[str, Any]) -> HumanMessage:
+    """Describe a saved capture without inferring the user's intent from its source."""
+    capture = record["capture"]
+    idea_id = str(record["idea_id"])
+    return add_notification_metadata(
+        HumanMessage(
+            f"Capture {idea_id} saved. Background ingestion checks are pending.",
+            id=f"idea-captured:{idea_id}",
+        ),
+        source="idea_ingestion",
+        data={
+            "event": "idea_captured",
+            "idea_id": idea_id,
+            "capture_id": str(record["capture_id"]),
+            "kind": capture.get("kind"),
+            "status": record["status"],
+            "source_url": capture.get("source_url"),
+            "page_url": capture.get("page_url"),
+            "media_url": capture.get("media_url"),
+            "page_title": capture.get("page_title"),
+        },
+    )
 
 
 async def create_idea(capture_id: UUID, capture: Mapping[str, Any]) -> tuple[dict[str, Any], bool]:
-    """Persist a quarantined capture, returning the existing row for an idempotent retry."""
+    """Save a capture and its timeline notification atomically; retries return the same idea."""
     account_id = str(await authorized_account_id())
     payload = dict(capture)
-    async with get_pool().connection() as conn:
+    async with get_pool().connection() as conn, conn.transaction():
         cursor = await conn.execute(
             """
             INSERT INTO ideas (account_id, capture_id, capture)
@@ -29,6 +55,7 @@ async def create_idea(capture_id: UUID, capture: Mapping[str, Any]) -> tuple[dic
         )
         row = await cursor.fetchone()
         if row is not None:
+            await append_message(_capture_notification(row), connection=conn)
             return row, True
         cursor = await conn.execute(
             "SELECT * FROM ideas WHERE account_id = %s AND capture_id = %s",
