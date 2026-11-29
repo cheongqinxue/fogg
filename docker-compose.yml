@@ -83,6 +83,7 @@ services:
       - "${COMPOSE_PORT_AGENT:-18080}:${AGENT_INTERNAL_PORT:-8080}"
     volumes:
       - .data/logs:/app/.data/logs
+      - .data/captures:/app/.data/captures
     environment:
       AGENT_INTERNAL_PORT: ${AGENT_INTERNAL_PORT:-8080}
       AGENT_LOG_PATH: /app/.data/logs/agent.jsonl

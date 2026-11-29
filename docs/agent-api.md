@@ -68,8 +68,20 @@ defaults to the configured frontend debug port on `127.0.0.1`.
   recognized token, including a spent token, revokes the linked web session.
   The endpoint returns HTTP 204.
 
-The extension's access token is reserved for extension APIs. General web APIs
-accept the web cookie or a direct API bearer session.
+The extension's access token is reserved for dedicated extension APIs. It can
+call `POST /v1/extension/chat/stream`, `GET /v1/extension/chat/messages`,
+`POST /v1/extension/captures`, and the Ideas capture endpoint. The extension chat
+routes derive the account from the token. Streaming uses the same request body
+and SSE format as web chat. History uses the same cursor pagination and response
+as the web messages endpoint.
+
+### Browser screenshots in development
+
+`POST /v1/extension/captures` accepts an extension bearer token and a raw
+`image/png` request body up to 10 MiB. The backend returns `201` with
+`{"capture_id":"<uuid>"}` and saves the image under `.data/captures/<uuid>.png`.
+Open the file from the host to inspect it. The capture is separate from the
+conversation and Ideas inbox. The route is unavailable in production.
 
 ### Ideas inbox and extension capture
 
@@ -174,6 +186,9 @@ The **browser client must not** call backend services directly (Google Maps, tri
 | `GET` | `/v1/health` | Liveness |
 | `GET` | `/v1/tools/status` | Registered tools and required API-key configuration |
 | `POST` | `/v1/ideas` | Save an extension capture to the quarantined inbox (extension access token) |
+| `POST` | `/v1/extension/chat/stream` | Stream an agent turn to the authenticated extension (extension access token) |
+| `GET` | `/v1/extension/chat/messages` | Read the account's shared conversation transcript (extension access token) |
+| `POST` | `/v1/extension/captures` | Save a PNG screenshot to local disk in development (extension access token) |
 | `GET` | `/v1/ideas` | List the authenticated account's ideas |
 | `GET` | `/v1/ideas/{idea_id}` | Read one account-owned idea and processing status |
 | `PUT` | `/v1/tools/{tool_name}/active` | Enable or disable a tool for the authenticated user |
@@ -514,12 +529,13 @@ Messages are JSON objects with `type` (`human` \| `ai` \| `tool`, …) and `data
 
 ---
 
-## `POST /v1/users/{account_id}/chat/stream` — SSE
+## `POST /v1/users/{account_id}/chat/stream` and `POST /v1/extension/chat/stream` — SSE
 
 - **Response:** `Content-Type: text/event-stream`
 - **Frame:** each event is one line `data: <json>` followed by a blank line.
 
 Clients should parse each `data:` line as JSON and branch on **`type`**.
+The server opens the stream with an SSE comment (`: connected`) while the agent starts the turn. Clients can ignore comment lines.
 
 ### Event families
 

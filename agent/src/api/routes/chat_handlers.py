@@ -215,6 +215,8 @@ async def run_chat_turn(request: ChatRequest) -> dict[str, Any]:
 
 async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     """SSE frames for one chat turn."""
+    # Flush the response before checkpoint loading or model warmup delays the first event.
+    yield ": connected\n\n"
     graph = get_graph()
     messages = await build_turn_messages(
         message=request.message,
