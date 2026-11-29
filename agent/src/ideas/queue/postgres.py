@@ -10,7 +10,7 @@ from backend.database import get_pool
 from psycopg.types.json import Jsonb
 
 from ideas.queue.protocol import IdeaWorkItem, WorkStage
-from ideas.schemas import IdeaCapture
+from ideas._models import IdeaCapture
 
 _MAX_ATTEMPTS = 3
 _LEASE = timedelta(minutes=5)

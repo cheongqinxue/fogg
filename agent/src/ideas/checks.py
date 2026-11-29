@@ -16,7 +16,7 @@ import httpx
 from langchain_core.messages import HumanMessage, SystemMessage
 from utils.model import create_chat_model
 
-from ideas.schemas import IdeaCapture
+from ideas._models import IdeaCapture
 
 _MAX_PAGE_BYTES = 1_000_000
 _MAX_IMAGE_BYTES = 20_000_000

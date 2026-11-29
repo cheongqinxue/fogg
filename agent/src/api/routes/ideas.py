@@ -11,7 +11,7 @@ from backend.ideas import get_idea, list_ideas
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from ideas.schemas import IdeaCapture, IdeaCaptureResponse, IdeaInboxItem, IdeaInboxResponse
+from ideas._models import IdeaCapture, IdeaCaptureResponse, IdeaInboxItem, IdeaInboxResponse
 from ideas.service import save_capture
 
 from api.auth import authenticated_account_id, authenticated_extension_account_id

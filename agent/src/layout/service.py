@@ -6,7 +6,7 @@ import logging
 
 from pydantic import ValidationError
 
-from layout.models import LayoutDocument, LayoutSyncRequest, LayoutSyncResponse
+from layout._models import LayoutDocument, LayoutSyncRequest, LayoutSyncResponse
 from layout.store import UserLayoutRow, get_or_create_user_layout, upsert_user_layout
 
 logger = logging.getLogger(__name__)

@@ -7,7 +7,7 @@ import uuid
 
 import pytest
 from backend.database import init_database, shutdown_database
-from layout.models import LayoutDocument, LayoutSyncRequest, ProposedDelta
+from layout._models import LayoutDocument, LayoutSyncRequest, ProposedDelta
 from layout.service import sync_layout
 from layout.store import get_or_create_user_layout
 

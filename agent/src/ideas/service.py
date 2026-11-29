@@ -9,7 +9,7 @@ from backend.ideas import create_idea
 from utils.logging_config import log_event
 
 from ideas.queue.factory import get_ideas_queue
-from ideas.schemas import IdeaCapture
+from ideas._models import IdeaCapture
 
 logger = logging.getLogger(__name__)
 

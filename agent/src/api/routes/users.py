@@ -7,7 +7,7 @@ from typing import Any
 from backend.itineraries import SavedItineraries, list_saved_itineraries
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from layout.models import (
+from layout._models import (
     LayoutHead,
     LayoutHeadResponse,
     LayoutSyncRequest,

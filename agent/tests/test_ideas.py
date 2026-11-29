@@ -15,7 +15,7 @@ from ideas.checks import (
     extract_visible_text,
 )
 from ideas.queue.protocol import IdeaWorkItem
-from ideas.schemas import IdeaCapture, IdeaEnrichment
+from ideas._models import IdeaCapture, IdeaEnrichment
 from ideas.worker import IdeasWorker
 
 

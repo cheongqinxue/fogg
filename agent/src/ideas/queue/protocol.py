@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 from uuid import UUID
 
-from ideas.schemas import IdeaCapture
+from ideas._models import IdeaCapture
 
 WorkStage = Literal["check", "enrich"]
 

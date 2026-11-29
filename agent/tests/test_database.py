@@ -420,7 +420,7 @@ async def test_ideas_inbox_and_postgres_queue_lifecycle(
 ) -> None:
     from backend.ideas import get_idea
     from ideas.queue.postgres import PostgresIdeasQueue
-    from ideas.schemas import IdeaCapture
+    from ideas._models import IdeaCapture
     from ideas.service import save_capture
 
     await migrate_database(isolated_database_url)

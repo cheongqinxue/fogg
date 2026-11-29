@@ -8,7 +8,7 @@ import json
 from langchain_core.messages import HumanMessage, SystemMessage
 from utils.model import create_chat_model
 
-from ideas.schemas import IdeaCapture, IdeaEnrichment
+from ideas._models import IdeaCapture, IdeaEnrichment
 
 
 async def enrich_capture(capture: IdeaCapture, source_context: str | None) -> IdeaEnrichment:

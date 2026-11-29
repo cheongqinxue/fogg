@@ -11,7 +11,7 @@ from pydantic import Field
 from utils.request_context import require_request_account_id
 from utils.tools import PrioritizedToolInput, capture_tool_io
 
-from layout.models import LayoutSyncRequest, ProposedDelta
+from layout._models import LayoutSyncRequest, ProposedDelta
 from layout.service import sync_layout
 from layout.store import get_or_create_user_layout
 

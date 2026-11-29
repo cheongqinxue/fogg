@@ -9,7 +9,7 @@ from typing import Any
 from backend.database import get_pool
 
 from layout.hashing import layout_document_hash
-from layout.models import LayoutDocument, LayoutHead
+from layout._models import LayoutDocument, LayoutHead
 
 logger = logging.getLogger(__name__)
 
