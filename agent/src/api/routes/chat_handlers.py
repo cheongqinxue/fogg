@@ -16,6 +16,7 @@ from layout import (
     get_or_create_user_layout,
 )
 from master.agent import get_graph
+from master.context import assemble_turn_context
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
 
@@ -210,7 +211,8 @@ async def run_chat_turn(request: ChatRequest) -> dict[str, Any]:
         client_context=request.client_context,
     )
     await append_messages(messages)
-    result = await get_graph().ainvoke({"messages": messages}, config=await _langgraph_config())
+    async with assemble_turn_context(request.message):
+        result = await get_graph().ainvoke({"messages": messages}, config=await _langgraph_config())
     return {"state": serialize_chat_state(result)}
 
 
@@ -224,13 +226,16 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
         client_context=request.client_context,
     )
     await append_messages(messages)
-    async for raw_event in graph.astream_events(
-        {"messages": messages},
-        config=await _langgraph_config(),
-        version="v2",
-    ):
-        for payload_obj in _map_astream_events(raw_event):
-            yield _sse_data(payload_obj)
+    async with assemble_turn_context(request.message) as notification:
+        if notification is not None:
+            yield _sse_data({"type": "memory_recall", "message": message_to_dict(notification)})
+        async for raw_event in graph.astream_events(
+            {"messages": messages},
+            config=await _langgraph_config(),
+            version="v2",
+        ):
+            for payload_obj in _map_astream_events(raw_event):
+                yield _sse_data(payload_obj)
     yield _sse_data(await _assistant_done_payload())
 
 

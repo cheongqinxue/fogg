@@ -10,6 +10,8 @@ from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from langgraph.prebuilt import ToolNode
 from langgraph.prebuilt.tool_node import ToolInvocationError
+
+from utils.model_context import turn_model_context
 from utils.settings import get_settings
 
 
@@ -29,7 +31,13 @@ def build_model_node(
     async def call_model(state: dict[str, Any]) -> dict[str, list[Any]]:
         system_message = SystemMessage(content=system_prompt)
         history = state["messages"]
-        max_tokens = get_settings().agent_max_input_tokens
+        transient_context = turn_model_context.get()
+        max_tokens = max(
+            1,
+            get_settings().agent_max_input_tokens - token_counter(transient_context)
+            if transient_context
+            else get_settings().agent_max_input_tokens,
+        )
         if message_preparer is not None:
             messages = message_preparer([system_message, *history], max_tokens, token_counter)
         else:
@@ -73,6 +81,15 @@ def build_model_node(
             if not any(isinstance(message, HumanMessage) for message in trimmed_turn):
                 trimmed_turn = [history[latest_human_index]]
             messages = [system_message, *trimmed_turn]
+
+        # Insert before the actual request, not into graph state. Tool replies
+        # remain adjacent to their requests throughout the ReAct loop.
+        if transient_context:
+            insertion = next(
+                (index for index, message in enumerate(messages) if message is latest_human),
+                1,
+            )
+            messages[insertion:insertion] = transient_context
 
         if extra_context_selector is not None:
             messages.extend(extra_context_selector(state))
