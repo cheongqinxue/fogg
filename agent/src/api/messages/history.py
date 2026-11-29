@@ -2,43 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, Literal
+from typing import Any
 
-from pydantic import BaseModel
+from langchain_core.messages import messages_from_dict
+from backend.messages.store import _message_text
+
+from api.messages._models import UiMessage, MessageHistoryResponse, ClearHistoryResponse
 from utils.checkpointing import checkpoint_thread_id
 
-from api.messages.store import (
+from backend.messages import (
     decode_cursor,
     delete_user_messages,
     encode_cursor,
     list_messages,
 )
-
-
-class UiMessage(BaseModel):
-    """One persisted line in the dialogue transcript."""
-
-    id: str
-    role: Literal["user", "assistant"]
-    text: str
-    timestamp: datetime
-
-
-class MessageHistoryResponse(BaseModel):
-    """One page, in display order from oldest to newest."""
-
-    messages: list[UiMessage]
-    has_more: bool
-    next_cursor: str | None
-
-
-class ClearHistoryResponse(BaseModel):
-    """Result of clearing chat and checkpoint history while preserving layout."""
-
-    cleared: bool
-    transcript_messages_removed: int
-    layout_preserved: bool = True
 
 
 async def list_ui_messages(cursor: str | None = None) -> MessageHistoryResponse:
@@ -50,15 +27,19 @@ async def list_ui_messages(cursor: str | None = None) -> MessageHistoryResponse:
     """
     before_id = decode_cursor(cursor) if cursor is not None else None
     rows, has_more = await list_messages(before_id)
-    messages = [
-        UiMessage(
-            id=str(row["id"]),
-            role=row["role"],
-            text=row["text"],
-            timestamp=row["created_at"],
+    messages = []
+    for row in rows:
+        restored = messages_from_dict([row["message"]])[0]
+        role = {"human": "user", "ai": "assistant"}.get(restored.type, restored.type)
+        messages.append(
+            UiMessage(
+                id=str(row["id"]),
+                role=role,
+                text=_message_text(restored),
+                timestamp=row["created_at"],
+                message=row["message"],
+            )
         )
-        for row in rows
-    ]
     next_cursor = encode_cursor(int(rows[0]["id"])) if has_more and rows else None
     return MessageHistoryResponse(messages=messages, has_more=has_more, next_cursor=next_cursor)
 

@@ -26,7 +26,7 @@ from utils.settings import get_settings
 from utils.tracing import init_tracing, shutdown_tracing
 
 from api.dev_reset import dev_reset_enabled
-from api.messages.store import backfill_checkpoint_transcripts
+from backend.messages import backfill_checkpoint_transcripts
 from api.routes.dev import router as dev_router
 from api.routes.v1 import router as v1_router
 

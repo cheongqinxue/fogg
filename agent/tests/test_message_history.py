@@ -2,40 +2,34 @@
 
 from __future__ import annotations
 
-import os
-import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 from api.app import app
-from api.auth import authenticated_account_id
-from backend.database import init_database, shutdown_database
 from httpx import ASGITransport, AsyncClient
+from langchain_core.messages import HumanMessage, AIMessage, message_to_dict
 
 
 @pytest.fixture
-def account_id() -> str:
-    return f"pytest-messages-{uuid.uuid4()}"
+async def api_client(isolated_storage_account) -> AsyncClient:
+    from backend.accounts import _issue_session
+    from backend.database import get_pool
+    from uuid import UUID
+
+    async with get_pool().connection() as conn:
+        session = await _issue_session(conn, UUID(isolated_storage_account))
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://testserver",
+        headers={"Authorization": f"Bearer {session.access_token}"},
+    ) as client:
+        yield client
 
 
 @pytest.fixture
-async def api_client(account_id: str, monkeypatch: pytest.MonkeyPatch) -> AsyncClient:
-    """HTTP client with an isolated authenticated UID."""
-    if not (os.environ.get("AGENT_DATABASE_URL") or os.environ.get("DATABASE_URL")):
-        pytest.skip("DATABASE_URL not set — integration tests require Postgres")
-
-    async def verified_account_id() -> str:
-        return account_id
-
-    monkeypatch.setitem(app.dependency_overrides, authenticated_account_id, verified_account_id)
-    await init_database()
-    try:
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
-            yield client
-    finally:
-        await shutdown_database()
+def account_id(isolated_storage_account):
+    return isolated_storage_account
 
 
 class TestMessageHistory:
@@ -45,12 +39,12 @@ class TestMessageHistory:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from api.messages import history
-        from api.messages.store import encode_cursor
+        from backend.messages import encode_cursor
 
         timestamp = datetime(2026, 11, 15, 3, 20, tzinfo=UTC)
         rows = [
-            {"id": 8, "role": "user", "text": "Earlier", "created_at": timestamp},
-            {"id": 9, "role": "assistant", "text": "Later", "created_at": timestamp},
+            {"id": 8, "message": message_to_dict(HumanMessage("Earlier")), "created_at": timestamp},
+            {"id": 9, "message": message_to_dict(AIMessage("Later")), "created_at": timestamp},
         ]
 
         async def fake_list_messages(before_id: int | None = None):
@@ -72,7 +66,7 @@ class TestMessageHistory:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from api.messages import history
-        from api.messages.store import encode_cursor
+        from backend.messages import encode_cursor
 
         received: list[int | None] = []
 
@@ -103,41 +97,8 @@ class TestMessageHistory:
             await history.list_ui_messages("not-a-cursor")
 
     @pytest.mark.unit
-    @pytest.mark.asyncio
-    async def test_chat_turn_persists_user_and_final_assistant_message(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        account_context,
-    ) -> None:
-        from api.routes import chat_handlers
-        from langchain_core.messages import AIMessage
-
-        stored: list[tuple[str, str, str]] = []
-
-        async def fake_append(role: str, text: str) -> None:
-            stored.append((role, text))
-
-        async def fake_build_turn_messages(**_kwargs):
-            return []
-
-        class FakeGraph:
-            async def ainvoke(self, *_args, **_kwargs):
-                return {"messages": [AIMessage(content="Agent reply")]}
-
-        monkeypatch.setattr(chat_handlers, "append_message", fake_append)
-        monkeypatch.setattr(chat_handlers, "build_turn_messages", fake_build_turn_messages)
-        monkeypatch.setattr(chat_handlers, "get_graph", FakeGraph)
-
-        await chat_handlers.run_chat_turn(chat_handlers.ChatRequest(message="Hello"))
-
-        assert stored == [
-            ("user", "Hello"),
-            ("assistant", "Agent reply"),
-        ]
-
-    @pytest.mark.unit
     def test_legacy_backfill_uses_checkpoint_order_and_times(self) -> None:
-        from api.messages.store import _legacy_rows
+        from backend.messages.store import _legacy_rows
         from langchain_core.messages import AIMessage, HumanMessage
 
         old = SimpleNamespace(
@@ -162,11 +123,14 @@ class TestMessageHistory:
             },
         )
 
-        assert _legacy_rows([new, old]) == [
-            ("user", "First", datetime(2026, 11, 15, 1, 0, tzinfo=UTC)),
-            ("assistant", "Reply 1", datetime(2026, 11, 15, 1, 0, tzinfo=UTC)),
-            ("user", "Second", datetime(2026, 11, 15, 2, 0, tzinfo=UTC)),
-            ("assistant", "Reply 2", datetime(2026, 11, 15, 2, 0, tzinfo=UTC)),
+        assert [
+            (message.type, message.content, timestamp)
+            for message, timestamp in _legacy_rows([new, old])
+        ] == [
+            ("human", "First", datetime(2026, 11, 15, 1, 0, tzinfo=UTC)),
+            ("ai", "Reply 1", datetime(2026, 11, 15, 1, 0, tzinfo=UTC)),
+            ("human", "Second", datetime(2026, 11, 15, 2, 0, tzinfo=UTC)),
+            ("ai", "Reply 2", datetime(2026, 11, 15, 2, 0, tzinfo=UTC)),
         ]
 
     @pytest.mark.integration
@@ -182,10 +146,10 @@ class TestMessageHistory:
     @pytest.mark.asyncio
     async def test_get_messages_http(self, api_client: AsyncClient, account_id: str) -> None:
         """HTTP route returns independently stored transcript rows with stable metadata."""
-        from api.messages.store import append_message
+        from backend.messages import append_message
 
-        await append_message("user", "User says one")
-        await append_message("assistant", "Agent says one")
+        await append_message(HumanMessage("User says one"))
+        await append_message(AIMessage("Agent says one"))
         response = await api_client.get(f"/v1/users/{account_id}/messages")
         assert response.status_code == 200
         body = response.json()

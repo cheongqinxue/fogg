@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi.responses import StreamingResponse
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import BaseMessage
 from langchain_core.messages.base import message_to_dict, messages_to_dict
 from layout import (
     ClientContextPayload,
@@ -19,7 +19,8 @@ from master.agent import get_graph
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
 
-from api.messages.store import append_message
+from backend.messages import append_messages
+from api.messages.persistence import MessagePersistenceHandler
 from api.routes.chat_messages import build_turn_messages
 
 
@@ -180,7 +181,10 @@ def _map_astream_events(raw_event: dict[str, Any]) -> list[dict[str, Any]]:
 
 async def _langgraph_config() -> dict[str, Any]:
     """LangGraph configurable (checkpoint partition key)."""
-    return {"configurable": {"thread_id": await checkpoint_thread_id()}}
+    return {
+        "configurable": {"thread_id": await checkpoint_thread_id()},
+        "callbacks": [MessagePersistenceHandler()],
+    }
 
 
 async def _assistant_done_payload() -> dict[str, Any]:
@@ -205,11 +209,8 @@ async def run_chat_turn(request: ChatRequest) -> dict[str, Any]:
         message=request.message,
         client_context=request.client_context,
     )
-    await append_message("user", request.message)
+    await append_messages(messages)
     result = await get_graph().ainvoke({"messages": messages}, config=await _langgraph_config())
-    assistant_text = _final_assistant_text(result)
-    if assistant_text is not None:
-        await append_message("assistant", assistant_text)
     return {"state": serialize_chat_state(result)}
 
 
@@ -222,37 +223,15 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
         message=request.message,
         client_context=request.client_context,
     )
-    await append_message("user", request.message)
-    assistant_parts: list[str] = []
+    await append_messages(messages)
     async for raw_event in graph.astream_events(
         {"messages": messages},
         config=await _langgraph_config(),
         version="v2",
     ):
         for payload_obj in _map_astream_events(raw_event):
-            if payload_obj.get("type") == "assistant_delta":
-                assistant_parts.append(payload_obj["delta"])
             yield _sse_data(payload_obj)
-    if assistant_parts:
-        await append_message("assistant", "".join(assistant_parts))
     yield _sse_data(await _assistant_done_payload())
-
-
-def _final_assistant_text(result: dict[str, Any]) -> str | None:
-    """Extract the final user-facing assistant message from graph output."""
-    for message in reversed(result.get("messages") or []):
-        if not isinstance(message, AIMessage) or message.tool_calls:
-            continue
-        content = message.content
-        if isinstance(content, str):
-            return content
-        if isinstance(content, list):
-            return "".join(
-                part if isinstance(part, str) else part.get("text", "")
-                for part in content
-                if isinstance(part, str) or isinstance(part, dict)
-            )
-    return None
 
 
 def chat_stream_response(request: ChatRequest) -> StreamingResponse:

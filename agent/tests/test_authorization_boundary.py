@@ -81,7 +81,7 @@ async def test_feature_repository_rejects_missing_credentials_before_sql(operati
     from backend.ideas import list_ideas
     from backend.itineraries import list_saved_itineraries
     from layout import get_user_layout
-    from api.messages.store import list_messages
+    from backend.messages import list_messages
     from utils.user_tool_config import get_provider_credential, get_tool_active_overrides
 
     operations = {
@@ -113,7 +113,8 @@ async def test_feature_repositories_keep_accounts_isolated(
     from backend.ideas import create_idea, list_ideas, get_idea
     from backend.itineraries import list_saved_itineraries
     from layout import get_user_layout, get_or_create_user_layout, delete_user_layout
-    from api.messages.store import append_message, list_messages, delete_user_messages
+    from backend.messages import append_message, list_messages, delete_user_messages
+    from langchain_core.messages import HumanMessage
     from utils.user_tool_config import (
         save_provider_credential,
         get_provider_credential,
@@ -129,7 +130,7 @@ async def test_feature_repositories_keep_accounts_isolated(
     await save_bio_details(BioDetails(name="First"))
     idea, _ = await create_idea(uuid4(), {"title": "First idea"})
     await get_or_create_user_layout()
-    await append_message("user", "First message")
+    await append_message(HumanMessage("First message"))
     await save_provider_credential("tavily", "first-dummy-key")
     await set_tool_active("web_search", True)
     async with get_pool().connection() as conn:
@@ -161,5 +162,5 @@ async def test_feature_repositories_keep_accounts_isolated(
     assert (await get_profile()).bio.name == "First"
     assert await get_provider_credential("tavily") == "first-dummy-key"
     assert await get_tool_active_overrides() == {"web_search": True}
-    assert (await list_messages())[0][0]["text"] == "First message"
+    assert (await list_messages())[0][-1]["message"]["data"]["content"] == "First message"
     assert await get_user_layout() is not None

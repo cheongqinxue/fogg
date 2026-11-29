@@ -5,9 +5,16 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE agent_chat_messages (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     account_id TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
-    text TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+    message_id TEXT NOT NULL CHECK (btrim(message_id) <> ''),
+    message JSONB NOT NULL CHECK (
+        jsonb_typeof(message) = 'object'
+        AND jsonb_typeof(message->'type') = 'string'
+        AND jsonb_typeof(message->'data') = 'object'
+        AND message #>> '{data,id}' IS NOT NULL
+        AND message #>> '{data,id}' = message_id
+    ),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (account_id, message_id)
 );
 
 CREATE INDEX agent_chat_messages_account_id_id_idx ON agent_chat_messages (account_id, id DESC);

@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import pytest
 from api.dev_reset import DevResetRequest, reset_agent_state
-from api.messages.store import append_message
+from backend.messages import append_message
+from langchain_core.messages import HumanMessage
 from backend.database import init_database, shutdown_database
 from layout import get_or_create_user_layout
 from utils.checkpointing import init_checkpointer, shutdown_checkpointer
@@ -28,9 +29,8 @@ class TestDevReset:
         account_id = isolated_storage_account
         try:
             await get_or_create_user_layout()
-            await append_message("user", "hello")
+            await append_message(HumanMessage("hello"))
             graph = __import__("master.agent", fromlist=["get_graph"]).get_graph()
-            from langchain_core.messages import HumanMessage
 
             await graph.aupdate_state(
                 {"configurable": {"thread_id": account_id}},

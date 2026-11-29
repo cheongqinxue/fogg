@@ -14,7 +14,7 @@ from utils.checkpointing import (
 )
 from utils.settings import get_settings
 
-from api.messages.store import truncate_messages
+from backend.messages import truncate_messages
 
 
 class DevResetRequest(BaseModel):

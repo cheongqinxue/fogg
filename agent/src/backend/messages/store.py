@@ -1,66 +1,99 @@
-"""Persistent, UI-facing conversation transcript storage."""
+"""Account-owned serialized LangChain messages, shared by history and replay."""
 
 from __future__ import annotations
 
 import base64
 import binascii
 import logging
+from collections.abc import Sequence
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4, uuid5, NAMESPACE_URL
 
+from langchain_core.messages import BaseMessage, messages_from_dict, message_to_dict
+from psycopg.types.json import Jsonb
 from backend.database import get_pool
 from utils.authorization import authorized_account_id
 
 logger = logging.getLogger(__name__)
 PAGE_SIZE = 50
 _BACKFILL_KEY = 0x464F4747
-_BACKFILL_NAME = "langgraph_checkpoint_transcript_v1"
+_BACKFILL_NAME = "langgraph_full_messages_v2"
 
 
-async def append_message(role: str, text: str) -> dict:
-    """Append a user or assistant message and return its persisted fields."""
-    account_id = str(await authorized_account_id())
-    async with get_pool().connection() as conn:
+def serialize_message(message: BaseMessage) -> dict[str, Any]:
+    """Give an application message a stable ID and serialize all its JSON fields."""
+    if not isinstance(message, BaseMessage):
+        raise TypeError("Expected a LangChain BaseMessage")
+    if message.id is None:
+        message.id = str(uuid4())
+    payload = message_to_dict(message)
+    payload["data"] = message.model_dump(mode="json")
+    return payload
+
+
+async def _write_message(conn, account_id: str, message: BaseMessage, *, created_at=None) -> dict:
+    payload = serialize_message(message)
+    cursor = await conn.execute(
+        """INSERT INTO agent_chat_messages (account_id, message_id, message, created_at)
+           VALUES (%s, %s, %s, coalesce(%s, clock_timestamp()))
+           ON CONFLICT (account_id, message_id) DO UPDATE SET message = EXCLUDED.message
+           RETURNING id, message_id, message, created_at""",
+        (account_id, message.id, Jsonb(payload), created_at),
+    )
+    return await cursor.fetchone()
+
+
+async def append_messages(messages: Sequence[BaseMessage], *, connection=None) -> list[dict]:
+    """Save complete messages atomically; replaying their IDs updates rather than duplicates.
+
+    An optional connection joins a caller-owned transaction without committing it.
+    Identity always comes from request credentials, including within that transaction.
+    """
+    account_id = str(await authorized_account_id(connection=connection))
+    if not messages:
+        return []
+    async with (
+        get_pool().connection() if connection is None else nullcontext(connection) as conn,
+        conn.transaction(),
+    ):
         await conn.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, %s))",
             (account_id, _BACKFILL_KEY),
         )
+        return [await _write_message(conn, account_id, message) for message in messages]
+
+
+async def append_message(message: BaseMessage, *, connection=None) -> dict:
+    """Save one full message, including notification metadata, under the current account."""
+    return (await append_messages([message], connection=connection))[0]
+
+
+async def load_message_chain() -> list[BaseMessage]:
+    """Rebuild the authenticated account's complete chain in persisted order."""
+    account_id = str(await authorized_account_id())
+    async with get_pool().connection() as conn:
         cursor = await conn.execute(
-            """INSERT INTO agent_chat_messages (account_id, role, text)
-               VALUES (%s, %s, %s)
-               RETURNING id, role, text, created_at""",
-            (account_id, role, text),
+            "SELECT message FROM agent_chat_messages WHERE account_id = %s ORDER BY id",
+            (account_id,),
         )
-        row = await cursor.fetchone()
-        await conn.commit()
-    return row
+        rows = await cursor.fetchall()
+    return messages_from_dict([row["message"] for row in rows])
 
 
 def _message_text(message: Any) -> str:
     content = getattr(message, "content", None)
     if isinstance(content, str):
-        return content.strip()
+        return content
     if isinstance(content, list):
         return "".join(
             part if isinstance(part, str) else part["text"]
             for part in content
             if isinstance(part, str)
             or (isinstance(part, dict) and isinstance(part.get("text"), str))
-        ).strip()
-    return str(content).strip() if content is not None else ""
-
-
-def _ui_message(message: Any) -> tuple[str, str] | None:
-    """Convert only user-facing checkpoint messages to transcript records."""
-    kind = (getattr(message, "additional_kwargs", None) or {}).get("kind")
-    if kind in {"client_context", "user_action"}:
-        return None
-    message_type = getattr(message, "type", None)
-    if message_type == "human":
-        return ("user", _message_text(message))
-    if message_type == "ai" and not getattr(message, "tool_calls", None):
-        return ("assistant", _message_text(message))
-    return None
+        )
+    return ""
 
 
 def _checkpoint_time(snapshot: Any) -> datetime:
@@ -79,7 +112,7 @@ def _message_key(message: Any) -> tuple[str, str | None, str]:
     )
 
 
-def _legacy_rows(snapshots: list[Any]) -> list[tuple[str, str, datetime]]:
+def _legacy_rows(snapshots: list[Any]) -> list[tuple[BaseMessage, datetime]]:
     """Rebuild message order and approximate per-message checkpoint timestamps."""
     if not snapshots:
         return []
@@ -114,91 +147,60 @@ def _legacy_rows(snapshots: list[Any]) -> list[tuple[str, str, datetime]]:
             assigned_times[index] = newer_time
 
     fallback_time = _checkpoint_time(snapshots[-1])
-    rows: list[tuple[str, str, datetime]] = []
+    rows: list[tuple[BaseMessage, datetime]] = []
     for index, message in enumerate(latest_messages):
-        ui_message = _ui_message(message)
-        if ui_message is None or not ui_message[1]:
-            continue
-        rows.append((*ui_message, assigned_times[index] or fallback_time))
+        if isinstance(message, BaseMessage):
+            rows.append((message, assigned_times[index] or fallback_time))
     return rows
 
 
 async def backfill_checkpoint_transcripts(checkpointer: Any) -> int:
-    """One-time, idempotent import of old checkpointed UI chat history.
-
-    Checkpoint timestamps provide the closest available timestamp for legacy
-    messages; LangGraph did not store a timestamp on each message.
-    """
-    pool = get_pool()
-    migrated_count = 0
-    async with pool.connection() as conn:
+    """Import full checkpoint messages once, preserving types and approximate timestamps."""
+    imported = 0
+    async with get_pool().connection() as conn:
         await conn.execute("SELECT pg_advisory_lock(%s)", (_BACKFILL_KEY,))
         await conn.commit()
         try:
             cursor = await conn.execute(
-                "SELECT 1 FROM agent_chat_migrations WHERE migration_key = %s",
-                (_BACKFILL_NAME,),
+                "SELECT 1 FROM agent_chat_migrations WHERE migration_key = %s", (_BACKFILL_NAME,)
             )
             if await cursor.fetchone():
                 return 0
             await conn.commit()
-
             async with checkpointer.conn.connection() as checkpoint_conn:
                 cursor = await checkpoint_conn.execute(
-                    "SELECT DISTINCT thread_id FROM checkpoints WHERE checkpoint_ns = '' ORDER BY thread_id",
+                    "SELECT DISTINCT thread_id FROM checkpoints WHERE checkpoint_ns = '' ORDER BY thread_id"
                 )
-                thread_ids = [row["thread_id"] for row in await cursor.fetchall()]
-
-            for thread_id in thread_ids:
+                threads = [row["thread_id"] for row in await cursor.fetchall()]
+            for thread_id in threads:
                 cursor = await conn.execute(
-                    """
-                    SELECT account_id::text AS account_id FROM users
-                    WHERE legacy_subject = %s OR account_id::text = %s
-                    ORDER BY (legacy_subject = %s) DESC NULLS LAST LIMIT 1
-                    """,
+                    """SELECT account_id::text AS account_id FROM users
+                       WHERE legacy_subject = %s OR account_id::text = %s
+                       ORDER BY (legacy_subject = %s) DESC NULLS LAST LIMIT 1""",
                     (thread_id, thread_id, thread_id),
                 )
                 account = await cursor.fetchone()
                 if account is None:
-                    await conn.commit()
                     continue
                 account_id = account["account_id"]
                 await conn.execute(
                     "SELECT pg_advisory_xact_lock(hashtextextended(%s, %s))",
                     (account_id, _BACKFILL_KEY),
                 )
-                cursor = await conn.execute(
-                    "SELECT 1 FROM agent_chat_migrated_users WHERE account_id = %s",
-                    (account_id,),
-                )
-                if await cursor.fetchone():
-                    await conn.commit()
-                    continue
-                cursor = await conn.execute(
-                    "SELECT EXISTS (SELECT 1 FROM agent_chat_messages WHERE account_id = %s) AS present",
-                    (account_id,),
-                )
-                if not (await cursor.fetchone())["present"]:
-                    config = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
-                    snapshots = [snapshot async for snapshot in checkpointer.alist(config)]
-                    rows = _legacy_rows(snapshots)
-                    if rows:
-                        async with conn.cursor() as insert_cursor:
-                            await insert_cursor.executemany(
-                                """INSERT INTO agent_chat_messages (account_id, role, text, created_at)
-                                   VALUES (%s, %s, %s, %s)""",
-                                [
-                                    (account_id, role, text, timestamp)
-                                    for role, text, timestamp in rows
-                                ],
-                            )
-                        migrated_count += len(rows)
-                await conn.execute(
-                    "INSERT INTO agent_chat_migrated_users (account_id) VALUES (%s) ON CONFLICT DO NOTHING",
-                    (account_id,),
-                )
+                snapshots = [
+                    snapshot
+                    async for snapshot in checkpointer.alist(
+                        {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
+                    )
+                ]
+                for index, (message, timestamp) in enumerate(_legacy_rows(snapshots)):
+                    if message.id is None:
+                        message.id = str(
+                            uuid5(NAMESPACE_URL, f"fogg:{account_id}:checkpoint:{index}")
+                        )
+                    await _write_message(conn, account_id, message, created_at=timestamp)
+                    imported += 1
                 await conn.commit()
-
             await conn.execute(
                 "INSERT INTO agent_chat_migrations (migration_key) VALUES (%s) ON CONFLICT DO NOTHING",
                 (_BACKFILL_NAME,),
@@ -210,8 +212,7 @@ async def backfill_checkpoint_transcripts(checkpointer: Any) -> int:
         finally:
             await conn.execute("SELECT pg_advisory_unlock(%s)", (_BACKFILL_KEY,))
             await conn.commit()
-    logger.info("Migrated %d legacy messages from LangGraph checkpoints", migrated_count)
-    return migrated_count
+    return imported
 
 
 async def list_messages(before_id: int | None = None) -> tuple[list[dict], bool]:
@@ -220,13 +221,13 @@ async def list_messages(before_id: int | None = None) -> tuple[list[dict], bool]
     async with get_pool().connection() as conn:
         if before_id is None:
             cursor = await conn.execute(
-                """SELECT id, role, text, created_at FROM agent_chat_messages
+                """SELECT id, message_id, message, created_at FROM agent_chat_messages
                    WHERE account_id = %s ORDER BY id DESC LIMIT %s""",
                 (account_id, PAGE_SIZE + 1),
             )
         else:
             cursor = await conn.execute(
-                """SELECT id, role, text, created_at FROM agent_chat_messages
+                """SELECT id, message_id, message, created_at FROM agent_chat_messages
                    WHERE account_id = %s AND id < %s ORDER BY id DESC LIMIT %s""",
                 (account_id, before_id, PAGE_SIZE + 1),
             )
