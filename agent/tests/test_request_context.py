@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 from gmaps.tools import places_get
-from layout.tools import map_set_viewport
+from layout import map_set_viewport
 from master.tools import get_active_tools
 from utils.request_context import request_account_id, require_request_account_id
 from web_search_tool.tools import web_search
@@ -42,12 +42,12 @@ async def test_missing_account_disables_scoped_tools(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr("layout.tools.execute_map_set_viewport_tool", unexpected)
     monkeypatch.setattr("web_search_tool.tools.get_user_api_key", unexpected)
 
-    tools = await get_active_tools(None)
+    tools = await get_active_tools()
     assert [tool.name for tool in tools] == ["echo_destination"]
     for tool, payload in (
         (places_get, {"place_id": "example", "priority": 1}),
         (map_set_viewport, {"lat": 1, "lng": 2, "priority": 1}),
         (web_search, {"query": "example", "priority": 1}),
     ):
-        with pytest.raises(RuntimeError, match="An account is required"):
+        with pytest.raises(PermissionError, match="Authenticated request credentials"):
             await tool.ainvoke(payload)

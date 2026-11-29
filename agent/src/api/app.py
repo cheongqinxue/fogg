@@ -14,13 +14,14 @@ from backend.accounts import seed_debug_account
 from backend.database import init_database, shutdown_database
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from ideas.worker import IdeasWorker
+from ideas import IdeasWorker
 from master import agent as agent_module
+from utils.authorization import AuthorizationDenied, request_credentials
 from utils.checkpointing import get_checkpointer, init_checkpointer, shutdown_checkpointer
 from utils.kms import close_kms_client
 from utils.logging_config import audit_event, configure_logging, log_event, should_audit_request
 from utils.redis_client import close_async_redis_clients
-from utils.request_context import request_id_context
+from utils.request_context import request_id_context, request_account_id
 from utils.settings import get_settings
 from utils.tracing import init_tracing, shutdown_tracing
 
@@ -86,6 +87,17 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Travel agent API", version="0.1.0", lifespan=_lifespan)
 
 
+@app.exception_handler(AuthorizationDenied)
+async def authorization_denied(_request: Request, _exc: AuthorizationDenied):
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        status_code=401,
+        content={"detail": "Authentication is required or has expired"},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 @app.middleware("http")
 async def log_http_requests(
     request: Request,
@@ -94,6 +106,8 @@ async def log_http_requests(
     """Trace request arrival/completion in development; audit selected actions everywhere."""
     request_id = uuid4().hex
     request_token = request_id_context.set(request_id)
+    credentials_token = request_credentials.set(None)
+    account_token = request_account_id.set(None)
     elapsed_start = time.perf_counter()
     path = _safe_request_path(request.url.path)
     method = request.method.upper()
@@ -152,6 +166,8 @@ async def log_http_requests(
                 actor_account_id=actor_account_id,
             )
         request_id_context.reset(request_token)
+        request_credentials.reset(credentials_token)
+        request_account_id.reset(account_token)
 
 
 def _cors_origins() -> list[str]:

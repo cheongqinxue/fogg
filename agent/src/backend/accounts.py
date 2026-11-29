@@ -157,9 +157,11 @@ async def login_account(email: str, password: str) -> Session | None:
         return await _issue_session(conn, row["account_id"])
 
 
-async def get_session_account_id(token: str, *, touch: bool = False) -> str | None:
+async def get_session_account_id(token: str, *, touch: bool = False, connection=None) -> str | None:
     """Resolve a valid session token to the account ID."""
-    async with get_pool().connection() as conn:
+    from contextlib import nullcontext
+
+    async with get_pool().connection() if connection is None else nullcontext(connection) as conn:
         if touch:
             cursor = await conn.execute(
                 """

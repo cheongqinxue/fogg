@@ -44,6 +44,9 @@ class _Pool:
 async def test_provider_credentials_are_encrypted_before_idempotent_upsert(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(user_tool_config, "authorized_account_id", AsyncMock(return_value="uid-1"))
     pool = _Pool()
     monkeypatch.setattr("backend.database._pool", pool)
     encrypted_plaintexts: list[tuple[str, str, str, dict[str, str]]] = []
@@ -55,7 +58,7 @@ async def test_provider_credentials_are_encrypted_before_idempotent_upsert(
     monkeypatch.setattr(user_tool_config, "encrypt_secret", encrypt)
 
     await user_tool_config.save_provider_credentials(
-        "uid-1", {"tavily": "replacement-key", "exa": "exa-key"}
+        {"tavily": "replacement-key", "exa": "exa-key"}
     )
 
     assert encrypted_plaintexts == [
@@ -74,6 +77,9 @@ async def test_provider_credentials_are_encrypted_before_idempotent_upsert(
 async def test_user_api_key_is_decrypted_just_in_time_with_bound_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(user_tool_config, "authorized_account_id", AsyncMock(return_value="uid-2"))
     pool = _Pool()
     monkeypatch.setattr("backend.database._pool", pool)
     decrypt_contexts: list[tuple[str, str, str, dict[str, str]]] = []
@@ -84,7 +90,7 @@ async def test_user_api_key_is_decrypted_just_in_time_with_bound_context(
 
     monkeypatch.setattr(user_tool_config, "decrypt_secret", decrypt)
 
-    key = await user_tool_config.get_user_api_key("uid-2", "google_maps")
+    key = await user_tool_config.get_user_api_key("google_maps")
 
     assert key == "plaintext-api-key"
     assert decrypt_contexts == [

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
-import os
-import uuid
 
 import pytest
 from backend.database import init_database, shutdown_database
-from layout.sse import client_command_from_tool_output
-from layout.store import get_or_create_user_layout
-from layout.tools import execute_map_set_viewport_tool
+from layout import (
+    client_command_from_tool_output,
+    execute_map_set_viewport_tool,
+    get_or_create_user_layout,
+)
 
 
 class TestMapSetViewport:
@@ -38,15 +38,11 @@ class TestMapSetViewport:
 
     @pytest.mark.integration
     @pytest.mark.asyncio
-    async def test_apply_updates_layout_and_returns_command(self) -> None:
-        if not (os.environ.get("AGENT_DATABASE_URL") or os.environ.get("DATABASE_URL")):
-            pytest.skip("DATABASE_URL not set")
+    async def test_apply_updates_layout_and_returns_command(self, isolated_storage_account) -> None:
         await init_database()
-        account_id = f"pytest-mv-{uuid.uuid4()}"
         try:
-            await get_or_create_user_layout(account_id)
+            await get_or_create_user_layout()
             raw = await execute_map_set_viewport_tool(
-                account_id,
                 lat=35.68,
                 lng=139.76,
                 zoom=9,
@@ -59,7 +55,7 @@ class TestMapSetViewport:
             assert cmd is not None
             assert cmd["payload"]["zoom"] == 9
 
-            again = await execute_map_set_viewport_tool(account_id, lat=35.68, lng=139.76, zoom=9)
+            again = await execute_map_set_viewport_tool(lat=35.68, lng=139.76, zoom=9)
             assert json.loads(again)["status"] == "unchanged"
         finally:
             await shutdown_database()

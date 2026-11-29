@@ -8,8 +8,9 @@ from gmaps.tools import (
     routes_compute_matrix,
 )
 from langchain_core.tools import tool
-from layout.tools import map_set_viewport
+from layout import map_set_viewport
 from pydantic import Field
+from utils.authorization import request_credentials
 from utils.settings import AppSettings, get_settings
 from utils.tools import PrioritizedToolInput, capture_tool_io
 from utils.user_tool_config import get_saved_providers, get_tool_active_overrides
@@ -72,12 +73,12 @@ def _environment_providers(settings: AppSettings) -> set[str]:
     } | ({"google_maps"} if settings.google_maps_api_key.strip() else set())
 
 
-async def get_user_tool_configuration(account_id: str, *, settings: AppSettings | None = None):
+async def get_user_tool_configuration(*, settings: AppSettings | None = None):
     """Return per-user readiness and activation for every registered tool."""
     settings = settings or get_settings()
     tools = get_tools()
-    saved = await get_saved_providers(account_id)
-    overrides = await get_tool_active_overrides(account_id)
+    saved = await get_saved_providers()
+    overrides = await get_tool_active_overrides()
     environment = _environment_providers(settings)
     enabled_providers = set(settings.web_search_providers) | {"google_maps"}
     configured = (environment | saved) & enabled_providers
@@ -102,14 +103,14 @@ async def get_user_tool_configuration(account_id: str, *, settings: AppSettings 
     return result
 
 
-async def get_active_tools(account_id: str | None, *, tools=None):
+async def get_active_tools(*, tools=None):
     """Select tools for an account or restrict a standalone graph to unscoped tools."""
     source = get_tools() if tools is None else tools
-    if account_id is None:
+    if request_credentials.get() is None:
         account_tools = {*TOOL_CREDENTIAL_PROVIDERS, map_set_viewport.name}
         return [tool for tool in source if tool.name not in account_tools]
 
-    configurations = await get_user_tool_configuration(account_id)
+    configurations = await get_user_tool_configuration()
     known_names = {item["name"] for item in configurations}
     active_names = {item["name"] for item in configurations if item["active"]}
     return [tool for tool in source if tool.name not in known_names or tool.name in active_names]

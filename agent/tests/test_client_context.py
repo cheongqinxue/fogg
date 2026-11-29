@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from layout.client_context import ClientContextPayload, format_client_context_digest
+from layout import ClientContextPayload, format_client_context_digest
 
 
 class TestClientContextDigest:
     @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_digest_includes_sync_and_viewport(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        async def _no_head(_user_id: str):
+        async def _no_head():
             return None
 
         monkeypatch.setattr(
@@ -28,7 +28,7 @@ class TestClientContextDigest:
             },
             chat={"mode": "preview"},
         )
-        text = await format_client_context_digest("default", client_context)
+        text = await format_client_context_digest(client_context)
         assert "sync_status: pending" in text
         assert "Singapore" in text
         assert "revision=2" in text

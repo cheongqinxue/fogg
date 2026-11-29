@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from backend.database import get_pool, get_pool_if_initialized
 
+from utils.authorization import authorized_account_id
 from utils.kms import decrypt_secret, encrypt_secret
 from utils.settings import get_settings
 
 
-async def get_tool_active_overrides(account_id: str) -> dict[str, bool]:
+async def get_tool_active_overrides() -> dict[str, bool]:
     """Return explicitly saved active states; absent rows use caller defaults."""
+    account_id = str(await authorized_account_id())
     pool = get_pool_if_initialized()
     if pool is None:
         return {}
@@ -22,8 +24,9 @@ async def get_tool_active_overrides(account_id: str) -> dict[str, bool]:
     return {row["tool_name"]: bool(row["active"]) for row in rows}
 
 
-async def set_tool_active(account_id: str, tool_name: str, active: bool) -> None:
+async def set_tool_active(tool_name: str, active: bool) -> None:
     """Set a user's active preference for a tool."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         await conn.execute(
             """INSERT INTO agent_user_tool_preferences (account_id, tool_name, active)
@@ -35,8 +38,9 @@ async def set_tool_active(account_id: str, tool_name: str, active: bool) -> None
         await conn.commit()
 
 
-async def get_saved_providers(account_id: str) -> set[str]:
+async def get_saved_providers() -> set[str]:
     """Return provider names with encrypted credentials saved for a user."""
+    account_id = str(await authorized_account_id())
     pool = get_pool_if_initialized()
     if pool is None:
         return set()
@@ -49,13 +53,14 @@ async def get_saved_providers(account_id: str) -> set[str]:
     return {row["provider"] for row in rows}
 
 
-async def save_provider_credential(account_id: str, provider: str, api_key: str) -> None:
+async def save_provider_credential(provider: str, api_key: str) -> None:
     """Encrypt and idempotently replace a provider key for this user."""
-    await save_provider_credentials(account_id, {provider: api_key})
+    await save_provider_credentials({provider: api_key})
 
 
-async def save_provider_credentials(account_id: str, credentials: dict[str, str]) -> None:
+async def save_provider_credentials(credentials: dict[str, str]) -> None:
     """Encrypt then atomically replace one or more provider keys for this user."""
+    account_id = str(await authorized_account_id())
     ciphertexts = {
         provider: await encrypt_secret(
             api_key,
@@ -81,8 +86,9 @@ async def save_provider_credentials(account_id: str, credentials: dict[str, str]
             raise
 
 
-async def get_provider_credential(account_id: str, provider: str) -> str | None:
+async def get_provider_credential(provider: str) -> str | None:
     """Decrypt one user's provider key just in time for an API call."""
+    account_id = str(await authorized_account_id())
     pool = get_pool_if_initialized()
     if pool is None:
         return None
@@ -103,12 +109,16 @@ async def get_provider_credential(account_id: str, provider: str) -> str | None:
     )
 
 
-async def get_user_api_key(account_id: str | None, provider: str) -> str | None:
-    """Resolve an account's key, or the deployment key for a standalone caller."""
-    if account_id is not None:
-        credential = await get_provider_credential(account_id, provider)
-        if credential:
-            return credential
+async def get_user_api_key(provider: str) -> str | None:
+    """Resolve the authenticated account's saved key, falling back to deployment configuration."""
+    credential = await get_provider_credential(provider)
+    if credential:
+        return credential
+    return get_deployment_api_key(provider)
+
+
+def get_deployment_api_key(provider: str) -> str | None:
+    """Read deployment configuration for standalone clients without account data access."""
     settings = get_settings()
     setting_name = {
         "google_maps": "google_maps_api_key",

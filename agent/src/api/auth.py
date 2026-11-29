@@ -12,6 +12,8 @@ from utils.identity import (
     verify_identity_token,
 )
 from utils.settings import get_settings
+from utils.request_context import request_account_id
+from utils.authorization import RequestCredentials, request_credentials
 
 WEB_SESSION_COOKIE = "fogg_session"
 WEB_COOKIE_AGE = 30 * 24 * 60 * 60
@@ -72,6 +74,9 @@ async def authenticated_account_id(
         )
     if request is not None:
         request.state.account_id = account_id
+        request_account_id.set(account_id)
+        if token:
+            request_credentials.set(RequestCredentials(f"Bearer {token}", kind="web"))
     return account_id
 
 
@@ -112,4 +117,6 @@ async def authenticated_extension_account_id(
         )
     if request is not None:
         request.state.account_id = account_id
+        request_account_id.set(account_id)
+        request_credentials.set(RequestCredentials(f"Bearer {token}", kind="extension"))
     return account_id

@@ -275,7 +275,7 @@ async def test_disabled_tool_is_not_executed_and_error_returns_to_agent(
         calls.append(name)
         return name
 
-    async def no_active_tools(_uid: str, *, tools=None):
+    async def no_active_tools(*, tools=None):
         return []
 
     monkeypatch.setattr("master.nodes.get_active_tools", no_active_tools)
@@ -299,7 +299,7 @@ async def _run_tool_batch(monkeypatch, test_tool, calls):
 
     monkeypatch.setattr("master.nodes.get_tools", lambda: [test_tool])
 
-    async def active_tools(_uid: str, *, tools=None):
+    async def active_tools(*, tools=None):
         return [test_tool]
 
     monkeypatch.setattr("master.nodes.get_active_tools", active_tools)

@@ -7,6 +7,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
 
@@ -38,8 +39,9 @@ class UserProfile(BaseModel):
     trip_summary: str | None = None
 
 
-async def get_profile(account_id: str) -> UserProfile | None:
+async def get_profile() -> UserProfile | None:
     """Read a profile without creating an account as a side effect."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
             """
@@ -74,8 +76,9 @@ async def get_profile(account_id: str) -> UserProfile | None:
         )
 
 
-async def save_bio_details(account_id: str, bio: BioDetails) -> bool:
+async def save_bio_details(bio: BioDetails) -> bool:
     """Replace the basic details for an existing account. Return whether it exists."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
             """
@@ -94,9 +97,10 @@ async def save_bio_details(account_id: str, bio: BioDetails) -> bool:
 
 
 async def save_immigration_status(
-    account_id: str, details: ImmigrationDetails, *, status_id: UUID | None = None
+    details: ImmigrationDetails, *, status_id: UUID | None = None
 ) -> UUID | None:
     """Add a status or replace an existing status owned by this account."""
+    account_id = str(await authorized_account_id())
     fields = (
         details.country_code,
         details.kind,

@@ -2,32 +2,30 @@
 
 from __future__ import annotations
 
-import os
-import uuid
 
 import pytest
 from backend.database import init_database, shutdown_database
-from layout._models import LayoutDocument, LayoutSyncRequest, ProposedDelta
-from layout.service import sync_layout
-from layout.store import get_or_create_user_layout
+from layout import (
+    LayoutDocument,
+    LayoutSyncRequest,
+    ProposedDelta,
+    get_or_create_user_layout,
+    sync_layout,
+)
 
 
 class TestLayoutSync:
     @pytest.mark.integration
     @pytest.mark.asyncio
     async def test_proposed_delta_increments_revision(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, isolated_storage_account, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        if not (os.environ.get("AGENT_DATABASE_URL") or os.environ.get("DATABASE_URL")):
-            pytest.skip("DATABASE_URL not set")
         await init_database()
-        account_id = f"pytest-{uuid.uuid4()}"
         try:
-            row = await get_or_create_user_layout(account_id)
+            row = await get_or_create_user_layout()
             assert row.revision == 0
 
             response = await sync_layout(
-                account_id,
                 LayoutSyncRequest(
                     client_revision=0,
                     proposed_delta=ProposedDelta(
@@ -45,7 +43,6 @@ class TestLayoutSync:
             assert response.layout["map"]["viewport"]["center"]["lat"] == 35.68
 
             stale = await sync_layout(
-                account_id,
                 LayoutSyncRequest(
                     client_revision=0,
                     proposed_delta=ProposedDelta(
@@ -62,16 +59,12 @@ class TestLayoutSync:
 
     @pytest.mark.integration
     @pytest.mark.asyncio
-    async def test_pending_deltas_rejected(self) -> None:
+    async def test_pending_deltas_rejected(self, isolated_storage_account) -> None:
         """Non-empty pending_deltas is not supported yet."""
-        if not (os.environ.get("AGENT_DATABASE_URL") or os.environ.get("DATABASE_URL")):
-            pytest.skip("DATABASE_URL not set")
         await init_database()
-        account_id = f"pytest-pending-{uuid.uuid4()}"
         try:
-            await get_or_create_user_layout(account_id)
+            await get_or_create_user_layout()
             result = await sync_layout(
-                account_id,
                 LayoutSyncRequest(
                     client_revision=0,
                     sync_mode="full",

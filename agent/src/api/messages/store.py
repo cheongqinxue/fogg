@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from backend.database import get_pool
+from utils.authorization import authorized_account_id
 
 logger = logging.getLogger(__name__)
 PAGE_SIZE = 50
@@ -16,8 +17,9 @@ _BACKFILL_KEY = 0x464F4747
 _BACKFILL_NAME = "langgraph_checkpoint_transcript_v1"
 
 
-async def append_message(account_id: str, role: str, text: str) -> dict:
+async def append_message(role: str, text: str) -> dict:
     """Append a user or assistant message and return its persisted fields."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         await conn.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, %s))",
@@ -212,8 +214,9 @@ async def backfill_checkpoint_transcripts(checkpointer: Any) -> int:
     return migrated_count
 
 
-async def list_messages(account_id: str, before_id: int | None = None) -> tuple[list[dict], bool]:
+async def list_messages(before_id: int | None = None) -> tuple[list[dict], bool]:
     """Load the newest page, or the page immediately older than ``before_id``."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         if before_id is None:
             cursor = await conn.execute(
@@ -232,8 +235,9 @@ async def list_messages(account_id: str, before_id: int | None = None) -> tuple[
     return list(reversed(rows[:PAGE_SIZE])), has_more
 
 
-async def delete_user_messages(account_id: str) -> int:
+async def delete_user_messages() -> int:
     """Delete transcript rows for one user without touching its layout."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         await conn.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, %s))",

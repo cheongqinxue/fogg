@@ -18,11 +18,11 @@ from pydantic import SecretStr
 from utils.settings import AppSettings
 
 
-async def _saved_providers(_uid: str) -> set[str]:
+async def _saved_providers() -> set[str]:
     return set()
 
 
-async def _active_overrides(_uid: str) -> dict[str, bool]:
+async def _active_overrides() -> dict[str, bool]:
     return {}
 
 
@@ -46,7 +46,7 @@ async def test_tool_status_lists_all_tools_and_reports_missing_keys(
     monkeypatch.setenv("FIRECRAWL_API_KEY", "")
     settings = AppSettings(_env_file=None)
 
-    response = await build_tool_status("test-user", settings)
+    response = await build_tool_status(settings)
     statuses = _status_map(response)
 
     assert response.api_server == "ready"
@@ -89,7 +89,7 @@ async def test_environment_keys_make_tools_ready_and_active_by_default(
     monkeypatch.setenv("WEB_SEARCH_PROVIDER_ORDER", "tavily,exa,firecrawl")
     settings = AppSettings(_env_file=None)
 
-    statuses = _status_map(await build_tool_status("test-user", settings))
+    statuses = _status_map(await build_tool_status(settings))
 
     assert statuses["places_text_search"].status == "ready"
     assert statuses["places_text_search"].active is True
@@ -102,7 +102,7 @@ async def test_environment_keys_make_tools_ready_and_active_by_default(
 async def test_user_saved_key_makes_tool_ready_but_not_active_by_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def saved(_uid: str) -> set[str]:
+    async def saved() -> set[str]:
         return {"google_maps"}
 
     monkeypatch.setattr("master.tools.get_saved_providers", saved)
@@ -110,7 +110,7 @@ async def test_user_saved_key_makes_tool_ready_but_not_active_by_default(
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "")
     settings = AppSettings(_env_file=None)
 
-    maps_tool = _status_map(await build_tool_status("test-user", settings))["places_get"]
+    maps_tool = _status_map(await build_tool_status(settings))["places_get"]
 
     assert maps_tool.status == "ready"
     assert maps_tool.active is False
@@ -126,7 +126,7 @@ async def test_provider_keys_outside_configured_order_do_not_make_web_tools_read
     monkeypatch.setenv("WEB_SEARCH_PROVIDER_ORDER", "tavily,exa")
     settings = AppSettings(_env_file=None)
 
-    statuses = _status_map(await build_tool_status("test-user", settings))
+    statuses = _status_map(await build_tool_status(settings))
 
     assert statuses["web_search"].status == "needs_configuration"
     assert statuses["web_extract"].status == "needs_configuration"
@@ -136,7 +136,7 @@ async def test_provider_keys_outside_configured_order_do_not_make_web_tools_read
 async def test_cannot_enable_tool_before_credentials_are_configured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def not_ready(_uid: str) -> ToolStatusResponse:
+    async def not_ready() -> ToolStatusResponse:
         return ToolStatusResponse(
             tools=[
                 ToolStatus(
@@ -162,15 +162,15 @@ async def test_credential_save_replaces_per_provider_without_returning_secret(
 ) -> None:
     saved: list[tuple[str, str, str]] = []
 
-    async def save(account_id: str, credentials: dict[str, str]) -> None:
-        saved.extend((account_id, provider, key) for provider, key in credentials.items())
+    async def save(credentials: dict[str, str]) -> None:
+        saved.extend((provider, key) for provider, key in credentials.items())
 
     monkeypatch.setattr(status_module, "save_provider_credentials", save)
     request = CredentialUpdateRequest(credentials={"tavily": SecretStr("new-secret")})
 
     response = await update_tool_credentials(request, "test-user")
 
-    assert saved == [("test-user", "tavily", "new-secret")]
+    assert saved == [("tavily", "new-secret")]
     assert response.updated == ["tavily"]
     assert "new-secret" not in response.model_dump_json()
 

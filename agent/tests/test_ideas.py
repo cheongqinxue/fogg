@@ -6,17 +6,18 @@ import logging
 from uuid import uuid4
 
 import pytest
-from ideas.checks import (
+from ideas import (
     CheckResult,
     FetchedResource,
     GateFailure,
-    _validate_source_url,
+    IdeaCapture,
+    IdeaEnrichment,
+    IdeasWorker,
     check_capture,
     extract_visible_text,
 )
-from ideas.queue.protocol import IdeaWorkItem
-from ideas._models import IdeaCapture, IdeaEnrichment
-from ideas.worker import IdeasWorker
+from ideas.checks import _validate_source_url
+from ideas.queue import IdeaWorkItem
 
 
 def _capture(**overrides) -> IdeaCapture:

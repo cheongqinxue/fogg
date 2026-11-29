@@ -2,7 +2,7 @@
 
 Read this file first for repo layout, entrypoints, and where human-facing docs live.
 
-**Last updated:** 2026-11-22
+**Last updated:** 2026-11-29
 
 **Last Python review:** 2026-11-09 — agent `master/` layout store, thread routes, chat/SSE, Postgres checkpoints.
 
@@ -13,7 +13,7 @@ FOGG is a travel-agent project.
 | Area | Path | Status |
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
-| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, and account-scoped persistence |
+| **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence |
 | **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
@@ -96,6 +96,10 @@ Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv r
 - `.env-template` — env vars by module namespace (`GMAPS_QUOTA_*`, `GMAPS_CACHE_*`, `GMAPS_REQUESTS_BASE_*`)
 - `pyproject.toml` — hatchling wheel (`gmaps`), pytest markers
 
+## API design decisions
+
+Before implementing a new HTTP endpoint, discuss it with the user and agree on the approach. Explain what the caller needs, which existing endpoints could be reused or extended, and why a separate route may be warranted. Include any differences in authentication, permissions, or client impact that affect the decision. Inspect the existing API and propose the contract first. Wait for agreement before implementing it or delegating implementation.
+
 ## Human docs
 
 | Path | Audience |
@@ -156,8 +160,18 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 
 - Name files by their role inside the owning package: use `gmaps/tools.py`, `layout/tools.py`, and `layout/sse.py`. The package path already identifies the module, so do not repeat the package name in filenames. Agent packages may use `tools.py` to assemble functionality-module tools and define agent-specific tools.
 - Keep each functionality tool's Pydantic input schema beside its function in that module's `tools.py`. Name schemas `<ToolFunctionPascalCase>Input`. Put shared tool base classes and serialization helpers in `utils/`.
+- Put Pydantic data models in a package-local `_models.py`. Re-export public models and other names used across package boundaries from the owning package's `__init__.py`, and import those public names from the package root.
 - Keep provider selection behind the agent-facing tool schema. Search provider adapters return normalized results and must not expose provider-specific inputs to the model.
 - Keep SSE formatting and handling in `<package>/sse.py` when a functionality package needs it.
 - Keep imports flowing from shared utilities or laterally between functionality modules; do not make functionality modules depend on agent packages.
 - Package `__init__.py` files only re-export public names through `__all__`; keep implementation and other logic in regular modules.
 - Configure Python, FastAPI, and Uvicorn logging centrally through `utils/logging_config.py`. Agent log output is one rotated JSONL stream at `.data/logs/agent.jsonl`; do not add module-specific log files or log request bodies/secrets.
+
+### Authorization at data boundaries
+
+- Use `ContextVar` universally to propagate request-scoped credentials (`utils.authorization`). Set credentials at HTTP admission and reset context at request completion; intermediate logic and repository/helper signatures must not accept or forward headers, tokens, or credential objects. Storage boundaries read credentials from context. Never put credentials in model inputs, tool schemas, checkpoints, traces, or logs.
+- Protected retrieval and persistence boundaries resolve and verify credentials immediately before reading or writing account-owned data. Derive the account scope from verified credentials; never trust an account ID from a tool call or business payload.
+- Business data models such as `RetrievalPoint` are identity agnostic. SQL helpers such as `upsert_document` require credentials from context and insert the verified account scope internally. Apply the same ownership predicate to reads, updates, and deletes.
+- Keep transport admission checks (including cookie Origin checks) at HTTP entry. Boundary checks complement those checks. Preserve web-cookie and extension-token verification rules.
+- Background workers have no live user request: use an explicit trusted job authority, bound to the persisted account-owned job; do not invent bearer tokens or reuse expired request context. Authentication/session tables are bootstrap infrastructure and must remain accessible to the identity verifier without recursive authorization.
+- Profile, Ideas inbox, itinerary summaries, layout, transcript, tool preferences, and provider credential repositories derive account scope from `utils.authorization`; their feature APIs take no account ID. Keep account IDs only in storage records, transport path compatibility checks, authentication bootstrap, explicit maintenance/jobs, and LangGraph checkpoint partitioning. Chat orchestration takes only the chat request; `checkpoint_thread_id()` verifies credentials from context to select its partition. Explicit target lookup is confined to guarded development maintenance. The account context used for logging is metadata, never authorization.

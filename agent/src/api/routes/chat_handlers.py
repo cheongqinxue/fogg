@@ -9,13 +9,15 @@ from typing import Any
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.messages.base import message_to_dict, messages_to_dict
-from layout.client_context import ClientContextPayload
-from layout.sse import client_command_from_tool_output
-from layout.store import get_layout_head, get_or_create_user_layout
+from layout import (
+    ClientContextPayload,
+    client_command_from_tool_output,
+    get_layout_head,
+    get_or_create_user_layout,
+)
 from master.agent import get_graph
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
-from utils.request_context import request_account_id
 
 from api.messages.store import append_message
 from api.routes.chat_messages import build_turn_messages
@@ -176,15 +178,15 @@ def _map_astream_events(raw_event: dict[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
-async def _langgraph_config(account_id: str) -> dict[str, Any]:
+async def _langgraph_config() -> dict[str, Any]:
     """LangGraph configurable (checkpoint partition key)."""
-    return {"configurable": {"thread_id": await checkpoint_thread_id(account_id)}}
+    return {"configurable": {"thread_id": await checkpoint_thread_id()}}
 
 
-async def _assistant_done_payload(account_id: str) -> dict[str, Any]:
-    head = await get_layout_head(account_id)
+async def _assistant_done_payload() -> dict[str, Any]:
+    head = await get_layout_head()
     if head is None:
-        row = await get_or_create_user_layout(account_id)
+        row = await get_or_create_user_layout()
         return {
             "type": "assistant_done",
             "layout_revision": row.revision,
@@ -197,53 +199,41 @@ async def _assistant_done_payload(account_id: str) -> dict[str, Any]:
     }
 
 
-async def run_chat_turn(account_id: str, request: ChatRequest) -> dict[str, Any]:
+async def run_chat_turn(request: ChatRequest) -> dict[str, Any]:
     """Blocking full graph turn for one user."""
-    token = request_account_id.set(account_id)
-    try:
-        messages = await build_turn_messages(
-            message=request.message,
-            account_id=account_id,
-            client_context=request.client_context,
-        )
-        await append_message(account_id, "user", request.message)
-        result = await get_graph().ainvoke(
-            {"messages": messages}, config=await _langgraph_config(account_id)
-        )
-        assistant_text = _final_assistant_text(result)
-        if assistant_text is not None:
-            await append_message(account_id, "assistant", assistant_text)
-        return {"state": serialize_chat_state(result)}
-    finally:
-        request_account_id.reset(token)
+    messages = await build_turn_messages(
+        message=request.message,
+        client_context=request.client_context,
+    )
+    await append_message("user", request.message)
+    result = await get_graph().ainvoke({"messages": messages}, config=await _langgraph_config())
+    assistant_text = _final_assistant_text(result)
+    if assistant_text is not None:
+        await append_message("assistant", assistant_text)
+    return {"state": serialize_chat_state(result)}
 
 
-async def stream_chat_events(account_id: str, request: ChatRequest) -> AsyncIterator[str]:
+async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     """SSE frames for one chat turn."""
     graph = get_graph()
     messages = await build_turn_messages(
         message=request.message,
-        account_id=account_id,
         client_context=request.client_context,
     )
-    await append_message(account_id, "user", request.message)
-    token = request_account_id.set(account_id)
+    await append_message("user", request.message)
     assistant_parts: list[str] = []
-    try:
-        async for raw_event in graph.astream_events(
-            {"messages": messages},
-            config=await _langgraph_config(account_id),
-            version="v2",
-        ):
-            for payload_obj in _map_astream_events(raw_event):
-                if payload_obj.get("type") == "assistant_delta":
-                    assistant_parts.append(payload_obj["delta"])
-                yield _sse_data(payload_obj)
-        if assistant_parts:
-            await append_message(account_id, "assistant", "".join(assistant_parts))
-        yield _sse_data(await _assistant_done_payload(account_id))
-    finally:
-        request_account_id.reset(token)
+    async for raw_event in graph.astream_events(
+        {"messages": messages},
+        config=await _langgraph_config(),
+        version="v2",
+    ):
+        for payload_obj in _map_astream_events(raw_event):
+            if payload_obj.get("type") == "assistant_delta":
+                assistant_parts.append(payload_obj["delta"])
+            yield _sse_data(payload_obj)
+    if assistant_parts:
+        await append_message("assistant", "".join(assistant_parts))
+    yield _sse_data(await _assistant_done_payload())
 
 
 def _final_assistant_text(result: dict[str, Any]) -> str | None:
@@ -263,10 +253,10 @@ def _final_assistant_text(result: dict[str, Any]) -> str | None:
     return None
 
 
-def chat_stream_response(account_id: str, request: ChatRequest) -> StreamingResponse:
+def chat_stream_response(request: ChatRequest) -> StreamingResponse:
     """StreamingResponse wrapper for chat SSE."""
     return StreamingResponse(
-        stream_chat_events(account_id, request),
+        stream_chat_events(request),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

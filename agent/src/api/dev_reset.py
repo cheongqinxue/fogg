@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from layout.store import (
-    delete_user_layout,
+from backend.maintenance import reset_account_documents
+from layout import (
     truncate_all_user_layouts,
 )
 from pydantic import BaseModel, Field
-from utils.checkpointing import checkpoint_thread_id, clear_all_checkpoint_threads, get_checkpointer
+from utils.checkpointing import (
+    maintenance_checkpoint_thread_id,
+    clear_all_checkpoint_threads,
+    get_checkpointer,
+)
 from utils.settings import get_settings
 
-from api.messages.store import delete_user_messages, truncate_messages
+from api.messages.store import truncate_messages
 
 
 class DevResetRequest(BaseModel):
@@ -33,7 +37,8 @@ class DevResetResponse(BaseModel):
 
 def dev_reset_enabled() -> bool:
     """Return whether dev reset routes are allowed."""
-    return get_settings().agent_dev_reset_enabled
+    settings = get_settings()
+    return settings.fogg_env == "dev" and settings.agent_dev_reset_enabled
 
 
 async def reset_agent_state(body: DevResetRequest) -> DevResetResponse:
@@ -44,9 +49,8 @@ async def reset_agent_state(body: DevResetRequest) -> DevResetResponse:
         if not account_id:
             msg = "account_id must be non-empty when provided"
             raise ValueError(msg)
-        layout_removed = await delete_user_layout(account_id)
-        transcript_removed = await delete_user_messages(account_id)
-        thread_id = await checkpoint_thread_id(account_id)
+        layout_removed, transcript_removed = await reset_account_documents(account_id)
+        thread_id = await maintenance_checkpoint_thread_id(account_id)
         await checkpointer.adelete_thread(thread_id)
         return DevResetResponse(
             scope=f"account:{account_id}",

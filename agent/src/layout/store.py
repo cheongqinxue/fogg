@@ -7,9 +7,10 @@ import logging
 from typing import Any
 
 from backend.database import get_pool
+from utils.authorization import authorized_account_id
 
-from layout.hashing import layout_document_hash
 from layout._models import LayoutDocument, LayoutHead
+from layout.hashing import layout_document_hash
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +27,9 @@ class UserLayoutRow:
         self.layout = layout
 
 
-async def get_user_layout(account_id: str) -> UserLayoutRow | None:
+async def get_user_layout() -> UserLayoutRow | None:
     """Load layout row or ``None`` if missing."""
+    account_id = str(await authorized_account_id())
     pool = get_pool()
     async with pool.connection() as conn:
         cursor = await conn.execute(
@@ -53,11 +55,11 @@ async def get_user_layout(account_id: str) -> UserLayoutRow | None:
 
 
 async def upsert_user_layout(
-    account_id: str,
     revision: int,
     layout: dict[str, Any],
 ) -> UserLayoutRow:
     """Insert or replace layout document and revision."""
+    account_id = str(await authorized_account_id())
     layout_hash = layout_document_hash(layout)
     pool = get_pool()
     async with pool.connection() as conn:
@@ -77,29 +79,30 @@ async def upsert_user_layout(
     return UserLayoutRow(account_id, revision, layout_hash, layout)
 
 
-async def get_or_create_user_layout(account_id: str) -> UserLayoutRow:
+async def get_or_create_user_layout() -> UserLayoutRow:
     """Return existing row or seed defaults at revision 0."""
-    row = await get_user_layout(account_id)
+    row = await get_user_layout()
     if row is not None:
         return row
     layout = LayoutDocument.default_singapore().to_storage_dict()
-    return await upsert_user_layout(account_id, 0, layout)
+    return await upsert_user_layout(0, layout)
 
 
-async def get_layout_head(account_id: str) -> LayoutHead | None:
+async def get_layout_head() -> LayoutHead | None:
     """Return revision and hash only."""
-    row = await get_user_layout(account_id)
+    row = await get_user_layout()
     if row is None:
         return None
     return LayoutHead(revision=row.revision, layout_hash=row.layout_hash)
 
 
-async def delete_user_layout(account_id: str) -> int:
+async def delete_user_layout() -> int:
     """Remove one row from ``agent_user_layout``.
 
     Returns:
         Number of rows deleted (0 or 1).
     """
+    account_id = str(await authorized_account_id())
     pool = get_pool()
     async with pool.connection() as conn:
         cursor = await conn.execute(

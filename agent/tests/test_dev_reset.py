@@ -2,31 +2,33 @@
 
 from __future__ import annotations
 
-import os
-import uuid
 
 import pytest
 from api.dev_reset import DevResetRequest, reset_agent_state
 from api.messages.store import append_message
 from backend.database import init_database, shutdown_database
-from layout.store import get_or_create_user_layout
+from layout import get_or_create_user_layout
 from utils.checkpointing import init_checkpointer, shutdown_checkpointer
 
 
 class TestDevReset:
     @pytest.mark.integration
     @pytest.mark.asyncio
-    async def test_reset_single_thread(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def test_reset_single_thread(
+        self, isolated_storage_account, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Deleting one thread removes layout and checkpoint messages."""
-        if not (os.environ.get("AGENT_DATABASE_URL") or os.environ.get("DATABASE_URL")):
-            pytest.skip("DATABASE_URL not set")
         monkeypatch.setenv("AGENT_DEV_RESET_ENABLED", "true")
+        monkeypatch.setenv("FOGG_ENV", "dev")
+        from utils.settings import reset_settings_for_tests
+
+        reset_settings_for_tests()
         await init_database()
         await init_checkpointer()
-        account_id = f"pytest-reset-{uuid.uuid4()}"
+        account_id = isolated_storage_account
         try:
-            await get_or_create_user_layout(account_id)
-            await append_message(account_id, "user", "hello")
+            await get_or_create_user_layout()
+            await append_message("user", "hello")
             graph = __import__("master.agent", fromlist=["get_graph"]).get_graph()
             from langchain_core.messages import HumanMessage
 

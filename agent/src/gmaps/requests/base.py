@@ -13,9 +13,9 @@ from pydantic import BaseModel, ConfigDict
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_exponential_jitter
-from utils.request_context import request_account_id
+from utils.authorization import request_credentials
 from utils.settings import AppSettings, get_settings
-from utils.user_tool_config import get_user_api_key
+from utils.user_tool_config import get_deployment_api_key, get_user_api_key
 
 from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError
 from gmaps.quota.caps import SKU_FREE_CAP
@@ -279,7 +279,11 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
         return f"Google Maps request failed: {type(exc).__name__}: {exc}"
 
     async def _api_key_header(self) -> dict[str, str]:
-        api_key = await get_user_api_key(request_account_id.get(None), "google_maps")
+        api_key = (
+            (await get_user_api_key("google_maps"))
+            if request_credentials.get() is not None
+            else get_deployment_api_key("google_maps")
+        )
         if not api_key:
             msg = "Google Maps API key is not configured for this user"
             raise RuntimeError(msg)

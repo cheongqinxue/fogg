@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 from langchain_core.tools import tool
 from pydantic import Field, HttpUrl
-from utils.request_context import require_request_account_id
+from utils.authorization import require_credentials
 from utils.settings import get_settings
 from utils.tools import PrioritizedToolInput, capture_tool_io, serialize_tool_output
 from utils.user_tool_config import get_user_api_key
@@ -53,10 +53,10 @@ def _provider_order() -> list[str]:
 
 
 async def _configured_providers() -> list[SearchProvider]:
-    account_id = require_request_account_id()
+    require_credentials()
     providers: list[SearchProvider] = []
     for name in _provider_order():
-        api_key = await get_user_api_key(account_id, name)
+        api_key = await get_user_api_key(name)
         if api_key:
             providers.append(_PROVIDER_CLASSES[name](api_key))
     return providers

@@ -53,12 +53,12 @@ class TestMessageHistory:
             {"id": 9, "role": "assistant", "text": "Later", "created_at": timestamp},
         ]
 
-        async def fake_list_messages(_user_id: str, before_id: int | None = None):
+        async def fake_list_messages(before_id: int | None = None):
             assert before_id is None
             return rows, True
 
         monkeypatch.setattr(history, "list_messages", fake_list_messages)
-        response = await history.list_ui_messages("unit-user")
+        response = await history.list_ui_messages()
 
         assert [message.id for message in response.messages] == ["8", "9"]
         assert [message.text for message in response.messages] == ["Earlier", "Later"]
@@ -76,12 +76,12 @@ class TestMessageHistory:
 
         received: list[int | None] = []
 
-        async def fake_list_messages(_user_id: str, before_id: int | None = None):
+        async def fake_list_messages(before_id: int | None = None):
             received.append(before_id)
             return [], False
 
         monkeypatch.setattr(history, "list_messages", fake_list_messages)
-        result = await history.list_ui_messages("unit-user", encode_cursor(50))
+        result = await history.list_ui_messages(encode_cursor(50))
 
         assert received == [50]
         assert result.messages == []
@@ -100,21 +100,22 @@ class TestMessageHistory:
 
         monkeypatch.setattr(history, "list_messages", should_not_load)
         with pytest.raises(ValueError, match="Invalid message cursor"):
-            await history.list_ui_messages("unit-user", "not-a-cursor")
+            await history.list_ui_messages("not-a-cursor")
 
     @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_chat_turn_persists_user_and_final_assistant_message(
         self,
         monkeypatch: pytest.MonkeyPatch,
+        account_context,
     ) -> None:
         from api.routes import chat_handlers
         from langchain_core.messages import AIMessage
 
         stored: list[tuple[str, str, str]] = []
 
-        async def fake_append(account_id: str, role: str, text: str) -> None:
-            stored.append((account_id, role, text))
+        async def fake_append(role: str, text: str) -> None:
+            stored.append((role, text))
 
         async def fake_build_turn_messages(**_kwargs):
             return []
@@ -127,11 +128,11 @@ class TestMessageHistory:
         monkeypatch.setattr(chat_handlers, "build_turn_messages", fake_build_turn_messages)
         monkeypatch.setattr(chat_handlers, "get_graph", FakeGraph)
 
-        await chat_handlers.run_chat_turn("unit-user", chat_handlers.ChatRequest(message="Hello"))
+        await chat_handlers.run_chat_turn(chat_handlers.ChatRequest(message="Hello"))
 
         assert stored == [
-            ("unit-user", "user", "Hello"),
-            ("unit-user", "assistant", "Agent reply"),
+            ("user", "Hello"),
+            ("assistant", "Agent reply"),
         ]
 
     @pytest.mark.unit
@@ -183,8 +184,8 @@ class TestMessageHistory:
         """HTTP route returns independently stored transcript rows with stable metadata."""
         from api.messages.store import append_message
 
-        await append_message(account_id, "user", "User says one")
-        await append_message(account_id, "assistant", "Agent says one")
+        await append_message("user", "User says one")
+        await append_message("assistant", "Agent says one")
         response = await api_client.get(f"/v1/users/{account_id}/messages")
         assert response.status_code == 200
         body = response.json()

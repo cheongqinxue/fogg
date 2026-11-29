@@ -7,14 +7,15 @@ from typing import Any
 from backend.itineraries import SavedItineraries, list_saved_itineraries
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from layout._models import (
+from layout import (
     LayoutHead,
     LayoutHeadResponse,
     LayoutSyncRequest,
     LayoutSyncResponse,
+    get_layout_head,
+    get_or_create_user_layout,
+    sync_layout,
 )
-from layout.service import sync_layout
-from layout.store import get_layout_head, get_or_create_user_layout
 from utils.checkpointing import get_checkpointer
 
 from api.auth import authenticated_account_id, require_path_account_id
@@ -35,7 +36,8 @@ async def get_user_itineraries(
     verified_account_id: str = Depends(authenticated_account_id),
 ) -> SavedItineraries:
     """List saved itinerary summaries for the authenticated account."""
-    return await list_saved_itineraries(require_path_account_id(account_id, verified_account_id))
+    require_path_account_id(account_id, verified_account_id)
+    return await list_saved_itineraries()
 
 
 @router.get("/{account_id}/messages", response_model=MessageHistoryResponse)
@@ -47,10 +49,9 @@ async def get_user_messages(
     ),
 ) -> MessageHistoryResponse:
     """Return the latest 50 persisted transcript messages, or an older page."""
+    require_path_account_id(account_id, verified_account_id)
     try:
-        return await list_ui_messages(
-            require_path_account_id(account_id, verified_account_id), cursor
-        )
+        return await list_ui_messages(cursor)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -61,9 +62,8 @@ async def delete_user_messages(
     verified_account_id: str = Depends(authenticated_account_id),
 ) -> ClearHistoryResponse:
     """Clear transcript and LangGraph history while preserving the saved layout."""
-    return await clear_ui_history(
-        require_path_account_id(account_id, verified_account_id), get_checkpointer()
-    )
+    require_path_account_id(account_id, verified_account_id)
+    return await clear_ui_history(get_checkpointer())
 
 
 @router.post("/{account_id}/chat")
@@ -73,7 +73,8 @@ async def post_user_chat(
     verified_account_id: str = Depends(authenticated_account_id),
 ) -> dict[str, Any]:
     """Run one agent turn (full graph until stop)."""
-    return await run_chat_turn(require_path_account_id(account_id, verified_account_id), body)
+    require_path_account_id(account_id, verified_account_id)
+    return await run_chat_turn(body)
 
 
 @router.post("/{account_id}/chat/stream")
@@ -83,7 +84,8 @@ async def post_user_chat_stream(
     verified_account_id: str = Depends(authenticated_account_id),
 ) -> StreamingResponse:
     """Stream LangGraph events as Server-Sent Events."""
-    return chat_stream_response(require_path_account_id(account_id, verified_account_id), body)
+    require_path_account_id(account_id, verified_account_id)
+    return chat_stream_response(body)
 
 
 @router.get("/{account_id}/layout", response_model=LayoutHeadResponse)
@@ -93,10 +95,10 @@ async def read_user_layout_head(
     revision: int | None = Query(default=None),
 ) -> LayoutHeadResponse:
     """Return server revision and hash (lightweight desync check)."""
-    account_id = require_path_account_id(account_id, verified_account_id)
-    head = await get_layout_head(account_id)
+    require_path_account_id(account_id, verified_account_id)
+    head = await get_layout_head()
     if head is None:
-        row = await get_or_create_user_layout(account_id)
+        row = await get_or_create_user_layout()
         head = LayoutHead(revision=row.revision, layout_hash=row.layout_hash)
     matches = revision == head.revision if revision is not None else None
     return LayoutHeadResponse(
@@ -113,4 +115,5 @@ async def post_user_layout_sync(
     verified_account_id: str = Depends(authenticated_account_id),
 ) -> LayoutSyncResponse:
     """Reconcile client layout deltas or full config with server state."""
-    return await sync_layout(require_path_account_id(account_id, verified_account_id), body)
+    require_path_account_id(account_id, verified_account_id)
+    return await sync_layout(body)

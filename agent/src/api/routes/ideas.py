@@ -11,8 +11,7 @@ from backend.ideas import get_idea, list_ideas
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from ideas._models import IdeaCapture, IdeaCaptureResponse, IdeaInboxItem, IdeaInboxResponse
-from ideas.service import save_capture
+from ideas import IdeaCapture, IdeaCaptureResponse, IdeaInboxItem, IdeaInboxResponse, save_capture
 
 from api.auth import authenticated_account_id, authenticated_extension_account_id
 
@@ -58,7 +57,7 @@ async def post_idea_capture(
     account_id: str = Depends(authenticated_extension_account_id),
 ) -> IdeaCaptureResponse:
     """Save an extension capture to the inbox before any checks or enrichment run."""
-    record, created = await save_capture(account_id, body)
+    record, created = await save_capture(body)
     response.status_code = 201 if created else 200
     return IdeaCaptureResponse(idea=IdeaInboxItem.from_record(record), created=created)
 
@@ -70,7 +69,7 @@ async def get_ideas(
 ) -> IdeaInboxResponse:
     """List the authenticated account's newest idea captures."""
     before = _decode_cursor(cursor) if cursor else None
-    rows = await list_ideas(account_id, before=before, limit=_PAGE_SIZE + 1)
+    rows = await list_ideas(before=before, limit=_PAGE_SIZE + 1)
     has_more = len(rows) > _PAGE_SIZE
     visible_rows = rows[:_PAGE_SIZE]
     next_cursor = (
@@ -90,7 +89,7 @@ async def get_idea_item(
     account_id: str = Depends(authenticated_account_id),
 ) -> IdeaInboxItem:
     """Read a single inbox item without exposing another account's records."""
-    record = await get_idea(account_id, idea_id)
+    record = await get_idea(idea_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Idea not found")
     return IdeaInboxItem.from_record(record)

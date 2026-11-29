@@ -64,9 +64,9 @@ def _validate_layout(raw: dict) -> dict:
         raise ValueError(msg) from exc
 
 
-async def sync_layout(account_id: str, request: LayoutSyncRequest) -> LayoutSyncResponse:
+async def sync_layout(request: LayoutSyncRequest) -> LayoutSyncResponse:
     """Apply a client sync request and return the authoritative layout head."""
-    row = await get_or_create_user_layout(account_id)
+    row = await get_or_create_user_layout()
 
     if request.client_revision != row.revision:
         return _response_from_row(
@@ -92,7 +92,7 @@ async def sync_layout(account_id: str, request: LayoutSyncRequest) -> LayoutSync
                 )
             layout = _validate_layout(request.layout)
             new_revision = row.revision + 1
-            row = await upsert_user_layout(account_id, new_revision, layout)
+            row = await upsert_user_layout(new_revision, layout)
             return _response_from_row(row, accepted=True, reject_reason=None)
 
         if request.proposed_delta is not None:
@@ -106,13 +106,13 @@ async def sync_layout(account_id: str, request: LayoutSyncRequest) -> LayoutSync
             layout = _apply_viewport_delta(row.layout, delta.payload)
             layout = _validate_layout(layout)
             new_revision = row.revision + 1
-            row = await upsert_user_layout(account_id, new_revision, layout)
+            row = await upsert_user_layout(new_revision, layout)
             return _response_from_row(row, accepted=True, reject_reason=None)
 
         if request.applied is not None:
             # Monotonic revision even when layout JSON is unchanged (client command ack).
             new_revision = row.revision + 1
-            row = await upsert_user_layout(account_id, new_revision, row.layout)
+            row = await upsert_user_layout(new_revision, row.layout)
             return _response_from_row(row, accepted=True, reject_reason=None)
 
         return _response_from_row(
@@ -121,5 +121,5 @@ async def sync_layout(account_id: str, request: LayoutSyncRequest) -> LayoutSync
             reject_reason="empty_sync_body",
         )
     except ValueError as exc:
-        logger.info("Layout sync rejected for user %s: %s", account_id, exc)
+        logger.debug("Layout sync rejected: %s", exc)
         return _response_from_row(row, accepted=False, reject_reason=str(exc))

@@ -37,10 +37,9 @@ async def test_extension_capture_is_idempotent_and_account_scoped(monkeypatch) -
     }
     calls = 0
 
-    async def create(account_id, capture):
+    async def create(capture):
         nonlocal calls
         calls += 1
-        assert account_id == "verified-account"
         assert capture.capture_id == capture_id
         return row, calls == 1
 
@@ -104,7 +103,7 @@ async def test_capture_with_missing_video_reference_reaches_the_inbox(monkeypatc
         "updated_at": now,
     }
 
-    async def save(_account_id, _capture):
+    async def save(_capture):
         return row, True
 
     monkeypatch.setattr(ideas_routes, "save_capture", save)
@@ -152,7 +151,7 @@ async def test_missing_page_context_is_saved_for_gate_failure(monkeypatch) -> No
         "updated_at": now,
     }
 
-    async def save(_account_id, _capture):
+    async def save(_capture):
         return row, True
 
     monkeypatch.setattr(ideas_routes, "save_capture", save)

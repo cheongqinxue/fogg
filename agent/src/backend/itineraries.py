@@ -5,6 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
+from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
 
@@ -28,8 +29,9 @@ class SavedItineraries(BaseModel):
     trips: list[TripItineraries]
 
 
-async def list_saved_itineraries(account_id: str) -> SavedItineraries:
+async def list_saved_itineraries() -> SavedItineraries:
     """Return trips with saved versions, with the selected version first."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
             """

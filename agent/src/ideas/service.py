@@ -14,11 +14,9 @@ from ideas._models import IdeaCapture
 logger = logging.getLogger(__name__)
 
 
-async def save_capture(account_id: str, capture: IdeaCapture) -> tuple[dict[str, Any], bool]:
+async def save_capture(capture: IdeaCapture) -> tuple[dict[str, Any], bool]:
     """Persist a capture first, then ensure its first queue stage is scheduled."""
-    record, created = await create_idea(
-        account_id, capture.capture_id, capture.model_dump(mode="json")
-    )
+    record, created = await create_idea(capture.capture_id, capture.model_dump(mode="json"))
     fields = {
         "idea_id": str(record["idea_id"]),
         "kind": capture.kind,

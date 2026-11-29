@@ -6,8 +6,7 @@ import json
 
 import pytest
 
-from layout.hashing import layout_document_hash
-from layout._models import LayoutDocument
+from layout import LayoutDocument, layout_document_hash
 
 
 class TestLayoutHash:

@@ -8,14 +8,14 @@ from typing import Any
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
+from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
 
 
-async def create_idea(
-    account_id: str, capture_id: UUID, capture: Mapping[str, Any]
-) -> tuple[dict[str, Any], bool]:
+async def create_idea(capture_id: UUID, capture: Mapping[str, Any]) -> tuple[dict[str, Any], bool]:
     """Persist a quarantined capture, returning the existing row for an idempotent retry."""
+    account_id = str(await authorized_account_id())
     payload = dict(capture)
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
@@ -40,8 +40,9 @@ async def create_idea(
         return row, False
 
 
-async def get_idea(account_id: str, idea_id: UUID) -> dict[str, Any] | None:
+async def get_idea(idea_id: UUID) -> dict[str, Any] | None:
     """Return one inbox item belonging to the account."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
             "SELECT * FROM ideas WHERE account_id = %s AND idea_id = %s",
@@ -51,12 +52,12 @@ async def get_idea(account_id: str, idea_id: UUID) -> dict[str, Any] | None:
 
 
 async def list_ideas(
-    account_id: str,
     *,
     before: tuple[datetime, UUID] | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Return newest inbox items, optionally before a stable keyset cursor."""
+    account_id = str(await authorized_account_id())
     async with get_pool().connection() as conn:
         if before is None:
             cursor = await conn.execute(

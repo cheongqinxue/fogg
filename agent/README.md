@@ -92,6 +92,24 @@ stores ordered home, activity, and route steps. A trip can select one version
 from its own versions. The planning workflow will validate complete paths before
 saving them.
 
+### Account authorization
+
+User-facing repositories for profiles, ideas, itinerary summaries, layouts,
+transcripts, tool preferences, and provider credentials take business inputs
+without account IDs or credential arguments. HTTP admission binds credentials
+to a `ContextVar`; intermediate functions do not forward them. Repositories and
+SQL helpers read and verify private request credentials through
+`utils.authorization` immediately before data access and derive their SQL scope
+from the verified account. The HTTP layer retains bearer/session admission,
+cookie Origin checks, and account-path mismatch checks. Credential context is
+isolated per request and never included in graph state or checkpoints.
+
+Session/account creation and identity lookup are authentication infrastructure.
+The Ideas queue executes under its persisted job ownership, transcript backfill
+runs during startup, and development resets use explicit maintenance authority;
+these flows do not pretend to be live user requests. LangGraph partition keys
+remain an explicit account boundary.
+
 With `FOGG_ENV=dev` and `IDENTITY_BACKEND=password`, API startup creates the
 debug login `user@fogg.com` with password `password` if that email is unused.
 

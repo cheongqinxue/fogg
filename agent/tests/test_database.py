@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from base64 import urlsafe_b64encode
-from collections.abc import AsyncIterator
 from datetime import date
 from hashlib import sha256
 from urllib.parse import parse_qs, urlsplit
@@ -22,8 +20,7 @@ from backend.profiles import (
     save_bio_details,
     save_immigration_status,
 )
-from psycopg import AsyncConnection, sql
-from psycopg.conninfo import make_conninfo
+from psycopg import AsyncConnection
 from psycopg.errors import CheckViolation, ForeignKeyViolation
 
 
@@ -145,23 +142,9 @@ async def test_web_and_extension_share_persistent_session(
         await shutdown_database()
 
 
-@pytest.fixture
-async def isolated_database_url() -> AsyncIterator[str]:
-    url = os.environ.get("FOGG_TEST_POSTGRES_URL")
-    if not url:
-        pytest.skip("FOGG_TEST_POSTGRES_URL not set")
-    schema = sql.Identifier(f"fogg_test_{uuid4().hex}")
-    async with await AsyncConnection.connect(url, autocommit=True) as conn:
-        await conn.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
-        try:
-            yield make_conninfo(url, options=f"-csearch_path={schema.as_string()}")
-        finally:
-            await conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
-
-
 @pytest.mark.integration
 async def test_bootstrap_and_profile_persistence(
-    isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
+    authenticated_storage_session, isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     url = isolated_database_url
     with pytest.raises(RuntimeError, match="uninitialized"):
@@ -180,15 +163,15 @@ async def test_bootstrap_and_profile_persistence(
                 "SELECT account_id FROM agent_user_layout WHERE account_id = 'first'"
             )
             assert await layout.fetchall() == []
-        missing = str(uuid4())
-        assert await get_profile(missing) is None
+        with pytest.raises(PermissionError):
+            await get_profile()
         async with get_pool().connection() as conn:
             cursor = await conn.execute("INSERT INTO users DEFAULT VALUES RETURNING account_id")
             account_id = (await cursor.fetchone())["account_id"]
             cursor = await conn.execute("INSERT INTO users DEFAULT VALUES RETURNING account_id")
             second_account_id = (await cursor.fetchone())["account_id"]
-        account_key = str(account_id)
-        empty = await get_profile(account_key)
+        await authenticated_storage_session(account_id)
+        empty = await get_profile()
         assert empty is not None
         assert empty.account_id == account_id
         assert empty.bio == BioDetails()
@@ -199,36 +182,34 @@ async def test_bootstrap_and_profile_persistence(
         bio = BioDetails(
             name="Alex", home_formatted_address="Example address", home_country_code="SG"
         )
-        assert await save_bio_details(account_key, bio)
+        assert await save_bio_details(bio)
         citizenship = ImmigrationDetails(country_code="SG", kind="citizenship")
         visa = ImmigrationDetails(country_code="JP", kind="visa", valid_until=date(2030, 1, 1))
-        status_id = await save_immigration_status(account_key, citizenship)
+        status_id = await save_immigration_status(citizenship)
         assert status_id is not None
-        assert await save_immigration_status(account_key, visa) is not None
-        assert not await save_bio_details(missing, bio)
-        assert (
-            await save_immigration_status(str(second_account_id), visa, status_id=status_id) is None
-        )
+        assert await save_immigration_status(visa) is not None
+        await authenticated_storage_session(second_account_id)
+        assert await get_profile() is not None
+        assert await save_immigration_status(visa, status_id=status_id) is None
 
-        profile = await get_profile(account_key)
+        await authenticated_storage_session(account_id)
+        profile = await get_profile()
         assert profile is not None
         assert profile.bio == bio
         assert {status.kind for status in profile.immigration_statuses} == {"citizenship", "visa"}
         corrected = citizenship.model_copy(update={"label": "Confirmed by user"})
-        assert (
-            await save_immigration_status(account_key, corrected, status_id=status_id) == status_id
-        )
+        assert await save_immigration_status(corrected, status_id=status_id) == status_id
 
         invalid = visa.model_copy(update={"valid_from": date(2031, 1, 1)})
         with pytest.raises(CheckViolation):
-            await save_immigration_status(account_key, invalid)
+            await save_immigration_status(invalid)
 
         async with get_pool().connection() as conn:
             await conn.execute(
                 "INSERT INTO user_summaries (account_id, preference_summary) VALUES (%s, %s)",
                 (account_id, "Prefers rail"),
             )
-        profile = await get_profile(account_key)
+        profile = await get_profile()
         assert profile is not None
         assert profile.preference_summary == "Prefers rail"
     finally:
@@ -370,7 +351,13 @@ async def test_password_registration_login_and_session_isolation(
                 session_rows = await conn.execute("SELECT token_hash FROM user_sessions")
                 assert (await session_rows.fetchone())["token_hash"] != token.encode()
 
-            profile = await get_profile(account_id)
+            from utils.authorization import RequestCredentials, request_credentials
+
+            auth_context_token = request_credentials.set(RequestCredentials(f"Bearer {token}"))
+            try:
+                profile = await get_profile()
+            finally:
+                request_credentials.reset(auth_context_token)
             assert profile is not None
             assert profile.bio.name == "Alex"
             assert profile.bio.gender is None
@@ -416,12 +403,11 @@ async def test_password_registration_login_and_session_isolation(
 
 @pytest.mark.integration
 async def test_ideas_inbox_and_postgres_queue_lifecycle(
-    isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
+    authenticated_storage_session, isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from backend.ideas import get_idea
-    from ideas.queue.postgres import PostgresIdeasQueue
-    from ideas._models import IdeaCapture
-    from ideas.service import save_capture
+    from ideas import IdeaCapture, save_capture
+    from ideas.queue import PostgresIdeasQueue
 
     await migrate_database(isolated_database_url)
     monkeypatch.setenv("AGENT_DATABASE_URL", isolated_database_url)
@@ -431,6 +417,7 @@ async def test_ideas_inbox_and_postgres_queue_lifecycle(
         async with get_pool().connection() as conn:
             cursor = await conn.execute("INSERT INTO users DEFAULT VALUES RETURNING account_id")
             account_id = str((await cursor.fetchone())["account_id"])
+        await authenticated_storage_session(account_id)
         capture = IdeaCapture(
             capture_id=uuid4(),
             kind="image",
@@ -439,7 +426,7 @@ async def test_ideas_inbox_and_postgres_queue_lifecycle(
             page_url="https://travel.example/article",
             page_context_html="<figure><img alt='Lake'><figcaption>Lake view</figcaption></figure>",
         )
-        row, created = await save_capture(account_id, capture)
+        row, created = await save_capture(capture)
         assert created is True
         assert row["status"] == "quarantined"
 
@@ -457,7 +444,7 @@ async def test_ideas_inbox_and_postgres_queue_lifecycle(
         assert enrichment_work is not None
         assert enrichment_work.stage == "enrich"
         await queue.complete_enrichment(enrichment_work, {"caption": "A lake"})
-        final = await get_idea(account_id, row["idea_id"])
+        final = await get_idea(row["idea_id"])
         assert final is not None
         assert final["status"] == "ready"
         assert final["enrichment_result"] == {"caption": "A lake"}

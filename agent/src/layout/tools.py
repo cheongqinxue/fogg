@@ -8,7 +8,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 from pydantic import Field
-from utils.request_context import require_request_account_id
+from utils.authorization import require_credentials
 from utils.tools import PrioritizedToolInput, capture_tool_io
 
 from layout._models import LayoutSyncRequest, ProposedDelta
@@ -55,7 +55,6 @@ def _viewport_matches(
 
 
 async def execute_map_set_viewport_tool(
-    account_id: str,
     *,
     lat: float,
     lng: float,
@@ -65,7 +64,6 @@ async def execute_map_set_viewport_tool(
     """Update server layout and return JSON for the tool + SSE ``client_command``.
 
     Args:
-        account_id: Verified identity used to load the user's layout.
         lat: Target latitude (WGS84).
         lng: Target longitude (WGS84).
         zoom: Map zoom; keeps current server zoom when omitted.
@@ -74,7 +72,7 @@ async def execute_map_set_viewport_tool(
     Returns:
         JSON string with ``status``, optional ``command_id``, ``base_revision``, ``payload``.
     """
-    row = await get_or_create_user_layout(account_id)
+    row = await get_or_create_user_layout()
     current_viewport = row.layout.get("map", {}).get("viewport", {})
     target_zoom = float(zoom if zoom is not None else current_viewport.get("zoom", 11.5))
     if _viewport_matches(row.layout, lat, lng, target_zoom):
@@ -88,7 +86,6 @@ async def execute_map_set_viewport_tool(
     viewport_payload = _viewport_payload(lat, lng, target_zoom, label)
     base_revision = row.revision
     layout_result = await sync_layout(
-        account_id,
         LayoutSyncRequest(
             client_revision=base_revision,
             proposed_delta=ProposedDelta(
@@ -126,6 +123,5 @@ async def map_set_viewport(
     lat: float, lng: float, zoom: float | None = None, label: str | None = None
 ) -> str:
     """Move the client map to a useful center and optional zoom."""
-    return await execute_map_set_viewport_tool(
-        require_request_account_id(), lat=lat, lng=lng, zoom=zoom, label=label
-    )
+    require_credentials()
+    return await execute_map_set_viewport_tool(lat=lat, lng=lng, zoom=zoom, label=label)

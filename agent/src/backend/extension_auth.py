@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from psycopg import AsyncConnection
 
-from backend.accounts import _token_hash
+from backend.accounts import SESSION_IDLE_TIMEOUT, _token_hash
 from backend.database import get_pool
 
 
@@ -62,19 +62,23 @@ async def issue_code(
     return code, str(session["account_id"])
 
 
-async def get_extension_access_account_id(access_token: str) -> str | None:
-    """Resolve an unexpired extension access token to its owning account."""
-    async with get_pool().connection() as conn:
+async def get_extension_access_account_id(access_token: str, *, connection=None) -> str | None:
+    """Resolve an unexpired extension token and extend its active account session."""
+    from contextlib import nullcontext
+
+    async with get_pool().connection() if connection is None else nullcontext(connection) as conn:
         cursor = await conn.execute(
             """
-            SELECT sessions.account_id
+            UPDATE user_sessions AS sessions
+            SET expires_at = clock_timestamp() + %s
             FROM extension_credentials AS credentials
-            JOIN user_sessions AS sessions ON sessions.token_hash = credentials.session_hash
             WHERE credentials.access_hash = %s
               AND credentials.access_expires_at > clock_timestamp()
+              AND credentials.session_hash = sessions.token_hash
               AND sessions.expires_at > clock_timestamp()
+            RETURNING sessions.account_id
             """,
-            (_token_hash(access_token),),
+            (SESSION_IDLE_TIMEOUT, _token_hash(access_token)),
         )
         row = await cursor.fetchone()
         return str(row["account_id"]) if row else None

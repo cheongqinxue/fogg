@@ -84,7 +84,22 @@ async def clear_all_checkpoint_threads() -> None:
         await conn.execute("TRUNCATE TABLE checkpoint_writes, checkpoint_blobs, checkpoints")
 
 
-async def checkpoint_thread_id(account_id: str) -> str:
+async def checkpoint_thread_id() -> str:
+    """Select the authenticated request's checkpoint partition at the data boundary."""
+    from utils.authorization import authorized_account_id
+
+    return await _resolve_checkpoint_thread_id(str(await authorized_account_id()))
+
+
+async def maintenance_checkpoint_thread_id(account_id: str) -> str:
+    """Resolve an explicit target only under development maintenance authority."""
+    settings = get_settings()
+    if settings.fogg_env != "dev" or not settings.agent_dev_reset_enabled:
+        raise PermissionError("Development maintenance is disabled")
+    return await _resolve_checkpoint_thread_id(account_id)
+
+
+async def _resolve_checkpoint_thread_id(account_id: str) -> str:
     """Resolve checkpoint IDs retained from before accounts owned chat state."""
     pool = get_pool_if_initialized()
     try:

@@ -43,13 +43,18 @@ class TestAgentApi:
             async def adelete_thread(self, thread_id: str) -> None:
                 calls.append(("checkpoint", thread_id))
 
-        async def delete_transcript(account_id: str) -> int:
-            calls.append(("transcript", account_id))
+        async def delete_transcript() -> int:
+            calls.append(("transcript", "user-123"))
             return 4
 
         monkeypatch.setattr(history, "delete_user_messages", delete_transcript)
 
-        response = await history.clear_ui_history("user-123", FakeCheckpointer())
+        from unittest.mock import AsyncMock
+
+        monkeypatch.setattr(
+            "utils.authorization.authorized_account_id", AsyncMock(return_value="user-123")
+        )
+        response = await history.clear_ui_history(FakeCheckpointer())
 
         assert calls == [("checkpoint", "user-123"), ("transcript", "user-123")]
         assert response.cleared is True
