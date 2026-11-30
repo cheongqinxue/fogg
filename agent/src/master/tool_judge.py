@@ -9,7 +9,6 @@ from typing import Any, Literal
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
-
 from utils.model import create_chat_model
 from utils.settings import get_settings
 
@@ -131,7 +130,12 @@ class ToolJudge:
     ) -> BaseModel:
         messages = [
             SystemMessage(content=system_prompt),
-            *conversation,
+            *(
+                message
+                for message in conversation
+                if not isinstance(message, SystemMessage)
+                and message.additional_kwargs.get("kind") != "user_action"
+            ),
             HumanMessage(content=final_instruction),
         ]
         last_error: Exception | None = None

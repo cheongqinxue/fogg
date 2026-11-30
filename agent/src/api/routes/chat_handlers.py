@@ -16,6 +16,7 @@ from langchain_core.messages.base import message_to_dict, messages_to_dict
 from layout import (
     ClientContextPayload,
     client_command_from_tool_output,
+    format_client_context_digest,
     get_layout_head,
     get_or_create_user_layout,
 )
@@ -23,10 +24,9 @@ from master.agent import get_graph
 from master.state import AgentState
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
-from utils.model_context import turn_model_context
+from utils.model_context import turn_client_digest, turn_model_context
 
 from api.messages.persistence import MessagePersistenceHandler
-from api.routes.chat_messages import build_turn_messages
 
 logger = logging.getLogger(__name__)
 
@@ -215,13 +215,16 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     # Flush the response before checkpoint loading or model warmup delays the first event.
     yield ": connected\n\n"
     graph = get_graph()
-    messages = await build_turn_messages(
-        message=request.message,
-        client_context=request.client_context,
+    digest = (
+        await format_client_context_digest(request.client_context)
+        if request.client_context is not None
+        else None
     )
+    messages: list[BaseMessage] = [HumanMessage(content=request.message)]
     await append_messages(messages)
     turn_state = AgentState(messages=messages, tool_judge_feedback=None)
     context_token = None
+    digest_token = turn_client_digest.set(digest)
     try:
         try:
             recalled = await recall(turn_state)
@@ -253,6 +256,7 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
             for payload_obj in _map_astream_events(raw_event):
                 yield _sse_data(payload_obj)
     finally:
+        turn_client_digest.reset(digest_token)
         if context_token is not None:
             turn_model_context.reset(context_token)
     yield _sse_data(await _assistant_done_payload())

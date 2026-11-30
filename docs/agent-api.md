@@ -315,7 +315,7 @@ Clients store `revision` + `layout_hash` with the cached document. On desync, th
 | **Agent should focus map** | — | Model calls tool **`map_set_viewport`** | Tool may update server layout when command is accepted |
 | **Agent commands UI** | Apply **`client_command`** | Only emitted when **`map_set_viewport`** runs | Confirm with **`layout/sync`** `applied` |
 
-**Adjudication:** The model receives the **current viewport** in each turn's `client_context` digest and decides whether to call **`map_set_viewport`**. It does not receive a history of pans. Policy text lives in **`SYSTEM_PROMPT`** in [`agent/src/master/agent.py`](../agent/src/master/agent.py) (focus inference, when to call the tool vs stay silent). Optional server guard: do not emit `client_command` if the tool’s target viewport is unchanged or invalid.
+**Adjudication:** The model uses the conversation and tool results to decide when to call **`map_set_viewport`**. The map tool compares its target with the saved viewport before issuing a command. Policy text lives in **`SYSTEM_PROMPT`** in [`agent/src/master/agent.py`](../agent/src/master/agent.py).
 
 **`layout/sync`:** Used for debounced user viewport `proposed_delta`, **`applied`** acknowledgements after `client_command`, and **`sync_mode: full`** on desync. Viewport changes update layout only; they do not append conversation messages.
 
@@ -369,9 +369,7 @@ The conversation partition key is the path segment **`account_id`** (not a JSON 
 
 ### `client_context` and the LLM
 
-**Track:** [x] Agent · — — layout digest injection (system message, `kind: client_context`)
-
-The agent injects a **short digest** from `client_context` + server layout (e.g. current viewport, chat mode, `sync_status`) into harness state / system context — **not** the full layout JSON every turn. The model receives the current viewport, not a history of viewport changes. Legacy synthetic viewport-action messages in old checkpoints are filtered from model input.
+The master model receives an optional digest of layout sync and UI capabilities in its leading system message. The digest is scoped to the turn. The request still accepts `viewport_summary` for client compatibility. The agent omits the viewport from the prompt and filters legacy system digests and viewport-action messages from model input.
 
 | `sync_status` | Meaning for the model |
 |---------------|------------------------|
@@ -747,7 +745,7 @@ The Svelte client parses stream events in [`frontend/svelte/src/lib/agent.ts`](.
 **User sends chat**
 
 1. Client reads local cache → `client_context` on `POST /v1/users/{account_id}/chat/stream`.
-2. Model sees chat history and the current viewport digest; it may call **`map_set_viewport`**.
+2. The model sees the conversation and the client sync digest. It may call **`map_set_viewport`** if showing an area would help.
 3. SSE: **`client_command`** only if that tool ran → client apply → `layout/sync` (`applied`).
 4. `assistant_done` optional `layout_revision` / `layout_hash` → resync if mismatched.
 
@@ -755,11 +753,11 @@ The Svelte client parses stream events in [`frontend/svelte/src/lib/agent.ts`](.
 
 1. Update local cache and map immediately.
 2. Debounced **`POST …/layout/sync`** `proposed_delta` stores the current viewport in the layout row.
-3. Store `revision` / `layout_hash`; no conversation message or `client_command` is added. On the next chat turn the model receives the current viewport only.
+3. Store `revision` / `layout_hash` for sync. Panning produces no conversation message or `client_command`.
 
 **Agent focuses map (during chat)**
 
-1. Tool **`map_set_viewport`** (model decides based on thread + `client_context`).
+1. Tool **`map_set_viewport`** (model decides based on the conversation and tool results).
 2. Stream **`client_command`** → client applies camera → **`layout/sync`** `applied`.
 3. Model may explain in `assistant_delta` in the same turn.
 

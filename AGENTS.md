@@ -14,7 +14,7 @@ FOGG is a travel-agent project.
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
 | **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence, and retrieval contracts |
-| **Memory recall** | `agent/src/backend/memory/` | Engine-independent recall contract; turn-local presentation in `master/context.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
+| **Memory recall** | `agent/src/backend/memory/` | Engine-independent recall contract; turn-local presentation in `api/routes/chat_handlers.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
 | **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter; new captures atomically append timeline notifications |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Shared presentation** | `frontend/shared/` | Common assets and presentation resources for the web UI and browser extensions; owned by `fogg-ui` |
@@ -155,7 +155,7 @@ Use [`python-code-review`](.agents/skills/python-code-review/SKILL.md) for reque
 
 | Module | Role |
 |--------|------|
-| `master/routes/` | `/v1` health and user-scoped chat, SSE, messages, and layout; `chat_handlers.py` and `chat_messages.py` split chat orchestration/history routes |
+| `api/routes/chat_handlers.py` | Chat streaming, turn context, and SSE framing |
 | `master/agent.py`, `master/graph_utils/` | `create_agent` + lazy `get_graph()`; graph state, nodes, and tools |
 | `utils/` | Shared database URL, environment loading, and request-scoped context helpers |
 | `layout/` | Independent layout store, sync, and map viewport functionality |

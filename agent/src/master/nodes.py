@@ -8,7 +8,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage, trim_messages
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
-from utils.model_context import turn_model_context
+from utils.model_context import turn_client_digest, turn_model_context
 from utils.settings import get_settings
 
 from master.tool_execution import PriorityToolExecutor
@@ -24,23 +24,20 @@ def build_model_node(
 ):
     """Build the master model node, assembling and trimming its full input here."""
 
-    async def select_tools():
-        return await get_active_tools(tools=get_tools() if tools is None else tools)
-
     async def call_model(state):
         messages = state.get("messages") or []
-        # Older checkpoints may still contain synthetic viewport-action messages.
-        # They are no longer part of the agent's product context.
-        model_state = {
-            **state,
-            "messages": [
-                message
-                for message in messages
-                if (getattr(message, "additional_kwargs", None) or {}).get("kind") != "user_action"
-            ],
-        }
-        system_message = SystemMessage(content=system_prompt)
-        history = model_state["messages"]
+        history = [
+            message
+            for message in messages
+            if not isinstance(message, SystemMessage)
+            and message.additional_kwargs.get("kind") != "user_action"
+        ]
+        system_parts = [system_prompt]
+        if digest := turn_client_digest.get():
+            system_parts.append(digest)
+        if feedback := state.get("tool_judge_feedback"):
+            system_parts.append(f"Internal tool-judge feedback:\n{feedback}")
+        system_message = SystemMessage(content="\n\n".join(system_parts))
         transient_context = turn_model_context.get()
         max_tokens = get_settings().agent_max_input_tokens
         max_tokens = max(
@@ -88,15 +85,7 @@ def build_model_node(
                 (i for i, message in enumerate(prompt_messages) if message is latest_human), 1
             )
             prompt_messages[index:index] = transient_context
-        feedback = model_state.get("tool_judge_feedback")
-        if feedback:
-            prompt_messages.append(
-                SystemMessage(
-                    content=f"Internal tool-judge feedback (not a user message):\n{feedback}"
-                )
-            )
-
-        available_tools = await select_tools()
+        available_tools = await get_active_tools(tools=get_tools() if tools is None else tools)
         model_for_turn = model.bind_tools(list(available_tools)) if available_tools else model
         response = await model_for_turn.ainvoke(prompt_messages)
         result = {"messages": [response]}

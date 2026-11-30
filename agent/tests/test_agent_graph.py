@@ -53,6 +53,35 @@ async def test_model_node_trims_history_and_keeps_system_prompt(
 
 
 @pytest.mark.asyncio
+async def test_model_node_combines_current_system_context_and_ignores_old_digest() -> None:
+    from langchain_core.messages import SystemMessage
+    from master.nodes import build_model_node
+    from utils.model_context import turn_client_digest
+
+    model = FakeModel([AIMessage(content="Ready")])
+    node = build_model_node(model, system_prompt="Agent instructions", token_counter=len)
+    request = HumanMessage(content="Show me Hakuba")
+    token = turn_client_digest.set("Client sync status: pending")
+    try:
+        await node(
+            {
+                "messages": [SystemMessage("Old viewport: Singapore"), request],
+                "tool_judge_feedback": "Search result was sufficient",
+            }
+        )
+    finally:
+        turn_client_digest.reset(token)
+
+    system, user = model.received[0]
+    assert isinstance(system, SystemMessage)
+    assert "Agent instructions" in system.content
+    assert "Client sync status: pending" in system.content
+    assert "Search result was sufficient" in system.content
+    assert "Singapore" not in system.content
+    assert user == request
+
+
+@pytest.mark.asyncio
 async def test_model_node_omits_legacy_viewport_action_messages() -> None:
     from master.nodes import build_model_node
 

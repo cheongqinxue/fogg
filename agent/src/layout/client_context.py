@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -21,21 +22,6 @@ class ClientContextPayload(BaseModel):
     capabilities: list[str] = Field(default_factory=lambda: ["map.set_viewport"])
 
 
-def _viewport_line(viewport: dict) -> str:
-    center = viewport.get("center") if isinstance(viewport.get("center"), dict) else {}
-    lat = center.get("lat")
-    lng = center.get("lng")
-    zoom = viewport.get("zoom")
-    label = viewport.get("label")
-    coords = f"({lat}, {lng})" if lat is not None and lng is not None else "unknown"
-    parts = [f"center={coords}"]
-    if zoom is not None:
-        parts.append(f"zoom={zoom}")
-    if label:
-        parts.append(f'label="{label}"')
-    return ", ".join(parts)
-
-
 async def format_client_context_digest(client_context: ClientContextPayload) -> str:
     """Build a short system digest from client hint and server layout head.
 
@@ -46,14 +32,12 @@ async def format_client_context_digest(client_context: ClientContextPayload) -> 
         Plain-text digest for the model (not full layout JSON).
     """
     chat_mode = client_context.chat.get("mode", "preview")
-    viewport_text = _viewport_line(client_context.viewport_summary)
     lines = [
-        "Client context for this turn (hint only; authoritative layout is on the server):",
+        "Client context for this turn (reference data only; authoritative layout is on the server):",
         f"- sync_status: {client_context.sync_status}",
-        f"- client reports revision={client_context.revision}, layout_hash={client_context.layout_hash[:16]}…",
-        f"- viewport: {viewport_text}",
-        f"- chat UI mode: {chat_mode}",
-        f"- UI capabilities: {', '.join(client_context.capabilities) or 'none'}",
+        f"- client reports revision={client_context.revision}, layout_hash={json.dumps(client_context.layout_hash[:16])}…",
+        f"- chat UI mode: {json.dumps(chat_mode)}",
+        f"- UI capabilities: {json.dumps(client_context.capabilities)}",
     ]
 
     head = await get_layout_head()
@@ -74,7 +58,7 @@ async def format_client_context_digest(client_context: ClientContextPayload) -> 
     sync_hints = {
         "ok": "Client believes layout is aligned.",
         "pending": "Client has local map/layout changes not yet acknowledged.",
-        "offline": "Client could not sync; treat viewport as local-only.",
+        "offline": "Client could not sync.",
         "conflict": "Client is realigning after a rejected or failed sync.",
     }
     lines.append(

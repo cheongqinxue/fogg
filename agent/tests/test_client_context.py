@@ -9,7 +9,9 @@ from layout import ClientContextPayload, format_client_context_digest
 class TestClientContextDigest:
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_digest_includes_sync_and_viewport(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def test_digest_includes_sync_without_viewport(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         async def _no_head():
             return None
 
@@ -30,5 +32,6 @@ class TestClientContextDigest:
         )
         text = await format_client_context_digest(client_context)
         assert "sync_status: pending" in text
-        assert "Singapore" in text
+        assert "Singapore" not in text
+        assert "1.35" not in text
         assert "revision=2" in text
