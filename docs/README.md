@@ -14,7 +14,7 @@ Documentation for FOGG.
 
 ## Integrators
 
-- [`agent-api.md`](agent-api.md) — travel agent FastAPI **v1** (`/v1/users/{user_id}/chat`, SSE stream, layout routes)
+- [`agent-api.md`](agent-api.md) — travel agent FastAPI **v1** (streaming chat, SSE events, layout routes)
 - [`gmaps-client.md`](gmaps-client.md) — in-process `gmaps` request classes, env vars, quota behavior
 - [`google-maps-pricing.md`](google-maps-pricing.md) — pricing matrix for Google Maps endpoints used by FOGG
 - [`google-maps-quota-safety.md`](google-maps-quota-safety.md) — quota enforcement limits, Google-side hard stops, and next-day billing reconciliation

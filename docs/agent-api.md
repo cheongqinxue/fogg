@@ -175,7 +175,7 @@ Each row is one deliverable. Check **Agent** when the FastAPI / LangGraph side l
 | `GET /v1/users/{account_id}/layout` (revision / hash only) | [x] | [x] |
 | `GET /v1/users/{account_id}/messages` (UI chat restore) | [x] | [x] |
 | `DELETE /v1/users/{account_id}/messages` (clear transcript + checkpoints; keep layout) | [x] | [x] |
-| `client_context` on `POST /v1/users/{account_id}/chat` (+ stream) | [x] | [x] |
+| `client_context` on `POST /v1/users/{account_id}/chat/stream` | [x] | [x] |
 | LLM layout digest from `client_context` + server layout | [x] | — |
 | SSE `client_command` (emit) | [x] | [x] |
 | Command `map.set_viewport` (apply + validate) | [x] | [x] |
@@ -208,7 +208,6 @@ The **browser client must not** call backend services directly (Google Maps, tri
 | `GET` | `/v1/ideas/{idea_id}` | Read one account-owned idea and processing status |
 | `PUT` | `/v1/tools/{tool_name}/active` | Enable or disable a tool for the authenticated user |
 | `PUT` | `/v1/tools/credentials` | Save or replace encrypted provider API keys for the authenticated user |
-| `POST` | `/v1/users/{account_id}/chat` | One full agent turn (blocking) |
 | `POST` | `/v1/users/{account_id}/chat/stream` | Same turn, **Server-Sent Events** |
 | `POST` | `/v1/users/{account_id}/layout/sync` | Layout reconcile (user/agent deltas or full config) — [ ] Agent · [x] UI |
 | `GET` | `/v1/users/{account_id}/layout` | Optional lightweight revision / hash check — [ ] Agent · [x] UI |
@@ -338,7 +337,7 @@ user to confirm before calling it.
 
 ---
 
-## `POST /v1/users/{account_id}/chat` and `POST /v1/users/{account_id}/chat/stream` — request
+## `POST /v1/users/{account_id}/chat/stream` — request
 
 **Track:** [x] Agent · [x] UI — accept and send `client_context`
 
@@ -546,18 +545,6 @@ Notifications use LangChain's `add_notification_metadata(HumanMessage(...), sour
 Ordinary chat display hides system/tool/function/internal rows and assistant messages requesting tools. Preserve their payloads for replay and keep following history cursors across hidden rows. Existing web and extension history endpoints share this contract.
 
 ---
-
-## `POST /v1/users/{account_id}/chat` response
-
-```json
-{
-  "state": {
-    "messages": [ /* LangChain message dicts */ ]
-  }
-}
-```
-
-Messages are JSON objects with `type` (`human` \| `ai` \| `tool`, …) and `data` (including `content`, `tool_calls` when present). Use this shape for debugging. For transcript restore in the product UI, prefer **`GET …/messages`**; for live turns, prefer **`/v1/users/{account_id}/chat/stream`**.
 
 ---
 

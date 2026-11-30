@@ -55,8 +55,7 @@ With Docker for Ollama/Redis/Postgres (no agent container): **`./scripts/compose
 - `POST /v1/ideas` — extension-only capture; persists the inbox item in quarantine before checking or enrichment
 - `GET /v1/ideas` — authenticated account inbox (newest first, cursor pagination)
 - `GET /v1/ideas/{idea_id}` — authenticated account-scoped idea status and enrichment
-- `POST /v1/users/{user_id}/chat` — JSON `{"message":"...", "client_context": optional}` — one full turn
-- `POST /v1/users/{user_id}/chat/stream` — same body, **SSE** (`text/event-stream`): `tool_call_start` (`name`, `arguments`, `run_id`), `tool_call_end` (`name`, `arguments`, `output`, `tool_call_id?`), `assistant_delta`, then `assistant_done`
+- `POST /v1/users/{account_id}/chat/stream` — JSON `{"message":"...", "client_context": optional}`, **SSE** (`text/event-stream`): tool events, `assistant_delta`, then `assistant_done`
 - `GET /v1/users/{user_id}/messages` — full serialized message history with client display fields
 - `DELETE /v1/users/{user_id}/messages` — clear transcript and LangGraph history; preserves layout
 - Layout and map: `GET|POST /v1/users/{user_id}/layout…` — viewport changes are saved through debounced `layout/sync`

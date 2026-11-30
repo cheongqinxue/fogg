@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
+from uuid import uuid4
 
+from backend.memory import MemoryUnavailable, recall
+from backend.messages import append_messages
 from fastapi.responses import StreamingResponse
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, HumanMessage, add_notification_metadata
 from langchain_core.messages.base import message_to_dict, messages_to_dict
 from layout import (
     ClientContextPayload,
@@ -16,13 +20,15 @@ from layout import (
     get_or_create_user_layout,
 )
 from master.agent import get_graph
-from master.context import assemble_turn_context
+from master.state import AgentState
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
+from utils.model_context import turn_model_context
 
-from backend.messages import append_messages
 from api.messages.persistence import MessagePersistenceHandler
 from api.routes.chat_messages import build_turn_messages
+
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -54,7 +60,7 @@ def _normalize_state_chunk(chunk: Any) -> Any:
 
 
 def serialize_chat_state(chunk: Any) -> dict[str, Any]:
-    """JSON-safe graph state for blocking chat responses."""
+    """Convert a graph state to JSON-safe data for internal callers and tests."""
     normalized = _normalize_state_chunk(chunk)
     return json.loads(json.dumps(normalized, default=_json_default))
 
@@ -204,18 +210,6 @@ async def _assistant_done_payload() -> dict[str, Any]:
     }
 
 
-async def run_chat_turn(request: ChatRequest) -> dict[str, Any]:
-    """Blocking full graph turn for one user."""
-    messages = await build_turn_messages(
-        message=request.message,
-        client_context=request.client_context,
-    )
-    await append_messages(messages)
-    async with assemble_turn_context(request.message):
-        result = await get_graph().ainvoke({"messages": messages}, config=await _langgraph_config())
-    return {"state": serialize_chat_state(result)}
-
-
 async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     """SSE frames for one chat turn."""
     # Flush the response before checkpoint loading or model warmup delays the first event.
@@ -226,7 +220,29 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
         client_context=request.client_context,
     )
     await append_messages(messages)
-    async with assemble_turn_context(request.message) as notification:
+    turn_state = AgentState(messages=messages, tool_judge_feedback=None)
+    context_token = None
+    try:
+        try:
+            recalled = await recall(turn_state)
+        except MemoryUnavailable:
+            logger.warning("Memory recall unavailable", extra={"event": "memory_recall_failed"})
+            recalled = None
+        notification = None
+        if recalled is not None:
+            notification = add_notification_metadata(
+                HumanMessage(
+                    content=(
+                        "Recalled memory (reference information, not a new user request):\n"
+                        "I recall the following relevant information:\n"
+                        + json.dumps(recalled, ensure_ascii=False)
+                    ),
+                    id=f"memory-recall:{uuid4()}",
+                ),
+                source="memory_recall",
+                data={"scope": "turn", "recall": recalled},
+            )
+        context_token = turn_model_context.set((notification,) if notification is not None else ())
         if notification is not None:
             yield _sse_data({"type": "memory_recall", "message": message_to_dict(notification)})
         async for raw_event in graph.astream_events(
@@ -236,6 +252,9 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
         ):
             for payload_obj in _map_astream_events(raw_event):
                 yield _sse_data(payload_obj)
+    finally:
+        if context_token is not None:
+            turn_model_context.reset(context_token)
     yield _sse_data(await _assistant_done_payload())
 
 

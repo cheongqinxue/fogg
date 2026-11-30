@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from backend.itineraries import SavedItineraries, list_saved_itineraries
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -25,7 +23,7 @@ from api.messages.history import (
     clear_ui_history,
     list_ui_messages,
 )
-from api.routes.chat_handlers import ChatRequest, chat_stream_response, run_chat_turn
+from api.routes.chat_handlers import ChatRequest, chat_stream_response
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -64,17 +62,6 @@ async def delete_user_messages(
     """Clear transcript and LangGraph history while preserving the saved layout."""
     require_path_account_id(account_id, verified_account_id)
     return await clear_ui_history(get_checkpointer())
-
-
-@router.post("/{account_id}/chat")
-async def post_user_chat(
-    account_id: str,
-    body: ChatRequest,
-    verified_account_id: str = Depends(authenticated_account_id),
-) -> dict[str, Any]:
-    """Run one agent turn (full graph until stop)."""
-    require_path_account_id(account_id, verified_account_id)
-    return await run_chat_turn(body)
 
 
 @router.post("/{account_id}/chat/stream")

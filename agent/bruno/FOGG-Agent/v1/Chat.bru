@@ -1,17 +1,18 @@
 meta {
-  name: Chat (full turn)
+  name: Chat (SSE)
   type: http
   seq: 2
 }
 
 post {
-  url: {{agent_base_url}}/v1/users/bruno-demo/chat
+  url: {{agent_base_url}}/v1/users/bruno-demo/chat/stream
   body: json
   auth: none
 }
 
 headers {
   Content-Type: application/json
+  Accept: text/event-stream
 }
 
 body:json {
@@ -21,6 +22,5 @@ body:json {
 }
 
 docs {
-  Full turn. Last `type: ai` message in `state.messages` is the reply.
-  Requires Ollama model `lfm3:1.7b` (or `AGENT_MODEL`) when using Compose.
+  Streams the agent reply and runtime events as Server-Sent Events.
 }

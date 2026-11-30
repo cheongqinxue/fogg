@@ -3,6 +3,7 @@
 from typing import Protocol
 
 from backend.memory._models import MemoryRecall
+from master.state import AgentState
 
 
 class MemoryUnavailable(RuntimeError):
@@ -10,8 +11,8 @@ class MemoryUnavailable(RuntimeError):
 
 
 class Memory(Protocol):
-    async def recall(self, message: str) -> MemoryRecall | None:
-        """Recall relevant facts for the current credentials, or return None.
+    async def recall(self, state: AgentState) -> MemoryRecall | None:
+        """Recall relevant facts from current agent state, or return None.
 
         Adapters must scope every storage read to the authorized account from
         request credentials. Relevance filtering belongs here, not in the agent.

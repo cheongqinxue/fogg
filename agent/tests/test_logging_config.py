@@ -89,7 +89,7 @@ def test_rotating_jsonl_log_keeps_only_configured_file_count(tmp_path) -> None:
 def test_request_audit_scope_covers_writes_sensitive_reads_and_denials() -> None:
     from utils.logging_config import should_audit_request
 
-    assert should_audit_request("POST", "/v1/users/{account_id}/chat", 200)
+    assert should_audit_request("POST", "/v1/users/{account_id}/chat/stream", 200)
     assert should_audit_request("GET", "/v1/ideas/{idea_id}", 200)
     assert should_audit_request("GET", "/v1/health", 403)
     assert not should_audit_request("GET", "/v1/health", 200)

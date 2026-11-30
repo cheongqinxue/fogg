@@ -1,8 +1,11 @@
 """Full message fidelity, completed-node durability, pagination, and replay."""
 
-import pytest
 from uuid import uuid4
 
+import pytest
+from api.messages.history import list_ui_messages
+from api.routes import chat_handlers
+from backend.messages import append_messages, list_messages, load_message_chain, serialize_message
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
@@ -12,13 +15,9 @@ from langchain_core.messages import (
     message_to_dict,
     messages_from_dict,
 )
-from langgraph.graph import MessagesState, StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import tools_condition
-from backend.messages import append_messages, load_message_chain
-from backend.messages import serialize_message, list_messages
-from api.messages.history import list_ui_messages
-from api.routes import chat_handlers
 
 
 def example_chain():
@@ -59,11 +58,9 @@ def test_serialization_preserves_full_messages_and_notification_metadata():
     assert serialize_message(chain[0])["data"]["id"] == payloads[0]["data"]["id"]
 
 
-@pytest.mark.parametrize("streaming", [False, True])
 @pytest.mark.parametrize("fail_after_tool", [False, True])
 async def test_completed_graph_nodes_are_saved_with_their_full_messages(
     monkeypatch,
-    streaming,
     fail_after_tool,
     account_context,
 ):
@@ -117,13 +114,8 @@ async def test_completed_graph_nodes_are_saved_with_their_full_messages(
     monkeypatch.setattr(chat_handlers, "_assistant_done_payload", done)
 
     async def run():
-        if streaming:
-            async for _ in chat_handlers.stream_chat_events(
-                chat_handlers.ChatRequest(message="Hello")
-            ):
-                pass
-        else:
-            await chat_handlers.run_chat_turn(chat_handlers.ChatRequest(message="Hello"))
+        async for _ in chat_handlers.stream_chat_events(chat_handlers.ChatRequest(message="Hello")):
+            pass
 
     if fail_after_tool:
         with pytest.raises(RuntimeError, match="Model unavailable"):

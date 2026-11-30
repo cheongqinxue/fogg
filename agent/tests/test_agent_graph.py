@@ -8,7 +8,6 @@ from collections.abc import Sequence
 import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
-
 from master import agent as agent_module
 
 
@@ -123,7 +122,7 @@ async def test_graph_runs_model_tool_model_loop(monkeypatch: pytest.MonkeyPatch)
             AIMessage(content="Noted Paris for your trip."),
         ]
     )
-    monkeypatch.setattr(agent_module, "get_llm", lambda: model)
+    monkeypatch.setattr(agent_module, "create_chat_model", lambda **_kwargs: model)
     monkeypatch.setattr("master.nodes.trim_messages", lambda messages, **_kwargs: messages)
     monkeypatch.setattr(agent_module, "get_checkpointer", lambda: MemorySaver())
     graph = agent_module.build_graph()
@@ -146,7 +145,7 @@ async def test_graph_ends_when_model_does_not_request_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model = FakeModel([AIMessage(content="Hello.")])
-    monkeypatch.setattr(agent_module, "get_llm", lambda: model)
+    monkeypatch.setattr(agent_module, "create_chat_model", lambda **_kwargs: model)
     monkeypatch.setattr("master.nodes.trim_messages", lambda messages, **_kwargs: messages)
     monkeypatch.setattr(agent_module, "get_checkpointer", lambda: MemorySaver())
     graph = agent_module.build_graph()
@@ -165,7 +164,6 @@ async def test_graph_ends_when_model_does_not_request_tools(
 async def _run_tool_error_graph(monkeypatch, test_tool, args):
     from langchain_core.messages import AIMessage
     from langgraph.graph import END, START, MessagesState, StateGraph
-
     from master.nodes import build_tool_node
 
     tool_call = AIMessage(
@@ -205,7 +203,6 @@ async def test_validation_error_is_returned_to_agent_with_retry_guidance(
 ) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     class StrictCountInput(PrioritizedToolInput):
@@ -232,7 +229,6 @@ async def test_execution_error_is_returned_without_retry_instruction(
 ) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     class FailingInput(PrioritizedToolInput):
@@ -261,7 +257,6 @@ async def test_disabled_tool_is_not_executed_and_error_returns_to_agent(
 ) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     calls: list[str] = []
@@ -294,7 +289,6 @@ async def test_disabled_tool_is_not_executed_and_error_returns_to_agent(
 async def _run_tool_batch(monkeypatch, test_tool, calls):
     from langchain_core.messages import AIMessage
     from langgraph.graph import END, START, MessagesState, StateGraph
-
     from master.nodes import build_tool_node
 
     monkeypatch.setattr("master.nodes.get_tools", lambda: [test_tool])
@@ -328,7 +322,6 @@ async def test_parallel_tool_calls_execute_in_ascending_priority_order(
 ) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     execution_order: list[str] = []
@@ -381,7 +374,6 @@ async def test_parallel_tool_calls_with_invalid_priorities_return_retry_guidance
 ) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     execution_order: list[str] = []
@@ -419,7 +411,6 @@ def test_every_registered_tool_schema_exposes_priority() -> None:
 async def test_single_tool_call_must_include_priority(monkeypatch: pytest.MonkeyPatch) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
-
     from utils.tools import PrioritizedToolInput
 
     executions: list[str] = []

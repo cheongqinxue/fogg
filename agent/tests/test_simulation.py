@@ -62,7 +62,7 @@ async def test_registered_scenarios_match_regex_ranges_and_locations():
             "places_text_search": [
                 {
                     "expected": {
-                        "text_query": re.compile("ski", re.I),
+                        "text_query": re.compile("ski", re.IGNORECASE),
                         "area": {
                             "center_within_km": {
                                 "latitude": 36.6513,
@@ -79,7 +79,7 @@ async def test_registered_scenarios_match_regex_ranges_and_locations():
             "places_text_search": [
                 {
                     "expected": {
-                        "text_query": re.compile("coffee", re.I),
+                        "text_query": re.compile("coffee", re.IGNORECASE),
                         "min_rating": {"range": [4, 5]},
                     },
                     "response": {"places": [{"id": "second"}]},
@@ -271,7 +271,9 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "unit-test-not-a-real-key")
     reset_usage_store_for_tests()
     try:
-        graph = agent.build_graph(model=Model(), checkpointer=InMemorySaver())
+        monkeypatch.setattr(agent, "create_chat_model", lambda **_kwargs: Model())
+        monkeypatch.setattr(agent, "get_checkpointer", InMemorySaver)
+        graph = agent.build_graph()
         result = await graph.ainvoke(
             {"messages": [HumanMessage(content="ski resorts Nagano")]},
             {"configurable": {"thread_id": "sim-test"}},

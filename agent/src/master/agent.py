@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import tools_condition
-
 from utils.checkpointing import get_checkpointer
 from utils.model import create_chat_model, estimate_tokens
+
 from master.nodes import build_model_node, build_tool_node
 from master.state import AgentState
 from master.tools import get_tools
@@ -92,34 +91,20 @@ repeating the same calls. If it reports grade A, use the gathered evidence to an
 _compiled: CompiledStateGraph | None = None
 
 
-def get_llm() -> ChatOpenAI:
-    """Build the master agent's OpenAI-compatible chat model."""
-    return create_chat_model(
-        extra_body={"think": True},
-    )
-
-
-def build_graph(
-    *,
-    tools=None,
-    checkpointer=None,
-    model=None,
-    tool_judge=None,
-    limited_tool_max_concurrency: int | None = None,
-) -> CompiledStateGraph:
+def build_graph() -> CompiledStateGraph:
     """Compile the explicit ReAct model/tool loop with durable thread state.
 
     Uses an OpenAI-compatible HTTP API. Defaults target Ollama with LFM3 1.7B;
     configure ``OPENAI_BASE_URL`` and ``AGENT_MODEL`` for other compatible servers.
     """
-    tools = get_tools() if tools is None else list(tools)
+    tools = get_tools()
     from utils.settings import get_settings
 
     if get_settings().fogg_env == "dev":
         from master.simulations.simulation import simulated_tools
 
         tools = simulated_tools(tools)
-    model = get_llm() if model is None else model
+    model = create_chat_model(extra_body={"think": True})
     builder = StateGraph(AgentState)
     builder.add_node(
         "agent",
@@ -134,16 +119,12 @@ def build_graph(
         "tools",
         build_tool_node(
             tools,
-            judge=tool_judge,
-            max_concurrency=limited_tool_max_concurrency,
         ),
     )
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")
-    return builder.compile(
-        checkpointer=get_checkpointer() if checkpointer is None else checkpointer
-    )
+    return builder.compile(checkpointer=get_checkpointer())
 
 
 def get_graph() -> CompiledStateGraph:

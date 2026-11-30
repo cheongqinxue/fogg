@@ -1,18 +1,16 @@
 """Chat orchestration selects checkpoint partitions from credentials, without account arguments."""
 
 import asyncio
-from uuid import uuid4
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
-
 from api.routes import chat_handlers
 from utils.authorization import RequestCredentials, request_credentials
 from utils.checkpointing import checkpoint_thread_id
 
 
-@pytest.mark.parametrize("streaming", [False, True])
-async def test_concurrent_chat_uses_credential_account_for_checkpoint(monkeypatch, streaming):
+async def test_concurrent_chat_uses_credential_account_for_checkpoint(monkeypatch):
     accounts = {"first-token": str(uuid4()), "second-token": str(uuid4())}
     seen = {}
 
@@ -21,13 +19,9 @@ async def test_concurrent_chat_uses_credential_account_for_checkpoint(monkeypatc
         return accounts[token]
 
     class FakeGraph:
-        async def ainvoke(self, payload, *, config):
+        async def astream_events(self, payload, *, config, version):
             seen[payload["messages"][0].content] = config["configurable"]["thread_id"]
             await asyncio.sleep(0)
-            return {"messages": []}
-
-        async def astream_events(self, payload, *, config, version):
-            await self.ainvoke(payload, config=config)
             if False:
                 yield None
 
@@ -43,11 +37,8 @@ async def test_concurrent_chat_uses_credential_account_for_checkpoint(monkeypatc
         context_token = request_credentials.set(RequestCredentials(f"Bearer {token}"))
         try:
             request = chat_handlers.ChatRequest(message=token)
-            if streaming:
-                async for _ in chat_handlers.stream_chat_events(request):
-                    pass
-            else:
-                await chat_handlers.run_chat_turn(request)
+            async for _ in chat_handlers.stream_chat_events(request):
+                pass
         finally:
             request_credentials.reset(context_token)
 
