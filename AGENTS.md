@@ -2,7 +2,7 @@
 
 Read this file first for repo layout, entrypoints, and where human-facing docs live.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 **Last Python review:** 2026-11-09 — agent `master/` layout store, thread routes, chat/SSE, Postgres checkpoints.
 
@@ -124,11 +124,30 @@ Before implementing a new HTTP endpoint, discuss it with the user and agree on t
 
 Use **Postman** (Google Maps Platform workspace) for API exploration — not checked into this repo.
 
-## Cursor / review
+## Working and review standards
 
-- **Collaboration:** `.cursor/rules/collaboration.mdc`
-- **Commits:** `.cursor/rules/git-commits.mdc` (Conventional Commits)
-- **Python review:** `.cursor/skills/python-code-review/SKILL.md` — update **this file** when layout or entrypoints change; report findings in the review reply
+- Questions call for investigation and an answer. Plans call for recommendations. Edit when asked to implement, fix, add, refactor, or otherwise act. Do not turn a discussion comment into an unrequested edit.
+- Keep replies concise by default; include enough detail for implementation, review, risks, and validation.
+- Prefer readable, intention-revealing names and simple control flow. Follow the Boy Scout Rule, but avoid abstractions, classes, dependencies, or defensive branches without a present use. Avoid duplication when a single clear owner can handle the behavior.
+- Functions should have one clear responsibility. Keep arguments at one level of abstraction. Do not create production parameters solely to make tests injectable; patch dependencies in tests instead.
+- Keep the production path direct and obvious. Remove wrappers, forwarding helpers, optional hooks, and configuration parameters when no production caller needs them. Do not preserve speculative extension points without a concrete use.
+- Keep the logic that assembles one result together. Avoid spreading construction of a model request, persistence record, or API response across layers unless each layer has a distinct responsibility.
+- Treat inputs according to their role and lifetime. Instructions, request metadata, durable conversation history, transient context, and tool results are distinct data; represent and persist them accordingly rather than merging them into one generic message list by convenience.
+- Make declared interfaces match actual use. Pass typed domain/state values through typed constructors instead of shape-compatible dictionaries where a named model exists. Keep annotations accurate for runtime and static type-checker contracts.
+- Use type hints on public functions and meaningful internal boundaries. Public functions and classes need concise Google-style docstrings; update comments when behavior changes and remove stale comments.
+- Use Pydantic for external and persisted data validation where appropriate. Prefer `X | None`, strict `zip()` where lengths must match, and the configured Ruff checks. Dependency management uses `uv`.
+- Use async for I/O-bound code. Keep blocking work off the event loop. Retry only explicitly transient external failures, with bounded Tenacity policies; never retry programming or validation errors.
+- Catch only errors a layer can handle. Translate expected domain errors at the API boundary; allow unexpected failures to surface. Clean up resources with `finally` or context managers and preserve original exceptions with bare `raise`.
+- Tests use pytest under `agent/tests/`; keep unit tests isolated from network/provider APIs and live services. Use fakes or mocks for external calls, and mark infrastructure-dependent integration tests. Prefer focused tests of behavior over implementation details. Run relevant tests and required checks for code changes.
+- Never place secrets in source, fixtures, logs, responses, or Git. Keep `.env` local and `.env-template` placeholder-only. Do not disable TLS verification in production, interpolate untrusted values into SQL or shell commands, store passwords in plain text, or use wildcard credentialed CORS in production. Avoid logging request bodies, secrets, or PII.
+- Keep FastAPI routes async for I/O, typed with Pydantic request/response schemas, and thin. Use dependencies for transport authentication and shared resources; keep business logic in its owning module. Discuss endpoint additions with the user before implementing them.
+- Commit messages use Conventional Commits with a short imperative lowercase subject (`feat`, `fix`, `chore`, `docs`, or `test`; optional scope). Split unrelated work. Commit or push only when asked; never skip hooks or force-push without explicit instruction.
+
+Use [`fogg-commit`](.agents/skills/fogg-commit/SKILL.md) when asked to group changes, propose commit messages, or create commits.
+
+### Python review
+
+Use [`python-code-review`](.agents/skills/python-code-review/SKILL.md) for requested repository-wide Python reviews. Update this file when repository layout or entrypoints change; report findings in the review response. Python review guidance is consolidated in the skill and its FastAPI reference.
 
 ## Agents directory
 
@@ -175,9 +194,12 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 - Package `__init__.py` files only re-export public names through `__all__`; keep implementation and other logic in regular modules.
 - Configure Python, FastAPI, and Uvicorn logging centrally through `utils/logging_config.py`. Agent log output is one rotated JSONL stream at `.data/logs/agent.jsonl`; do not add module-specific log files or log request bodies/secrets.
 
-### Authorization at data boundaries
+### Message persistence
 
 - Persist complete LangChain message payloads in `agent_chat_messages`; use `backend.messages` public write/replay functions. Preserve IDs, tool pairs, content blocks, and notification metadata. UI history and notifications share this ordered archive; LangGraph checkpoints additionally store execution state.
+
+### Authorization at data boundaries
+
 - Use `ContextVar` universally to propagate request-scoped credentials (`utils.authorization`). Set credentials at HTTP admission and reset context at request completion; intermediate logic and repository/helper signatures must not accept or forward headers, tokens, or credential objects. Storage boundaries read credentials from context. Never put credentials in model inputs, tool schemas, checkpoints, traces, or logs.
 - Protected retrieval and persistence boundaries resolve and verify credentials immediately before reading or writing account-owned data. Derive the account scope from verified credentials; never trust an account ID from a tool call or business payload.
 - Business data models such as `RetrievalPoint` are identity agnostic. SQL helpers such as `upsert_document` require credentials from context and insert the verified account scope internally. Apply the same ownership predicate to reads, updates, and deletes.

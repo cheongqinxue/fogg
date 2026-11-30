@@ -128,3 +128,21 @@ PII and secrets in logs are covered by **`security-standards.mdc`**. Apply these
 
 - Include `job_id`, `attempt`, and queue/task name in worker logs
 - In Lambda/Cloud Functions: configure logging outside the handler; log start, end, and duration inside the handler
+
+## General Python standards from AGENTS.md
+
+## Working and review standards
+
+- Prefer readable, intention-revealing names and simple control flow. Follow the Boy Scout Rule, but avoid abstractions, classes, dependencies, or defensive branches without a present use. Avoid duplication when a single clear owner can handle the behavior.
+- Functions should have one clear responsibility. Keep arguments at one level of abstraction. Do not create production parameters solely to make tests injectable; patch dependencies in tests instead.
+- Keep the production path direct and obvious. Remove wrappers, forwarding helpers, optional hooks, and configuration parameters when no production caller needs them. Do not preserve speculative extension points without a concrete use.
+- Keep the logic that assembles one result together. Avoid spreading construction of a model request, persistence record, or API response across layers unless each layer has a distinct responsibility.
+- Treat inputs according to their role and lifetime. Instructions, request metadata, durable conversation history, transient context, and tool results are distinct data; represent and persist them accordingly rather than merging them into one generic message list by convenience.
+- Make declared interfaces match actual use. Pass typed domain/state values through typed constructors instead of shape-compatible dictionaries where a named model exists. Keep annotations accurate for runtime and static type-checker contracts.
+- Use type hints on public functions and meaningful internal boundaries. Public functions and classes need concise Google-style docstrings; update comments when behavior changes and remove stale comments.
+- Use Pydantic for external and persisted data validation where appropriate. Prefer `X | None`, strict `zip()` where lengths must match, and the configured Ruff checks. Dependency management uses `uv`.
+- Use async for I/O-bound code. Keep blocking work off the event loop. Retry only explicitly transient external failures, with bounded Tenacity policies; never retry programming or validation errors.
+- Catch only errors a layer can handle. Translate expected domain errors at the API boundary; allow unexpected failures to surface. Clean up resources with `finally` or context managers and preserve original exceptions with bare `raise`.
+- Tests use pytest under `agent/tests/`; keep unit tests isolated from network/provider APIs and live services. Use fakes or mocks for external calls, and mark infrastructure-dependent integration tests. Prefer focused tests of behavior over implementation details. Run relevant tests and required checks for code changes.
+- Never place secrets in source, fixtures, logs, responses, or Git. Keep `.env` local and `.env-template` placeholder-only. Do not disable TLS verification in production, interpolate untrusted values into SQL or shell commands, store passwords in plain text, or use wildcard credentialed CORS in production. Avoid logging request bodies, secrets, or PII.
+- Keep FastAPI routes async for I/O, typed with Pydantic request/response schemas, and thin. Use dependencies for transport authentication and shared resources; keep business logic in its owning module. Discuss endpoint additions with the user before implementing them.
