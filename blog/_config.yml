@@ -1,0 +1,12 @@
+title: FOGG Field Notes
+description: Notes from building a more thoughtful travel agent.
+url: "https://cheongqinxue.github.io"
+baseurl: "/fogg"
+markdown: kramdown
+permalink: /:year/:month/:day/:title/
+timezone: Asia/Singapore
+plugins: []
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock

@@ -1,0 +1,21 @@
+---
+layout: default
+---
+<section class="intro">
+  <p class="eyebrow">FIELD NOTES / 001—∞</p>
+  <h1>Making a travel agent<br><em>that thinks ahead.</em></h1>
+  <p class="dek">A running record of the decisions, detours, and small discoveries behind FOGG.</p>
+</section>
+
+<section class="entries" aria-labelledby="entries-heading">
+  <div class="section-heading"><h2 id="entries-heading">Notebook</h2><span>{{ site.posts | size }} entries</span></div>
+  {% for post in site.posts %}
+    <article class="entry-row">
+      <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %d, %Y" }}</time>
+      <div><h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3><p>{{ post.excerpt | strip_html | normalize_whitespace }}</p></div>
+      <span class="arrow" aria-hidden="true">↗</span>
+    </article>
+  {% else %}
+    <p class="empty-note">The notebook is open. The first entry is on its way.</p>
+  {% endfor %}
+</section>

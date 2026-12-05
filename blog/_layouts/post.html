@@ -1,0 +1,12 @@
+---
+layout: default
+---
+<article class="post">
+  <a class="back-link" href="{{ '/' | relative_url }}">← All notes</a>
+  <header class="post-header">
+    <p class="eyebrow">FIELD NOTE / {{ page.date | date: "%Y.%m.%d" }}</p>
+    <h1>{{ page.title }}</h1>
+    <p class="post-meta">{{ page.date | date: "%B %-d, %Y" }}{% if page.reading_time %} · {{ page.reading_time }} min read{% endif %}</p>
+  </header>
+  <div class="prose">{{ content }}</div>
+</article>

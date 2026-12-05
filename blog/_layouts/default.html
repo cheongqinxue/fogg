@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+    <meta name="description" content="{{ page.excerpt | default: site.description | strip_html | normalize_whitespace | escape }}">
+    <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+    <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/feed.xml' | relative_url }}">
+  </head>
+  <body>
+    <div class="paper">
+      <header class="site-header">
+        <a class="wordmark" href="{{ '/' | relative_url }}">FOGG <span>FIELD NOTES</span></a>
+        <span class="header-note">A builder’s log · Singapore time</span>
+      </header>
+      <main>{{ content }}</main>
+      <footer class="site-footer">
+        <span>Written while making FOGG.</span>
+        <a href="{{ '/feed.xml' | relative_url }}">RSS feed ↗</a>
+      </footer>
+    </div>
+  </body>
+</html>
