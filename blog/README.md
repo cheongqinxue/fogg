@@ -4,7 +4,7 @@ A Markdown-first development journal published with GitHub Pages.
 
 ## Write a post
 
-Create a file in `blog/blog/` named `YYYY-MM-DD-short-title.md`. Start it with:
+Create a file in `blog/_posts/` named `YYYY-MM-DD-short-title.md`. Start it with:
 
 ```yaml
 ---
