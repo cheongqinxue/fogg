@@ -4,23 +4,31 @@ from __future__ import annotations
 
 import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
-
-from master.tool_judge import EvaluationCriteria, ToolJudge
+from master.tool_judge import EvaluationCriteria, ToolJudge, ToolJudgeVerdict
+from pydantic import BaseModel
 
 
 class ResponsesModel:
-    def __init__(self, responses: list[str]) -> None:
+    def __init__(self, responses: list[BaseModel]) -> None:
         self.responses = iter(responses)
         self.inputs: list[list[BaseMessage]] = []
+        self.schemas: list[type[BaseModel]] = []
 
-    async def ainvoke(self, messages, *, config=None):
+    def with_structured_output(self, schema: type[BaseModel], *, method: str):
+        assert method == "json_schema"
+        self.schemas.append(schema)
+        return self
+
+    async def ainvoke(self, messages):
         self.inputs.append(messages)
-        return AIMessage(content=next(self.responses))
+        result = next(self.responses)
+        assert isinstance(result, self.schemas[-1])
+        return result
 
 
 @pytest.mark.asyncio
 async def test_criteria_uses_conversation_messages_then_final_task_message():
-    model = ResponsesModel(['{"objectives":["Find two requested facts"]}'])
+    model = ResponsesModel([EvaluationCriteria(objectives=["Find two requested facts"])])
     judge = ToolJudge(model, max_attempts=1)
     conversation = [
         HumanMessage(content="Find the latest index value and a local supper spot."),
@@ -46,8 +54,10 @@ async def test_criteria_uses_conversation_messages_then_final_task_message():
 async def test_evaluation_receives_normal_tool_messages_and_final_criteria():
     model = ResponsesModel(
         [
-            '{"objectives":["Find the answer"]}',
-            '{"grade":"A","decision":"continue","comment":"The results answer the request."}',
+            EvaluationCriteria(objectives=["Find the answer"]),
+            ToolJudgeVerdict(
+                grade="A", decision="continue", comment="The results answer the request."
+            ),
         ]
     )
     judge = ToolJudge(model, max_attempts=1)
@@ -64,5 +74,6 @@ async def test_evaluation_receives_normal_tool_messages_and_final_criteria():
     assert isinstance(sent[-1], HumanMessage)
     assert "Remaining queued tool calls" in sent[-1].content
     assert "The requested result" not in sent[-1].content
+    assert model.schemas == [EvaluationCriteria, ToolJudgeVerdict]
     assert verdict.grade == "A"
     assert verdict.comment == "The results answer the request."

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar, cast
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
@@ -13,6 +13,7 @@ from utils.model import create_chat_model
 from utils.settings import get_settings
 
 logger = logging.getLogger(__name__)
+_Schema = TypeVar("_Schema", bound=BaseModel)
 
 
 class EvaluationCriteria(BaseModel):
@@ -55,51 +56,8 @@ the master should change approach. If no calls remain and the grade is not A, ch
 Grade A always stops the queue.
 
 Write one short, display-safe progress comment. The comment must not contain the grade,
-decision, private reasoning, criteria, credentials, or raw errors. Return one JSON object
-with exactly these fields: grade, decision, comment.
+decision, private reasoning, criteria, credentials, or raw errors.
 """
-
-
-def _response_text(response: Any) -> str:
-    if isinstance(response, str):
-        return response
-    if isinstance(response, BaseMessage):
-        content = response.content
-        if isinstance(content, str):
-            return content
-        if isinstance(content, list):
-            return "".join(
-                block.get("text", "")
-                for block in content
-                if isinstance(block, dict) and isinstance(block.get("text"), str)
-            )
-        return str(content)
-    if isinstance(response, BaseModel):
-        return response.model_dump_json()
-    content = getattr(response, "content", response)
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "".join(
-            block.get("text", "")
-            for block in content
-            if isinstance(block, dict) and isinstance(block.get("text"), str)
-        )
-    return str(content)
-
-
-def _parse_json_object(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.removeprefix("```json").removeprefix("```")
-        cleaned = cleaned.removesuffix("```").strip()
-    start, end = cleaned.find("{"), cleaned.rfind("}")
-    if start < 0 or end < start:
-        raise ValueError("Judge response did not contain a JSON object")
-    parsed = json.loads(cleaned[start : end + 1])
-    if not isinstance(parsed, dict):
-        raise ValueError("Judge response was not a JSON object")
-    return parsed
 
 
 class ToolJudge:
@@ -116,18 +74,17 @@ class ToolJudge:
     @property
     def model(self) -> Any:
         if self._model is None:
-            self._model = create_chat_model(temperature=0).bind(
-                response_format={"type": "json_object"}
-            )
+            self._model = create_chat_model(temperature=0)
         return self._model
 
     async def _invoke_schema(
         self,
-        schema: type[BaseModel],
+        schema: type[_Schema],
         system_prompt: str,
         conversation: list[BaseMessage],
         final_instruction: str,
-    ) -> BaseModel:
+    ) -> _Schema:
+        model = self.model.with_structured_output(schema, method="json_schema")
         messages = [
             SystemMessage(content=system_prompt),
             *(
@@ -142,10 +99,8 @@ class ToolJudge:
         for attempt in range(1, self.max_attempts + 1):
             try:
                 # Do not forward LangGraph runtime configuration to the model.
-                response = await self.model.ainvoke(messages)
-                text = _response_text(response)
-                return schema.model_validate(_parse_json_object(text))
-            except Exception as exc:
+                return cast(_Schema, await model.ainvoke(messages))
+            except Exception as exc:  # noqa: BLE001 - a failed judge must not discard tool results
                 last_error = exc
                 logger.warning(
                     "Tool judge structured call failed (attempt %d/%d): %s",
@@ -162,18 +117,16 @@ class ToolJudge:
         messages: list[BaseMessage],
         initial_calls: list[dict[str, Any]],
     ) -> EvaluationCriteria:
-        result = await self._invoke_schema(
+        return await self._invoke_schema(
             EvaluationCriteria,
             _CRITERIA_PROMPT,
             messages,
             (
                 "Derive the evaluation criteria for the latest user request from the "
                 "conversation above. Use these initial tool calls as context:\n"
-                f"{json.dumps(initial_calls, ensure_ascii=False, default=str)}\n\n"
-                'Return valid JSON only in this shape: {"objectives": ["..."]}.'
+                f"{json.dumps(initial_calls, ensure_ascii=False, default=str)}"
             ),
         )
-        return EvaluationCriteria.model_validate(result)
 
     async def evaluate(
         self,
@@ -181,7 +134,7 @@ class ToolJudge:
         criteria: EvaluationCriteria,
         pending_calls: list[dict[str, Any]],
     ) -> ToolJudgeVerdict:
-        result = await self._invoke_schema(
+        return await self._invoke_schema(
             ToolJudgeVerdict,
             _EVALUATION_PROMPT,
             messages,
@@ -189,12 +142,9 @@ class ToolJudge:
                 "Evaluate the conversation and tool results above against these criteria:\n"
                 f"{criteria.model_dump_json()}\n\n"
                 "Remaining queued tool calls, if any:\n"
-                f"{json.dumps(pending_calls, ensure_ascii=False, default=str)}\n\n"
-                "Now return valid JSON only in this shape: "
-                '{"grade":"A|B|C|D","decision":"continue|replan","comment":"..."}.'
+                f"{json.dumps(pending_calls, ensure_ascii=False, default=str)}"
             ),
         )
-        return ToolJudgeVerdict.model_validate(result)
 
 
 __all__ = [
