@@ -101,6 +101,10 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 
 Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv run pytest -m integration`. Benchmarks: `uv run pytest benchmarks/ -m benchmark`.
 
+### Browser UAT
+
+Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to start and verify the debug stack and optionally run a named scenario. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Keep these user journeys separate from `benchmarks/`; do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
+
 ## Configuration
 
 - `.env-template` — env vars by module namespace (`GMAPS_QUOTA_*`, `GMAPS_CACHE_*`, `GMAPS_REQUESTS_BASE_*`)

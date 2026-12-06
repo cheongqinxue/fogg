@@ -4,6 +4,8 @@ tmp
 .venv
 wandb
 .data
+uat/results/**/artifacts/
+uat/node_modules/
 dev.ipynb
 job_spec.yaml
 
