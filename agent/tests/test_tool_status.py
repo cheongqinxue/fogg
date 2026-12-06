@@ -33,6 +33,7 @@ def _status_map(response):
 def _use_empty_user_config(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("master.tools.get_saved_providers", _saved_providers)
     monkeypatch.setattr("master.tools.get_tool_active_overrides", _active_overrides)
+    monkeypatch.setattr(status_module, "get_tool_active_overrides", _active_overrides)
 
 
 @pytest.mark.asyncio
@@ -56,6 +57,7 @@ async def test_tool_status_lists_all_tools_and_reports_missing_keys(
         "places_get",
         "routes_compute",
         "routes_compute_matrix",
+        "google_maps_geocoding",
         "map_set_viewport",
         "echo_destination",
         "web_search",
@@ -69,6 +71,7 @@ async def test_tool_status_lists_all_tools_and_reports_missing_keys(
             "places_get",
             "routes_compute",
             "routes_compute_matrix",
+            "google_maps_geocoding",
             "web_search",
             "web_extract",
         )
@@ -93,6 +96,8 @@ async def test_environment_keys_make_tools_ready_and_active_by_default(
 
     assert statuses["places_text_search"].status == "ready"
     assert statuses["places_text_search"].active is True
+    assert statuses["google_maps_geocoding"].status == "ready"
+    assert statuses["google_maps_geocoding"].active is False
     assert statuses["routes_compute_matrix"].status == "ready"
     assert statuses["web_search"].status == "ready"
     assert statuses["web_extract"].status == "ready"
@@ -107,6 +112,7 @@ async def test_user_saved_key_makes_tool_ready_but_not_active_by_default(
 
     monkeypatch.setattr("master.tools.get_saved_providers", saved)
     monkeypatch.setattr("master.tools.get_tool_active_overrides", _active_overrides)
+    monkeypatch.setattr(status_module, "get_tool_active_overrides", _active_overrides)
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "")
     settings = AppSettings(_env_file=None)
 

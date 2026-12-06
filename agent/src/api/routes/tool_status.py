@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Literal
 
+from backend.places import GOOGLE_MAPS_GEOCODING
 from fastapi import APIRouter, Depends, HTTPException, status
 from master.tools import get_user_tool_configuration
 from pydantic import BaseModel, Field, SecretStr
 from utils.kms import KMSConfigurationError, KMSOperationError
 from utils.settings import AppSettings, get_settings
 from utils.user_tool_config import (
+    get_tool_active_overrides,
     save_provider_credentials,
     set_tool_active,
 )
@@ -98,6 +100,26 @@ async def build_tool_status(settings: AppSettings | None = None) -> ToolStatusRe
                 ],
             )
         )
+    maps_configured = any(
+        "google_maps" in config["configured_providers"] for config in configurations
+    )
+    geocoding_enabled = (await get_tool_active_overrides()).get(GOOGLE_MAPS_GEOCODING, False)
+    statuses.append(
+        ToolStatus(
+            name=GOOGLE_MAPS_GEOCODING,
+            description="Use Google Maps Geocoding as a fallback for place resolution.",
+            active=maps_configured and geocoding_enabled,
+            status="ready" if maps_configured else "needs_configuration",
+            message=None if maps_configured else "Add a Google Maps API key to enable geocoding.",
+            credentials=[
+                CredentialStatus(
+                    provider="google_maps",
+                    label=_PROVIDER_LABELS["google_maps"],
+                    configured=maps_configured,
+                )
+            ],
+        )
+    )
     return ToolStatusResponse(tools=statuses)
 
 

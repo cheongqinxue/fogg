@@ -104,8 +104,11 @@
         ? tool.credentials.length === 0
         : tool.credentials.some((credential) => group.matches(credential.provider)));
       if (!members.length) return [];
-      const active = members.every((tool) => tool.active);
-      const ready = members.every((tool) => tool.status === "ready");
+      // Geocoding is opt-in and must not be enabled by the group-wide
+      // Places/Routes toggle.
+      const bulkMembers = members.filter((tool) => tool.name !== "google_maps_geocoding");
+      const active = bulkMembers.length > 0 && bulkMembers.every((tool) => tool.active);
+      const ready = bulkMembers.every((tool) => tool.status === "ready");
       const credentials = [...new Map(members.flatMap((tool) => tool.credentials).map((credential) => [credential.provider, credential])).values()];
       return [{
         id: group.id,
@@ -113,7 +116,7 @@
         description: group.description,
         trailing: `[${members.filter((tool) => tool.active).length}/${members.length}]`,
         children: [
-          { id: "group-active", title: "Enable all tools", description: ready ? "Toggle this entire group" : "Add credentials before enabling this group", indicator: { kind: "checkbox" as const, active }, disabled: toolSaving || (!active && !ready), onToggle: (next: boolean) => toggleToolGroup(members, next) },
+          { id: "group-active", title: "Enable all tools", description: group.id === "google-maps" ? "Toggle Places and Routes; Geocoding is separate" : ready ? "Toggle this entire group" : "Add credentials before enabling this group", indicator: { kind: "checkbox" as const, active }, disabled: toolSaving || (!active && !ready), onToggle: (next: boolean) => toggleToolGroup(bulkMembers, next) },
           ...(credentials.length ? [group.id === "web-search"
             ? { id: "credentials", title: "Provide credentials", description: "Choose a provider", children: credentials.map((credential) => ({
                 id: credential.provider,
@@ -125,11 +128,11 @@
             : { id: "credentials", title: "Provide credentials", description: "Credentials shared by this group", fields: credentials.map((credential) => ({ id: credential.provider, label: `${credential.label}${credential.configured ? " (configured)" : ""}` })), onSubmit: submitCredentials }] : []),
           ...members.map((tool) => ({
             id: tool.name,
-            title: tool.name,
+            title: tool.name === "google_maps_geocoding" ? "Geocoding" : tool.name,
             description: tool.description,
             indicator: { kind: "status" as const, active: tool.active },
             children: [
-              { id: "enabled", title: "Enable tool", description: tool.message ?? "Enable or disable this tool", indicator: { kind: "checkbox" as const, active: tool.active }, disabled: toolSaving || (!tool.active && tool.status !== "ready"), onToggle: (next: boolean) => toggleTool(tool.name, next) },
+              { id: "enabled", title: tool.name === "google_maps_geocoding" ? "Enable Geocoding" : "Enable tool", description: tool.message ?? (tool.name === "google_maps_geocoding" ? "Opt in to Google Maps geocoding" : "Enable or disable this tool"), indicator: { kind: "checkbox" as const, active: tool.active }, disabled: toolSaving || (!tool.active && tool.status !== "ready"), onToggle: (next: boolean) => toggleTool(tool.name, next) },
             ],
           })),
         ],
