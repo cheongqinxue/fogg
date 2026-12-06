@@ -232,6 +232,29 @@ async def test_bootstrap_and_profile_persistence(
 
 
 @pytest.mark.integration
+async def test_baseline_bootstrap_requires_postgres_extensions_and_queues(
+    isolated_database_url: str,
+) -> None:
+    """Verify the project Postgres service can apply extensions and PGMQ queues in baseline."""
+    await migrate_database(isolated_database_url)
+
+    async with await AsyncConnection.connect(isolated_database_url) as conn:
+        cursor = await conn.execute(
+            "SELECT extname FROM pg_extension WHERE extname = ANY(%s)",
+            (["pgmq", "postgis", "vector"],),
+        )
+        installed = {row[0] for row in await cursor.fetchall()}
+        assert installed == {"pgmq", "postgis", "vector"}
+
+        cursor = await conn.execute(
+            "SELECT to_regclass('pgmq.q_ideas_ingestion'), " "to_regclass('pgmq.q_memory_indexing')"
+        )
+        idea_queue, memory_queue = await cursor.fetchone()
+        assert idea_queue is not None
+        assert memory_queue is not None
+
+
+@pytest.mark.integration
 async def test_itinerary_snapshot_belongs_to_trip(isolated_database_url: str) -> None:
     await migrate_database(isolated_database_url)
     async with await AsyncConnection.connect(isolated_database_url) as conn:
