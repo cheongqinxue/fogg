@@ -11,11 +11,11 @@ and four backups (about 25 MiB total).
   for the completed service startup/healthy event. The separate `AUDIT` level records
   backend mutations, sensitive account reads, and denied access.
 - **Development:** `DEBUG` includes query-free HTTP arrival/completion events and
-  detailed Ideas ETL stage events. Tool diagnostics record only tool name, request
+  ETL stage events for Ideas and message indexing. Tool diagnostics record only tool name, request
   account, duration, and outcome; trace payloads remain in LangGraph/Phoenix.
-- **Backpressure:** the Ideas worker warns once when 20 ETL jobs are queued, then waits
-  for the queue to fall below 20 before it can warn again. The threshold and polling
-  interval can be configured with `IDEAS_QUEUE_WARN_THRESHOLD` and
+- **Backpressure:** each ETL worker warns once when its PGMQ queue reaches 20 outstanding deliveries.
+  The warning rearms when the queue drops below the threshold. Configure the Ideas threshold
+  and measurement interval with `IDEAS_QUEUE_WARN_THRESHOLD` and
   `IDEAS_QUEUE_CHECK_INTERVAL_SECONDS`.
 
 Logs do not include HTTP bodies, query strings, credentials, captured page HTML, media

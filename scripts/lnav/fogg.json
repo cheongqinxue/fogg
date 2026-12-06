@@ -39,7 +39,7 @@
     },
     "sample": [
       {
-        "line": "{\"timestamp\":\"2026-11-22T13:43:17.000+00:00\",\"level\":\"debug\",\"logger\":\"ideas.worker\",\"event\":\"ideas.stage.started\",\"message\":\"Ideas ETL stage started\",\"request_id\":null,\"operation_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"fields\":{\"idea_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"stage\":\"check\",\"attempt\":1}}"
+        "line": "{\"timestamp\":\"2026-11-22T13:43:17.000+00:00\",\"level\":\"debug\",\"logger\":\"backend.ideas.worker\",\"event\":\"ideas.stage.started\",\"message\":\"Ideas ETL stage started\",\"request_id\":null,\"operation_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"fields\":{\"idea_id\":\"233ae000-c2d5-442c-8ecf-9a58fb53bbba\",\"stage\":\"check\",\"attempt\":1}}"
       }
     ]
   }

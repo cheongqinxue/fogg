@@ -144,7 +144,7 @@ Temporary failures retry up to three times; exhausted check or enrichment work
 remains visible in the inbox. Caption and location fields are generated data,
 kept separate from captured source facts.
 
-The initial queue is a Postgres-backed async worker in `agent/src/ideas/queue/`.
+The initial queue is a Postgres-backed async worker in `agent/src/backend/ideas/queue/`.
 The `ideas` table is the durable, queue-agnostic inbox. The Postgres adapter
 keeps job stages, attempts, and expiring leases in `idea_queue_jobs`; abandoned
 work can be retried after a process restart. The adapter reconciles saved inbox
@@ -243,6 +243,8 @@ Save or replace one or more provider keys with `PUT /v1/tools/credentials`:
 ```
 
 The accepted provider names are `google_maps`, `tavily`, `exa`, and `firecrawl`. The response contains only the provider names saved. Enable or disable a tool with `PUT /v1/tools/{tool_name}/active` and body `{"active": true}` or `{"active": false}`. Enabling a tool whose required credentials are missing returns HTTP `409`.
+
+The status response also includes `google_maps_geocoding`, a preference for the Places resolver. It shares the `google_maps` key and defaults off even when a key is configured. Use the existing activation endpoint to change it independently of the other Maps tools. The resolver checks the preference before using Google geocoding. Each Geocoding request attempt requires a local quota reservation, including when quota enforcement for other Google Maps requests is disabled.
 
 The status endpoint checks configuration only; it does not make billable provider calls or confirm that a provider is currently reachable. `map_set_viewport` and `echo_destination` do not require provider keys.
 
