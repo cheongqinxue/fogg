@@ -6,27 +6,27 @@ import asyncio
 import logging
 import re
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from backend.accounts import seed_debug_account
 from backend.database import init_database, shutdown_database
+from backend.ideas import IdeasWorker
+from backend.messages import MessageIndexing, backfill_checkpoint_transcripts
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from ideas import IdeasWorker
 from master import agent as agent_module
 from utils.authorization import AuthorizationDenied, request_credentials
 from utils.checkpointing import get_checkpointer, init_checkpointer, shutdown_checkpointer
 from utils.kms import close_kms_client
 from utils.logging_config import audit_event, configure_logging, log_event, should_audit_request
 from utils.redis_client import close_async_redis_clients
-from utils.request_context import request_id_context, request_account_id
+from utils.request_context import request_account_id, request_id_context
 from utils.settings import get_settings
 from utils.tracing import init_tracing, shutdown_tracing
 
 from api.dev_reset import dev_reset_enabled
-from backend.messages import backfill_checkpoint_transcripts
 from api.routes.dev import router as dev_router
 from api.routes.v1 import router as v1_router
 
@@ -45,9 +45,9 @@ def _safe_request_path(path: str) -> str:
 
 
 @asynccontextmanager
-async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    ideas_stop = asyncio.Event()
-    ideas_task: asyncio.Task[None] | None = None
+async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+    workers_stop = asyncio.Event()
+    workers: list[asyncio.Task[None]] = []
     try:
         init_tracing()
         await init_database()
@@ -56,7 +56,8 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await backfill_checkpoint_transcripts(get_checkpointer())
         agent_module.reset_graph_for_tests()
         agent_module.get_graph()
-        ideas_task = asyncio.create_task(IdeasWorker().run(ideas_stop), name="ideas-worker")
+        for worker in (IdeasWorker(), MessageIndexing()):
+            workers.append(asyncio.create_task(worker.run(workers_stop), name=worker.queue))
         log_event(
             _lifecycle_logger,
             logging.INFO,
@@ -67,16 +68,12 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         )
         yield
     finally:
-        ideas_stop.set()
-        if ideas_task is not None:
-            try:
-                await asyncio.wait_for(ideas_task, timeout=10)
-            except TimeoutError:
-                ideas_task.cancel()
-                try:
-                    await ideas_task
-                except asyncio.CancelledError:
-                    pass
+        workers_stop.set()
+        if workers:
+            _, pending = await asyncio.wait(workers, timeout=10)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
         await shutdown_tracing()
         await shutdown_checkpointer()
         await shutdown_database()

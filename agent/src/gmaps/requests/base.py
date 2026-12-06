@@ -6,7 +6,7 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, Generic, TypeVar
+from typing import Any, ClassVar, Generic, TypeVar
 
 import httpx
 from pydantic import BaseModel, ConfigDict
@@ -17,7 +17,7 @@ from utils.authorization import request_credentials
 from utils.settings import AppSettings, get_settings
 from utils.user_tool_config import get_deployment_api_key, get_user_api_key
 
-from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError
+from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError, QuotaReservationUnavailable
 from gmaps.quota.caps import SKU_FREE_CAP
 from gmaps.quota.store import UsageStore, current_day, current_period, get_usage_store
 from gmaps.quota.types import BillableEvent
@@ -65,6 +65,7 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
     """One Google Maps operation: quota, cache, retry, and HTTP in ``call()``."""
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    _requires_quota_reservation: ClassVar[bool] = False
 
     @property
     @abstractmethod
@@ -76,8 +77,8 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
         """SKU and units charged per HTTP attempt (written explicitly on each subclass)."""
 
     @abstractmethod
-    def _cache_key(self) -> str:
-        """Redis cache key for this request instance."""
+    def _cache_key(self) -> str | None:
+        """Redis cache key, or None when response caching is disabled."""
 
     @abstractmethod
     async def _do_http(self) -> httpx.Response:
@@ -105,6 +106,8 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
     async def call(self) -> TResponse:
         """Run cache lookup, retryable HTTP with per-attempt billing, then cache store."""
         cache_key = self._cache_key()
+        if cache_key is None:
+            return self._to_response(await self._call_with_retry())
         cached = await get_cached_response(cache_key)
         if cached is not None:
             logger.debug("Google Maps cache hit: %s", cache_key)
@@ -131,11 +134,11 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
                     async with self._billing_scope():
                         response = await self._do_http()
                     return self._parse_json_response(response)
-        except GmapsQuotaExceededError:
+        except (GmapsQuotaExceededError, QuotaReservationUnavailable):
             raise
         except httpx.HTTPStatusError as exc:
             self._raise_google_api_error(exc)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - preserve the Maps client error contract
             self._raise_google_api_error(exc)
         raise RuntimeError("unreachable")
 
@@ -173,7 +176,8 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
         if not events:
             yield
             return
-        if not settings.effective_quota_tracking and not settings.effective_quota_enforce:
+        enforce = self._requires_quota_reservation or settings.effective_quota_enforce
+        if not settings.effective_quota_tracking and not enforce:
             yield
             return
 
@@ -183,14 +187,18 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
         billed = False
         try:
             try:
-                if settings.effective_quota_enforce:
+                if enforce:
                     new_totals = await store.try_reserve(events, period=period, day=day)
                     billed = True
                     await self._log_quota_warnings(store, events, settings, new_totals, period)
                 elif settings.effective_quota_tracking:
                     await store.record(events, period=period, day=day)
                     billed = True
-            except (RedisConnectionError, RedisTimeoutError):
+            except (RedisConnectionError, RedisTimeoutError) as exc:
+                if self._requires_quota_reservation:
+                    raise QuotaReservationUnavailable(
+                        "Google Maps quota could not be reserved"
+                    ) from exc
                 logger.exception(
                     "Redis quota store unavailable; allowing Google Maps request without reliable quota enforcement"
                 )
@@ -198,14 +206,13 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
                 logger.info("gmaps quota attempt -> %s", events)
             yield
         except BaseException as exc:
-            if billed and not isinstance(exc, GmapsQuotaExceededError):
-                if not self._request_was_executed(exc):
-                    try:
-                        await store.refund(events, period=period, day=day)
-                    except (RedisConnectionError, RedisTimeoutError):
-                        logger.exception(
-                            "Redis quota refund failed; retaining the conservative reservation"
-                        )
+            if billed and not self._request_was_executed(exc):
+                try:
+                    await store.refund(events, period=period, day=day)
+                except (RedisConnectionError, RedisTimeoutError):
+                    logger.exception(
+                        "Redis quota refund failed; retaining the conservative reservation"
+                    )
             raise
 
     async def _log_quota_warnings(

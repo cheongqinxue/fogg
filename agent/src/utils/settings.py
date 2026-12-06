@@ -64,6 +64,14 @@ class AppSettings(BaseSettings):
     )
     redis_url: str = Field(default="redis://127.0.0.1:6379/0", validation_alias="REDIS_URL")
 
+    # Public geocoding, enabled for eligible lookups by configuring an identifying User-Agent.
+    nominatim_public_user_agent: str = Field(
+        default="", validation_alias="NOMINATIM_PUBLIC_USER_AGENT"
+    )
+    nominatim_public_base_url: str = Field(
+        default="https://nominatim.openstreetmap.org", validation_alias="NOMINATIM_PUBLIC_BASE_URL"
+    )
+
     # Google Maps
     google_maps_api_key: str = Field(default="", validation_alias="GOOGLE_MAPS_API_KEY")
     gmaps_quota_tracking: bool | None = Field(default=None, validation_alias="GMAPS_QUOTA_TRACKING")
@@ -124,7 +132,7 @@ class AppSettings(BaseSettings):
 
     # Account-scoped hybrid retrieval
     retrieval_embedding_model: str = Field(
-        default="google/embeddinggemma-2",
+        default="embeddinggemma",
         min_length=1,
         validation_alias="RETRIEVAL_EMBEDDING_MODEL",
     )

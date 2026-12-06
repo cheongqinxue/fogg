@@ -1,8 +1,9 @@
 """In-process Google Maps client (request-class API)."""
 
-from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError
+from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError, QuotaReservationUnavailable
 from gmaps.requests import (
     BillableSKU,
+    GeocodeAddressRequest,
     PlacesAutocompleteRequest,
     PlacesGetRequest,
     PlacesSearchNearbyRequest,
@@ -15,6 +16,7 @@ from gmaps.requests.base import close_http_client
 
 __all__ = [
     "BillableSKU",
+    "GeocodeAddressRequest",
     "GmapsQuotaExceededError",
     "GoogleMapsApiError",
     "PlacesAutocompleteRequest",
@@ -22,6 +24,7 @@ __all__ = [
     "PlacesSearchNearbyRequest",
     "PlacesTextSearchRequest",
     "QuotaBalance",
+    "QuotaReservationUnavailable",
     "RoutesComputeRouteMatrixRequest",
     "RoutesComputeRoutesRequest",
     "close_http_client",

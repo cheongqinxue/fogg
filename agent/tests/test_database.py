@@ -420,9 +420,23 @@ async def test_password_registration_login_and_session_isolation(
 async def test_ideas_inbox_and_postgres_queue_lifecycle(
     authenticated_storage_session, isolated_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from backend.ideas import get_idea
-    from ideas import IdeaCapture, save_capture
-    from ideas.queue import PostgresIdeasQueue
+    from unittest.mock import AsyncMock
+
+    from backend.ideas import (
+        CheckResult,
+        IdeaCapture,
+        IdeaEnrichment,
+        IdeasWorker,
+        get_idea,
+        save_capture,
+    )
+
+    monkeypatch.setattr(
+        "backend.ideas.worker.check_capture",
+        AsyncMock(return_value=CheckResult("Lake view", {"page_context_available": True})),
+    )
+    enrich = AsyncMock(return_value=IdeaEnrichment(caption="A lake", confidence=0.8))
+    monkeypatch.setattr("backend.ideas.worker.enrich_capture", enrich)
 
     await migrate_database(isolated_database_url)
     monkeypatch.setenv("AGENT_DATABASE_URL", isolated_database_url)
@@ -443,26 +457,21 @@ async def test_ideas_inbox_and_postgres_queue_lifecycle(
         )
         row, created = await save_capture(capture)
         assert created is True
-        assert row["status"] == "quarantined"
+        assert row.status == "quarantined"
+        assert row.model_dump(mode="json")["enrichment_result"] == {}
 
-        queue = PostgresIdeasQueue()
-        check_work = await queue.claim_next()
-        assert check_work is not None
-        assert check_work.stage == "check"
-        await queue.complete_check(
-            check_work,
-            source_context="Lake view",
-            result={"page_context_available": True},
-        )
-
-        enrichment_work = await queue.claim_next()
-        assert enrichment_work is not None
-        assert enrichment_work.stage == "enrich"
-        await queue.complete_enrichment(enrichment_work, {"caption": "A lake"})
-        final = await get_idea(row["idea_id"])
+        worker = IdeasWorker()
+        assert await worker.process_one()
+        enrich.assert_not_awaited()
+        checked = await get_idea(row.idea_id)
+        assert checked.status == "pending_enrichment"
+        assert checked.source_context == "Lake view"
+        assert await worker.process_one()
+        assert not await worker.process_one()
+        final = await get_idea(row.idea_id)
         assert final is not None
-        assert final["status"] == "ready"
-        assert final["enrichment_result"] == {"caption": "A lake"}
+        assert final.status == "ready"
+        assert final.enrichment_result.caption == "A lake"
     finally:
         await shutdown_database()
 

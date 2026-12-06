@@ -78,3 +78,14 @@ your decisions to follow or not will give it clues about your preferences.
 - Added five-second history polling with stable-ID reconciliation, pause/resume behavior, and extension transcript synchronization. Improved capture context for images and linked images.
 - Established the engine-independent memory recall contract. Relevant facts become transient notification-tagged model context for the current turn and stay out of checkpoints and history. The memory engine is not connected yet; the default adapter returns no memories.
 - **Checks on this checkpoint:** 205 Python unit tests, 3 web tests, and 29 extension tests; Svelte and TypeScript checks and commit hooks passed.
+
+### 2026-12-06 — Background indexing, place-aware recall, and geocoding
+
+- Moved retrieval under `backend/memory/retrieval/` and added Postgres-backed place resolution with account-scoped PostGIS points, boundaries, and links to messages, ideas, trips, and itinerary versions.
+- Added geocoding adapters for public Nominatim and quota-controlled Google Maps. Local Nominatim and Photon remain reserved adapters. Added an experiment report comparing geographic data and geocoding options.
+- Added a shared `backend.etl.ETLProcess` worker template and PGMQ queues for Ideas ingestion and memory indexing. Source writes enqueue their first stage transactionally. Stages use bounded retries, dead letters, and operator replay.
+- Added asynchronous message enrichment and indexing. Eligible user and assistant messages are place-extracted, resolved, and published to BM25, Ollama embeddings, and geographic links in the background.
+- Expanded memory recall to return up to three neighboring conversation snippets, three relevant ideas, and related places in separate agent-readable sections. Trips and itineraries have reserved, unimplemented sections.
+- Standardized LLM structured output through `with_structured_output` for Ideas enrichment, prompt-injection classification, and tool evaluation.
+- Documented the indexing pipeline, geocoding experiment, and expanded memory context contract. Added focused recovery, indexing, recall, and provider tests.
+- **Checks on this checkpoint:** 79 backend tests passed for the indexing and geocoding work; 24 recall and message-context tests passed against disposable Postgres with PGMQ. External model and geocoder calls were mocked.

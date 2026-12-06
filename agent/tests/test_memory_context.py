@@ -6,7 +6,14 @@ from unittest.mock import AsyncMock
 import pytest
 from api.messages.persistence import MessagePersistenceHandler
 from api.routes import chat_handlers
-from backend.memory import MemoryPoint, MemoryRecall, MemoryUnavailable, recall, service
+from backend.memory import (
+    MemoryRecall,
+    MemoryUnavailable,
+    MessageSnippet,
+    RecalledTurn,
+    recall,
+    service,
+)
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
@@ -14,12 +21,12 @@ from langgraph.prebuilt import tools_condition
 from master.nodes import build_model_node
 from utils.model_context import turn_model_context
 
-RECALL = {"points": [{"point_id": "idea:1", "text": "Wants to ski in Hakuba", "source": "idea:1"}]}
+RECALL = MemoryRecall(messages=[MessageSnippet(hit=RecalledTurn(user="Wants to ski in Hakuba"))])
 
 
-async def test_memory_serializes_facts_without_agent_wording(monkeypatch, account_context):
+async def test_memory_preserves_structured_recall(monkeypatch, account_context):
     engine = AsyncMock()
-    engine.recall.return_value = MemoryRecall(points=(MemoryPoint(**RECALL["points"][0]),))
+    engine.recall.return_value = RECALL
     monkeypatch.setattr(service, "get_memory", lambda: engine)
     assert await recall("Where should I go?") == RECALL
     engine.recall.assert_awaited_once_with("Where should I go?")
@@ -28,7 +35,7 @@ async def test_memory_serializes_facts_without_agent_wording(monkeypatch, accoun
 
 
 async def test_default_memory_has_no_indexed_points(account_context):
-    assert await recall("Where should I go?") is None
+    assert await recall({"messages": []}) is None
 
 
 async def test_memory_rejects_missing_credentials():
@@ -93,7 +100,9 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
     recalls = [event for event in events if event["type"] == "memory_recall"]
     assert len(recalls) == int(has_recall)
     if has_recall:
-        assert recalls[0]["message"]["data"]["additional_kwargs"]["lc_data"]["recall"] == RECALL
+        assert recalls[0]["message"]["data"]["additional_kwargs"]["lc_data"][
+            "recall"
+        ] == RECALL.model_dump(mode="json")
 
     assert recall_mock.await_count == 1
     assert recall_mock.await_args.args[0]["messages"][0].content == request.message
@@ -105,6 +114,8 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
         assert len(notifications) == int(has_recall)
         if has_recall:
             assert "I recall" in notifications[0].content
+            assert "## Message snippets" in notifications[0].content
+            assert "User: Wants to ski in Hakuba" in notifications[0].content
             assert messages.index(notifications[0]) < next(
                 i for i, m in enumerate(messages) if m.content == request.message
             )

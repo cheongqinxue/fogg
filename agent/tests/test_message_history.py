@@ -7,15 +7,17 @@ from types import SimpleNamespace
 
 import pytest
 from api.app import app
+from backend.messages import AgentChatMessage
 from httpx import ASGITransport, AsyncClient
-from langchain_core.messages import HumanMessage, AIMessage, message_to_dict
+from langchain_core.messages import AIMessage, HumanMessage
 
 
 @pytest.fixture
 async def api_client(isolated_storage_account) -> AsyncClient:
+    from uuid import UUID
+
     from backend.accounts import _issue_session
     from backend.database import get_pool
-    from uuid import UUID
 
     async with get_pool().connection() as conn:
         session = await _issue_session(conn, UUID(isolated_storage_account))
@@ -43,8 +45,16 @@ class TestMessageHistory:
 
         timestamp = datetime(2026, 11, 15, 3, 20, tzinfo=UTC)
         rows = [
-            {"id": 8, "message": message_to_dict(HumanMessage("Earlier")), "created_at": timestamp},
-            {"id": 9, "message": message_to_dict(AIMessage("Later")), "created_at": timestamp},
+            AgentChatMessage(
+                id=8,
+                message=HumanMessage("Earlier"),
+                created_at=timestamp,
+            ),
+            AgentChatMessage(
+                id=9,
+                message=AIMessage("Later"),
+                created_at=timestamp,
+            ),
         ]
 
         async def fake_list_messages(before_id: int | None = None):

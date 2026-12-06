@@ -8,6 +8,7 @@ from enum import StrEnum
 class BillableSKU(StrEnum):
     """Internal SKU keys aligned with ``quota.caps.SKU_FREE_CAP``."""
 
+    GEOCODING = "geocoding"
     PLACES_TEXT_SEARCH_IDS_ONLY = "places_text_search_ids_only"
     PLACES_TEXT_SEARCH_PRO = "places_text_search_pro"
     PLACES_TEXT_SEARCH_ENTERPRISE = "places_text_search_enterprise"

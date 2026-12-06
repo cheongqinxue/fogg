@@ -28,6 +28,7 @@ async def test_concurrent_chat_uses_credential_account_for_checkpoint(monkeypatc
     monkeypatch.setattr("utils.identity.verify_identity_token", verify)
     monkeypatch.setattr("utils.checkpointing.get_pool_if_initialized", lambda: None)
     monkeypatch.setattr(chat_handlers, "get_graph", FakeGraph)
+    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(return_value=None))
     monkeypatch.setattr(chat_handlers, "append_messages", AsyncMock())
     monkeypatch.setattr(
         chat_handlers, "_assistant_done_payload", AsyncMock(return_value={"type": "assistant_done"})

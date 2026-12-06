@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
-from backend.retrieval import RetrievalPoint, RetrievalQuery, SearchHit
+from backend.memory.retrieval import RetrievalPoint, RetrievalQuery, SearchHit
 
 
 def test_retrieval_point_is_identity_agnostic_and_accepts_multimodal_payload() -> None:

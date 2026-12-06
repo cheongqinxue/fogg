@@ -1,5 +1,6 @@
 """Google Maps API request classes."""
 
+from gmaps.requests.geocoding import GeocodeAddressRequest
 from gmaps.requests.places import (
     PlacesAutocompleteRequest,
     PlacesGetRequest,
@@ -12,6 +13,7 @@ from gmaps.requests.sku import BillableSKU
 
 __all__ = [
     "BillableSKU",
+    "GeocodeAddressRequest",
     "PlacesAutocompleteRequest",
     "PlacesGetRequest",
     "PlacesSearchNearbyRequest",

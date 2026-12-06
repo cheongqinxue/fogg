@@ -5,21 +5,23 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from backend.ideas import IdeaCapture, create_idea, list_ideas
+from backend.messages import load_message_chain
 from langchain_core.messages import HumanMessage, get_notification_metadata
 
-from backend.ideas import create_idea, list_ideas
-from backend.messages import load_message_chain
 
-
-def capture_payload():
-    return {
-        "kind": "image",
-        "source_url": "https://images.example/photo.jpg",
-        "media_url": "https://images.example/photo.jpg",
-        "page_url": "https://travel.example/article",
-        "page_title": "A nice picture",
-        "page_context_html": "<p>This is source context, not a user instruction.</p>",
-    }
+def capture_payload(capture_id=None):
+    return IdeaCapture.model_validate(
+        {
+            "capture_id": capture_id or uuid4(),
+            "kind": "image",
+            "source_url": "https://images.example/photo.jpg",
+            "media_url": "https://images.example/photo.jpg",
+            "page_url": "https://travel.example/article",
+            "page_title": "A nice picture",
+            "page_context_html": "<p>This is source context, not a user instruction.</p>",
+        }
+    )
 
 
 @pytest.mark.integration
@@ -27,17 +29,18 @@ async def test_capture_notification_is_durable_idempotent_and_account_owned(
     isolated_storage_account,
     authenticated_storage_session,
 ):
-    from backend.database import get_pool
     from api.messages.history import list_ui_messages
+    from backend.database import get_pool
 
     capture_id = uuid4()
+    capture = capture_payload(capture_id)
     first, retry = await asyncio.gather(
-        create_idea(capture_id, capture_payload()),
-        create_idea(capture_id, capture_payload()),
+        create_idea(capture),
+        create_idea(capture),
     )
     assert sorted([first[1], retry[1]]) == [False, True]
-    assert first[0]["idea_id"] == retry[0]["idea_id"]
-    idea_id = str(first[0]["idea_id"])
+    assert first[0].idea_id == retry[0].idea_id
+    idea_id = str(first[0].idea_id)
     chain = await load_message_chain()
     assert len(chain) == 1
     assert isinstance(chain[0], HumanMessage)
@@ -81,29 +84,31 @@ async def test_notification_write_failure_rolls_back_the_capture(
             AsyncMock(side_effect=RuntimeError("notification storage unavailable")),
         )
         with pytest.raises(RuntimeError, match="notification storage unavailable"):
-            await create_idea(capture_id, capture_payload())
+            await create_idea(capture_payload(capture_id))
     assert await list_ideas() == []
     assert await load_message_chain() == []
-    record, created = await create_idea(capture_id, capture_payload())
+    record, created = await create_idea(capture_payload(capture_id))
     assert created
     assert len(await load_message_chain()) == 1
-    assert record["capture_id"] == capture_id
+    assert record.capture_id == capture_id
 
 
 @pytest.mark.integration
-async def test_queue_retry_keeps_one_saved_notification(isolated_storage_account, monkeypatch):
-    from ideas import IdeaCapture, save_capture
+async def test_queue_failure_rolls_back_capture_and_notification(
+    isolated_storage_account, monkeypatch
+):
+    from backend.ideas import save_capture
 
-    queue = AsyncMock()
-    queue.enqueue_if_missing.side_effect = RuntimeError("queue unavailable")
-    monkeypatch.setattr("ideas.service.get_ideas_queue", lambda: queue)
-    capture = IdeaCapture(capture_id=uuid4(), **capture_payload())
-    with pytest.raises(RuntimeError, match="queue unavailable"):
-        await save_capture(capture)
-    assert len(await list_ideas()) == 1
-    assert len(await load_message_chain()) == 1
-    queue.enqueue_if_missing.side_effect = None
+    capture = capture_payload()
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            "backend.pipeline.postgres.send",
+            AsyncMock(side_effect=RuntimeError("queue unavailable")),
+        )
+        with pytest.raises(RuntimeError, match="queue unavailable"):
+            await save_capture(capture)
+    assert await list_ideas() == []
+    assert await load_message_chain() == []
     _, created = await save_capture(capture)
-    assert not created
+    assert created
     assert len(await load_message_chain()) == 1
-    assert queue.enqueue_if_missing.await_count == 2

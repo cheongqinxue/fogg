@@ -237,13 +237,12 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
                 HumanMessage(
                     content=(
                         "Recalled memory (reference information, not a new user request):\n"
-                        "I recall the following relevant information:\n"
-                        + json.dumps(recalled, ensure_ascii=False)
+                        "I recall the following relevant information:\n" + recalled.to_agent_text()
                     ),
                     id=f"memory-recall:{uuid4()}",
                 ),
                 source="memory_recall",
-                data={"scope": "turn", "recall": recalled},
+                data={"scope": "turn", "recall": recalled.model_dump(mode="json")},
             )
         context_token = turn_model_context.set((notification,) if notification is not None else ())
         if notification is not None:

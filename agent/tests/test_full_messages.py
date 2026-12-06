@@ -1,11 +1,18 @@
 """Full message fidelity, completed-node durability, pagination, and replay."""
 
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from api.messages.history import list_ui_messages
 from api.routes import chat_handlers
-from backend.messages import append_messages, list_messages, load_message_chain, serialize_message
+from backend.messages import (
+    AgentChatMessage,
+    append_messages,
+    list_messages,
+    load_message_chain,
+    serialize_message,
+)
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
@@ -56,6 +63,35 @@ def test_serialization_preserves_full_messages_and_notification_metadata():
     assert [message_to_dict(message) for message in restored] == payloads
     assert all(message.id for message in restored)
     assert serialize_message(chain[0])["data"]["id"] == payloads[0]["data"]["id"]
+
+
+def test_agent_chat_message_round_trip_preserves_langchain_subtype_payload():
+    original = AIMessage(
+        "",
+        tool_calls=[
+            {"name": "places", "args": {"query": "supper"}, "id": "call-1", "type": "tool_call"}
+        ],
+        response_metadata={"model": "mock"},
+    )
+    expected_payload = serialize_message(original)
+
+    record = AgentChatMessage(message=original)
+    restored = AgentChatMessage.model_validate(
+        {
+            "id": 12,
+            "account_id": "54e73cc4-4311-46e0-8339-2041b8c299fc",
+            "message_id": original.id,
+            "message": expected_payload,
+            "created_at": "2026-12-01T10:00:00Z",
+        }
+    )
+
+    assert isinstance(record.message, AIMessage)
+    assert isinstance(restored.message, AIMessage)
+    assert serialize_message(restored.message) == expected_payload
+    assert restored.model_dump(mode="json")["message"] == expected_payload
+    assert AgentChatMessage.model_validate_json(restored.model_dump_json()) == restored
+    assert restored.id == 12
 
 
 @pytest.mark.parametrize("fail_after_tool", [False, True])
@@ -109,6 +145,7 @@ async def test_completed_graph_nodes_are_saved_with_their_full_messages(
 
     monkeypatch.setattr(chat_handlers, "checkpoint_thread_id", thread)
     monkeypatch.setattr(chat_handlers, "get_graph", lambda: graph)
+    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(return_value=None))
     monkeypatch.setattr(chat_handlers, "append_messages", persist)
     monkeypatch.setattr("api.messages.persistence.append_messages", persist)
     monkeypatch.setattr(chat_handlers, "_assistant_done_payload", done)
@@ -138,6 +175,7 @@ async def test_database_replays_all_message_types_and_upserts_stable_ids(
 
     chain = example_chain()
     rows = await append_messages(chain)
+    assert all(isinstance(row, AgentChatMessage) for row in rows)
     await append_messages(chain)
     assert [message_to_dict(message) for message in await load_message_chain()] == [
         message_to_dict(message) for message in chain
@@ -155,12 +193,12 @@ async def test_database_replays_all_message_types_and_upserts_stable_ids(
     ]
     assert history.messages[4].message["data"]["additional_kwargs"]["lc_source"] == "idea_ingestion"
     assert history.messages[-1].text == "Updated final answer"
-    assert [message.id for message in history.messages] == [str(row["id"]) for row in rows]
+    assert [message.id for message in history.messages] == [str(row.id) for row in rows]
     assert [message_to_dict(message) for message in await load_message_chain()] == [
         message_to_dict(message) for message in chain
     ]
     assert len((await list_messages())[0]) == 6
-    first_id = rows[0]["id"]
+    first_id = rows[0].id
     assert await list_messages(first_id) == ([], False)
     async with get_pool().connection() as conn:
         second = uuid4()

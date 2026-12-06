@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 SKU_FREE_CAP: dict[str, int | None] = {
+    "geocoding": 10_000,
     "places_text_search_ids_only": None,
     "places_text_search_pro": 5_000,
     "places_text_search_enterprise": 1_000,

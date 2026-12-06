@@ -29,3 +29,7 @@ class GmapsQuotaExceededError(Exception):
         self.used = used
         self.cap = cap
         self.units_requested = units_requested
+
+
+class QuotaReservationUnavailable(RuntimeError):
+    """A request requiring quota enforcement could not reserve its usage."""

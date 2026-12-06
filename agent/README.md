@@ -98,14 +98,12 @@ preserve execution state. History API responses include the canonical payload
 plus derived display fields. Notifications render within the same timeline.
 
 
-The FastAPI lifespan also starts one async Ideas worker. Captures are saved to
-the `ideas` inbox before the worker checks them; Postgres scheduling state lives
-in the queue adapter's `idea_queue_jobs` table. The worker uses browser-captured
-page context and downloads only image bytes for the image availability check.
-A new Idea and its capture notification commit together. Notifications are saved
-through `backend.messages`, shared by feature modules and API handlers; backend
-code does not depend on the HTTP package. Capture retries do not duplicate the
-notification, and queue failures can be retried without losing the saved event.
+The FastAPI lifespan starts two PGMQ workers: Ideas ingestion and message indexing.
+A capture, its transcript notification, and its first queue delivery commit together.
+The Ideas worker checks browser-captured page context and downloads image bytes for
+the image availability check. A completed chat message is archived and queued in one
+transaction. Its places, BM25 terms, and vector are published in the background.
+See [the memory indexing plan](../docs/memory-indexing-plan.md) for operation and replay.
 
 Caption generation and suspicious-content review use the configured agent model.
 
@@ -139,7 +137,10 @@ account's preference summary, preserves its trip summary, and refreshes
 
 ### Retrieval indexes
 
-`src/backend/retrieval/` provides an account-scoped hybrid index behind
+`src/backend/memory/retrieval/geo/` ranks place-linked messages by exact match,
+containment, and proximity using PostGIS.
+
+`src/backend/memory/retrieval/` provides an account-scoped hybrid index behind
 `create_retrieval()`. `add_point(point)`, `remove_point(point_id)`, and
 `search(query)` derive account scope from private request credentials, verified
 at the persistence boundary. `RetrievalPoint` contains no account ID. These operations use both a
@@ -150,23 +151,12 @@ feature tables. Postings, vectors, and documents cascade when their account or
 document is removed. Similarity search is exact for now, with SQL filtering by
 account, model, and dimensions before candidates are ranked.
 
-Embedding generation is lazy and async-facing; Sentence Transformers work is
-sent to a worker thread. The default is `google/embeddinggemma-2` at 256
-dimensions on CPU. Both the model and `RETRIEVAL_EMBEDDING_NUM_DIMENSIONS` are
-configurable; dimensions can be changed from 1 to 4096 subject to the selected
-model's output support. Embedding runs on CPU to keep the GPU available for the
-chat model. Prompt names are configurable too; blank uses EmbeddingGemma's
-query/document prompts and sends no prompt for other models, while `NONE`
-explicitly disables the named prompt. The adapter accepts Sentence Transformers multimodal payloads;
-resolving account-owned media keys into safe local image/video inputs belongs to
-the calling feature, not the model adapter. No URLs are fetched during embedding.
-
-Install embedding dependencies with `uv sync --extra retrieval` (the agent
-container includes this extra). Change model/dimension settings, then
-re-embed source records before relying on vector search for the new
-configuration; old vector versions are retained so switching back does not
-require another rebuild. The default model is downloaded from Hugging Face on
-first use if not already cached.
+The default retrieval service requests embeddings asynchronously from Ollama at
+the host configured by `OPENAI_BASE_URL`. Pull `embeddinggemma` into that Ollama
+instance before running indexing. Set `RETRIEVAL_EMBEDDING_MODEL` and
+`RETRIEVAL_EMBEDDING_NUM_DIMENSIONS` to choose the model and its output size.
+Changing the vector space requires re-embedding source records. The optional
+Sentence Transformers adapter remains available for other retrieval compositions.
 
 The Postgres image is built from `docker/postgres/Dockerfile`, which preserves
 PostGIS and compiles pgvector. The baseline now enables the `vector` extension.
@@ -216,9 +206,9 @@ Use `graph.astream()` or `graph.astream_events()` on the compiled graph (see Lan
 | `OPENAI_BASE_URL` | OpenAI-compatible root, default **`http://127.0.0.1:11434/v1`** (Ollama); vLLM/SGLang use their `/v1` base |
 | `OPENAI_API_KEY` | Sent as `Authorization`; Ollama ignores it — default `ollama` |
 | `AGENT_MODEL` | Server model id (default `lfm3:1.7b`) |
-| `RETRIEVAL_EMBEDDING_MODEL` | Sentence Transformers model id (default `google/embeddinggemma-2`) |
+| `RETRIEVAL_EMBEDDING_MODEL` | Ollama embedding model id (default `embeddinggemma`) |
 | `RETRIEVAL_EMBEDDING_NUM_DIMENSIONS` | Truncated vector dimensions (default `256`) |
-| `RETRIEVAL_EMBEDDING_QUERY_PROMPT` / `RETRIEVAL_EMBEDDING_DOCUMENT_PROMPT` | Prompt overrides; blank uses model defaults, `NONE` disables |
+| `RETRIEVAL_EMBEDDING_QUERY_PROMPT` / `RETRIEVAL_EMBEDDING_DOCUMENT_PROMPT` | Optional Sentence Transformers prompt overrides |
 | `AGENT_DATABASE_URL` / `DATABASE_URL` | Postgres for LangGraph thread checkpoints (required) |
 | `CORS_ORIGINS` | FastAPI CORS: `*` or comma-separated origins |
 | `AGENT_INTERNAL_PORT` | Uvicorn listen port when run locally (match `AGENT_API_BASE_URL`) |
@@ -254,7 +244,7 @@ agent/
     ├── layout/      # independent layout functionality (store, sync, map tool)
     ├── gmaps/       # Google Maps client functionality; import name remains gmaps
     ├── web_search_tool/ # provider adapters and web_search/web_extract tools
-    ├── ideas/         # inbox capture, quarantine checks, enrichment, and isolated queue adapter
+    ├── backend/ideas/ # inbox capture, quarantine checks, enrichment, persistence, and isolated queue adapter
     └── utils/ # shared DB, environment, and request-context helpers
 ```
 

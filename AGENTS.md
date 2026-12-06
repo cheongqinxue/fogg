@@ -14,8 +14,8 @@ FOGG is a travel-agent project.
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
 | **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence, and retrieval contracts |
-| **Memory recall** | `agent/src/backend/memory/` | Engine-independent recall contract; turn-local presentation in `api/routes/chat_handlers.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
-| **Ideas** | `agent/src/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter; new captures atomically append timeline notifications |
+| **Memory recall** | `agent/src/backend/memory/` | Account-scoped hybrid message recall; turn-local presentation in `api/routes/chat_handlers.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
+| **Ideas** | `agent/src/backend/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter; new captures atomically append timeline notifications |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Shared presentation** | `frontend/shared/` | Common assets and presentation resources for the web UI and browser extensions; owned by `fogg-ui` |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
@@ -78,8 +78,10 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/gmaps/quota/` | `gmaps.quota` | Usage store (Redis/SQLite), free-tier caps |
 | `agent/src/backend/` | `backend` | Postgres migrations and async profile storage. Run `uv run python -m backend.migrate` to apply migrations explicitly. |
 | `agent/src/backend/messages/` | `backend.messages` | Shared full-message archive and replay, reusable inside feature transactions; notifications and chat use the same history. |
-| `agent/src/backend/retrieval/` | `backend.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Sentence Transformers embeddings, and stable async `add_point`, `remove_point`, `search` API. |
-| `agent/src/ideas/` | `ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
+| `agent/src/backend/etl.py`, `agent/src/backend/pipeline/` | `backend.etl`, `backend.pipeline` | Shared PGMQ worker template, delivery fencing, and working documents. |
+| `agent/src/backend/places/` | `backend.places` | Account-owned Places, sourced notes schema, geographic types, and ordered geocoder resolution. |
+| `agent/src/backend/memory/retrieval/` | `backend.memory.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Ollama embeddings, and stable async `add_point`, `remove_point`, `search` API. |
+| `agent/src/backend/ideas/` | `backend.ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
 
 **Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. Quota: `await req.check_quota()` → `QuotaBalance(used, balance)`.
 
@@ -136,6 +138,7 @@ Use **Postman** (Google Maps Platform workspace) for API exploration — not che
 - Make declared interfaces match actual use. Pass typed domain/state values through typed constructors instead of shape-compatible dictionaries where a named model exists. Keep annotations accurate for runtime and static type-checker contracts.
 - Use type hints on public functions and meaningful internal boundaries. Public functions and classes need concise Google-style docstrings; update comments when behavior changes and remove stale comments.
 - Use Pydantic for external and persisted data validation where appropriate. Prefer `X | None`, strict `zip()` where lengths must match, and the configured Ruff checks. Dependency management uses `uv`.
+- Use `with_structured_output` with a Pydantic schema whenever an LLM must return structured data. Leave parsing and validation to the structured-output adapter. Do not extract JSON from model response text or fall back to parsing it by hand.
 - Use async for I/O-bound code. Keep blocking work off the event loop. Retry only explicitly transient external failures, with bounded Tenacity policies; never retry programming or validation errors.
 - Catch only errors a layer can handle. Translate expected domain errors at the API boundary; allow unexpected failures to surface. Clean up resources with `finally` or context managers and preserve original exceptions with bare `raise`.
 - Tests use pytest under `agent/tests/`; keep unit tests isolated from network/provider APIs and live services. Use fakes or mocks for external calls, and mark infrastructure-dependent integration tests. Prefer focused tests of behavior over implementation details. Run relevant tests and required checks for code changes.
@@ -188,6 +191,7 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 - Name files by their role inside the owning package: use `gmaps/tools.py`, `layout/tools.py`, and `layout/sse.py`. The package path already identifies the module, so do not repeat the package name in filenames. Agent packages may use `tools.py` to assemble functionality-module tools and define agent-specific tools.
 - Keep each functionality tool's Pydantic input schema beside its function in that module's `tools.py`. Name schemas `<ToolFunctionPascalCase>Input`. Put shared tool base classes and serialization helpers in `utils/`.
 - Put Pydantic data models in a package-local `_models.py`. Re-export public models and other names used across package boundaries from the owning package's `__init__.py`, and import those public names from the package root.
+- Name canonical Pydantic record models after their storage tables in singular PascalCase, such as `AgentChatMessage` for `agent_chat_messages`, `Idea` for `ideas`, and `Place` for `places`. Match persisted columns and nested payloads. Let repositories handle storage codecs and database-generated values. Keep input and presentation models separate when their fields differ from the stored record.
 - Keep provider selection behind the agent-facing tool schema. Search provider adapters return normalized results and must not expose provider-specific inputs to the model.
 - Keep SSE formatting and handling in `<package>/sse.py` when a functionality package needs it.
 - Keep imports flowing from shared utilities or laterally between functionality modules; do not make functionality modules depend on agent packages.

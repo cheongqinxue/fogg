@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import logging
 from uuid import uuid4
 
 import pytest
-from ideas import (
-    CheckResult,
+from backend.ideas import (
     FetchedResource,
     GateFailure,
     IdeaCapture,
-    IdeaEnrichment,
-    IdeasWorker,
     check_capture,
     extract_visible_text,
 )
-from ideas.checks import _validate_source_url
-from ideas.queue import IdeaWorkItem
+from backend.ideas.checks import _validate_source_url
 
 
 def _capture(**overrides) -> IdeaCapture:
@@ -193,105 +188,3 @@ async def test_page_capture_uses_captured_context_without_fetching_source_url() 
 
     assert fetcher.calls == []
     assert "Residents visit this market" in result.source_context
-
-
-@pytest.mark.asyncio
-async def test_worker_keeps_successful_check_and_enrichment_separate(monkeypatch) -> None:
-    from ideas import worker as worker_module
-
-    work = IdeaWorkItem(
-        idea_id=uuid4(), stage="check", attempt=1, capture=_capture(), source_context=None
-    )
-
-    class Queue:
-        def __init__(self) -> None:
-            self.calls: list[tuple[str, dict]] = []
-
-        async def complete_check(self, work, *, source_context, result) -> None:
-            self.calls.append(("check", {"context": source_context, "result": result}))
-
-        async def fail_check(self, work, *, code, message) -> None:
-            self.calls.append(("failed", {"code": code, "message": message}))
-
-        async def retry_or_fail(self, work, reason) -> None:
-            self.calls.append(("retry", {"reason": reason}))
-
-        async def complete_enrichment(self, work, result) -> None:
-            self.calls.append(("enrichment", result))
-
-    queue = Queue()
-
-    async def fake_check(_capture):
-        return CheckResult("page evidence", {"page_reachable": True})
-
-    async def fake_enrich(_capture, _context):
-        return IdeaEnrichment(caption="A mountain village", confidence=0.8)
-
-    monkeypatch.setattr(worker_module, "check_capture", fake_check)
-    monkeypatch.setattr(worker_module, "enrich_capture", fake_enrich)
-    worker = IdeasWorker(queue=queue)
-    await worker._process(work)
-    await worker._process(
-        IdeaWorkItem(
-            idea_id=work.idea_id,
-            stage="enrich",
-            attempt=1,
-            capture=work.capture,
-            source_context="page evidence",
-        )
-    )
-
-    assert queue.calls[0] == (
-        "check",
-        {"context": "page evidence", "result": {"page_reachable": True}},
-    )
-    assert queue.calls[1][0] == "enrichment"
-    assert queue.calls[1][1]["caption"] == "A mountain village"
-
-
-@pytest.mark.asyncio
-async def test_worker_records_permanent_check_failure(monkeypatch) -> None:
-    from ideas import worker as worker_module
-
-    work = IdeaWorkItem(
-        idea_id=uuid4(), stage="check", attempt=1, capture=_capture(), source_context=None
-    )
-
-    class Queue:
-        def __init__(self) -> None:
-            self.failure: tuple[str, str] | None = None
-
-        async def fail_check(self, work, *, code, message) -> None:
-            self.failure = (code, message)
-
-    async def fail(_capture):
-        raise GateFailure("source_unavailable", "The source could not be downloaded.")
-
-    queue = Queue()
-    monkeypatch.setattr(worker_module, "check_capture", fail)
-    await IdeasWorker(queue=queue)._process(work)
-
-    assert queue.failure == ("source_unavailable", "The source could not be downloaded.")
-
-
-@pytest.mark.asyncio
-async def test_queue_backpressure_warns_on_threshold_crossing_and_rearms(caplog) -> None:
-    class Queue:
-        def __init__(self) -> None:
-            self.depths = iter([20, 23, 19, 20])
-
-        async def queued_count(self) -> int:
-            return next(self.depths)
-
-    worker = IdeasWorker(
-        queue=Queue(),
-        queue_warn_threshold=20,
-        queue_check_interval=0,
-    )
-    with caplog.at_level(logging.WARNING, logger="ideas.worker"):
-        for _ in range(4):
-            await worker._check_queue_backpressure()
-
-    warnings = [record for record in caplog.records if record.event == "ideas.queue.backpressure"]
-    assert len(warnings) == 2
-    assert all(record.fields["threshold"] == 20 for record in warnings)

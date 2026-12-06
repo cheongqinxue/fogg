@@ -2,8 +2,9 @@
 
 from typing import Protocol
 
-from backend.memory._models import MemoryRecall
 from master.state import AgentState
+
+from backend.memory._models import MemoryRecall
 
 
 class MemoryUnavailable(RuntimeError):

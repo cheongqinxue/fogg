@@ -1,21 +1,83 @@
-"""Engine-independent recalled facts, without presentation or account identifiers."""
+"""Account-independent sections returned by memory recall."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from uuid import UUID
+
+from pydantic import BaseModel, Field
 
 
-class MemoryPoint(BaseModel):
-    """One relevant recollection and its optional authoritative source reference."""
+class RecalledTurn(BaseModel):
+    """One user message and its next user-facing assistant reply, if present."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    user: str
+    assistant: str | None = None
 
-    point_id: str = Field(min_length=1)
-    text: str = Field(min_length=1)
-    source: str | None = None
+
+class MessageSnippet(BaseModel):
+    """The hit turn and its immediate conversation neighbors."""
+
+    before: RecalledTurn | None = None
+    hit: RecalledTurn
+    after: RecalledTurn | None = None
+
+
+class RecalledIdea(BaseModel):
+    """A ready idea retrieved from the account's inbox."""
+
+    idea_id: UUID
+    title: str | None = None
+    caption: str | None = None
+    source_url: str
+
+
+class RecalledPlace(BaseModel):
+    """A place linked to or named by the recalled material."""
+
+    place_id: UUID | None = None
+    name: str
+    country: str | None = None
+    region: str | None = None
 
 
 class MemoryRecall(BaseModel):
-    """Relevant points in relevance order; no matches are represented by None."""
+    """Ranked recall sections for the agent and structured event consumers."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    messages: tuple[MessageSnippet, ...] = Field(default=(), max_length=3)
+    ideas: tuple[RecalledIdea, ...] = Field(default=(), max_length=3)
+    places: tuple[RecalledPlace, ...] = ()
+    trips: None = None
+    itineraries: None = None
 
-    points: tuple[MemoryPoint, ...] = Field(min_length=1)
+    def to_agent_text(self) -> str:
+        """Format the recalled evidence as readable, separately labeled sections."""
+        sections = ["## Message snippets"]
+        if not self.messages:
+            sections.append("No matching conversation snippets.")
+        for index, snippet in enumerate(self.messages, start=1):
+            sections.append(f"### Snippet {index}")
+            for label, turn in (
+                ("Before", snippet.before),
+                ("Hit", snippet.hit),
+                ("After", snippet.after),
+            ):
+                if turn is not None:
+                    sections.append(f"{label}\nUser: {turn.user}")
+                    if turn.assistant is not None:
+                        sections.append(f"Assistant: {turn.assistant}")
+
+        sections.append("## Ideas")
+        if not self.ideas:
+            sections.append("No matching ideas.")
+        for idea in self.ideas:
+            detail = "\n".join(part for part in (idea.title, idea.caption, idea.source_url) if part)
+            sections.append(detail)
+
+        sections.append("## Places")
+        if not self.places:
+            sections.append("No places found in the recalled material.")
+        for place in self.places:
+            sections.append(
+                "- " + ", ".join(part for part in (place.name, place.region, place.country) if part)
+            )
+
+        sections.extend(("## Trips\nNot implemented yet.", "## Itineraries\nNot implemented yet."))
+        return "\n\n".join(sections)
