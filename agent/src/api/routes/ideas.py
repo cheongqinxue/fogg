@@ -7,11 +7,18 @@ from collections.abc import Callable, Coroutine
 from datetime import datetime
 from uuid import UUID
 
-from backend.ideas import get_idea, list_ideas
+from backend.ideas import (
+    IdeaCapture,
+    IdeaCaptureResponse,
+    IdeaInboxItem,
+    IdeaInboxResponse,
+    get_idea,
+    list_ideas,
+    save_capture,
+)
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from ideas import IdeaCapture, IdeaCaptureResponse, IdeaInboxItem, IdeaInboxResponse, save_capture
 
 from api.auth import authenticated_account_id, authenticated_extension_account_id
 
@@ -73,7 +80,7 @@ async def get_ideas(
     has_more = len(rows) > _PAGE_SIZE
     visible_rows = rows[:_PAGE_SIZE]
     next_cursor = (
-        _encode_cursor(visible_rows[-1]["created_at"], visible_rows[-1]["idea_id"])
+        _encode_cursor(visible_rows[-1].created_at, visible_rows[-1].idea_id)
         if has_more and visible_rows
         else None
     )

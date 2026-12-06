@@ -14,27 +14,34 @@ from httpx import ASGITransport, AsyncClient
 @pytest.mark.asyncio
 async def test_extension_capture_is_idempotent_and_account_scoped(monkeypatch) -> None:
     from api.routes import ideas as ideas_routes
+    from backend.ideas import Idea
 
     now = datetime.now(UTC)
     capture_id = uuid4()
-    row = {
-        "idea_id": uuid4(),
-        "capture": {
-            "capture_id": str(capture_id),
-            "kind": "image",
-            "source_url": "https://images.example/food.jpg",
-            "media_url": "https://images.example/food.jpg",
-            "page_url": "https://blog.example/food",
-            "page_title": "Local food",
-            "metadata": {"alt": "A supper dish"},
-            "page_context_html": "<p>Article context</p>",
-        },
-        "status": "quarantined",
-        "failure_reason": None,
-        "enrichment_result": {},
-        "created_at": now,
-        "updated_at": now,
-    }
+    row = Idea.model_validate(
+        {
+            "idea_id": uuid4(),
+            "account_id": uuid4(),
+            "capture_id": capture_id,
+            "capture": {
+                "capture_id": str(capture_id),
+                "kind": "image",
+                "source_url": "https://images.example/food.jpg",
+                "media_url": "https://images.example/food.jpg",
+                "page_url": "https://blog.example/food",
+                "page_title": "Local food",
+                "metadata": {"alt": "A supper dish"},
+                "page_context_html": "<p>Article context</p>",
+            },
+            "status": "quarantined",
+            "source_context": None,
+            "check_result": {},
+            "failure_reason": None,
+            "enrichment_result": {},
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
     calls = 0
 
     async def create(capture):
@@ -81,27 +88,34 @@ async def test_extension_capture_is_idempotent_and_account_scoped(monkeypatch) -
 @pytest.mark.asyncio
 async def test_capture_with_missing_video_reference_reaches_the_inbox(monkeypatch) -> None:
     from api.routes import ideas as ideas_routes
+    from backend.ideas import Idea
 
     now = datetime.now(UTC)
     capture_id = uuid4()
-    row = {
-        "idea_id": uuid4(),
-        "capture": {
-            "capture_id": str(capture_id),
-            "kind": "video",
-            "source_url": "https://video.example/watch?v=1",
-            "media_url": None,
-            "page_url": "https://video.example/watch?v=1",
-            "page_title": None,
-            "metadata": {},
-            "page_context_html": "<h1>Video</h1>",
-        },
-        "status": "quarantined",
-        "failure_reason": None,
-        "enrichment_result": {},
-        "created_at": now,
-        "updated_at": now,
-    }
+    row = Idea.model_validate(
+        {
+            "idea_id": uuid4(),
+            "account_id": uuid4(),
+            "capture_id": capture_id,
+            "capture": {
+                "capture_id": str(capture_id),
+                "kind": "video",
+                "source_url": "https://video.example/watch?v=1",
+                "media_url": None,
+                "page_url": "https://video.example/watch?v=1",
+                "page_title": None,
+                "metadata": {},
+                "page_context_html": "<h1>Video</h1>",
+            },
+            "status": "quarantined",
+            "source_context": None,
+            "check_result": {},
+            "failure_reason": None,
+            "enrichment_result": {},
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
 
     async def save(_capture):
         return row, True
@@ -129,27 +143,34 @@ async def test_capture_with_missing_video_reference_reaches_the_inbox(monkeypatc
 @pytest.mark.asyncio
 async def test_missing_page_context_is_saved_for_gate_failure(monkeypatch) -> None:
     from api.routes import ideas as ideas_routes
+    from backend.ideas import Idea
 
     now = datetime.now(UTC)
     capture_id = uuid4()
-    row = {
-        "idea_id": uuid4(),
-        "capture": {
-            "capture_id": str(capture_id),
-            "kind": "page",
-            "source_url": "https://travel.example/article",
-            "media_url": None,
-            "page_url": "https://travel.example/article",
-            "page_title": "A destination",
-            "metadata": {},
-            "page_context_html": None,
-        },
-        "status": "quarantined",
-        "failure_reason": None,
-        "enrichment_result": {},
-        "created_at": now,
-        "updated_at": now,
-    }
+    row = Idea.model_validate(
+        {
+            "idea_id": uuid4(),
+            "account_id": uuid4(),
+            "capture_id": capture_id,
+            "capture": {
+                "capture_id": str(capture_id),
+                "kind": "page",
+                "source_url": "https://travel.example/article",
+                "media_url": None,
+                "page_url": "https://travel.example/article",
+                "page_title": "A destination",
+                "metadata": {},
+                "page_context_html": None,
+            },
+            "status": "quarantined",
+            "source_context": None,
+            "check_result": {},
+            "failure_reason": None,
+            "enrichment_result": {},
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
 
     async def save(_capture):
         return row, True
