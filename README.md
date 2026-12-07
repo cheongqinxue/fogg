@@ -89,3 +89,9 @@ your decisions to follow or not will give it clues about your preferences.
 - Standardized LLM structured output through `with_structured_output` for Ideas enrichment, prompt-injection classification, and tool evaluation.
 - Documented the indexing pipeline, geocoding experiment, and expanded memory context contract. Added focused recovery, indexing, recall, and provider tests.
 - **Checks on this checkpoint:** 79 backend tests passed for the indexing and geocoding work; 24 recall and message-context tests passed against disposable Postgres with PGMQ. External model and geocoder calls were mocked.
+
+### 2026-12-07 — Model-guided place resolution and live idea capture
+
+- Changed Idea place resolution to ask the structured-output model to choose from bounded, country-aware geocoder candidates or return no match. Resolution now has a clear linked/not-found outcome rather than passing an ambiguous result downstream.
+- Ran the `add-new-idea` browser UAT against public Nominatim and local Ollama, using isolated Postgres and Redis. All seven steps passed: the extension captured the temple photo and page context, saved the idea, linked it to the canonical Zenkōji Temple record with Nominatim coordinates, and showed the persisted notification again after reload.
+- Confirmed the live UAT did not call Google Maps APIs. The report and sanitized database evidence are in [`uat/results/extension/add-new-idea/2026-12-07T15-00-55-877Z/`](uat/results/extension/add-new-idea/2026-12-07T15-00-55-877Z/).

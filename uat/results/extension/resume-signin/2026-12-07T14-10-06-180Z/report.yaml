@@ -1,0 +1,11 @@
+"test_title": "Resume a signed-in extension session from a checkpoint in a fresh tab."
+"run": "2026-12-07T14:10:06.180Z"
+"results":
+  - "step": "1. Open the travel article and click the FOGG assistant."
+    "expected": "Expected: The authenticated chat appears without asking the user to
+      sign in again."
+    "outcome": "fail"
+    "remarks": "Not run."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."

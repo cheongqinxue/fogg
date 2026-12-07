@@ -7,8 +7,8 @@ Read this before every UAT run, then read the full scenario Markdown and any mat
 1. Read repository `AGENTS.md`, this runbook, and the complete scenario under `uat/tests/`.
 2. Inspect `git status --short`; preserve unrelated edits and never stage or clean the user's work.
 3. Identify the starting account, required services, actions, observable pass criteria, and cleanup. If any step could incur provider charges, use a simulation or local fixture. Do not call paid APIs without explicit authorization for that run.
-4. Check existing Docker and host services before starting anything. Reuse healthy FOGG services. For the standard debug environment, use the `fogg-debug` skill. Playwright starts the Svelte dev server when needed.
-5. Verify readiness only with non-mutating checks: Docker service status, agent `/v1/health`, frontend `/`, and frontend proxy `/api/v1/health`. Do not send chat prompts just to check health.
+4. Use the isolated runner for scenarios. It creates disposable Postgres and Redis containers, an isolated API and frontend, and a browser profile that can be restored from a successful prerequisite.
+5. Diagnose readiness with health endpoints and the run's startup log. Read the `# Pre-sequence` reference and its prerequisites before executing a dependent scenario.
 6. Never reset the database, clear user history, remove volumes, or reuse a personal browser profile unless explicitly asked. `uat/lib/extension.ts` creates a disposable Chromium profile for extension tests.
 7. Start the run with `./uat/run.sh tests/<area>/<scenario>.md`. This creates `uat/results/<area>/<scenario>/<run timestamp>/report.yaml` and copies the source Markdown. Use `--overwrite-last` only when explicitly asked to replace the latest report for that scenario. Pass `--headed` when observing the browser live. `--prepare-only` creates the report folder without attempting to run a browser.
 
@@ -37,4 +37,4 @@ artifacts:
     caption: "Screenshot of the first step."
 ```
 
-Report the scenario and exact command, per-step outcomes, artifact directory, any blocker, and services' final state. Preserve database volumes and leave services running unless the user asks for teardown. Do not commit or push unless asked.
+Report the scenario and exact command, per-step outcomes, artifact directory, any blocker, and services' final state. The runner cleans up its disposable services after each scenario. Preserve any existing debug stack. Do not commit or push unless asked.

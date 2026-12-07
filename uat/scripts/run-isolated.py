@@ -1,0 +1,358 @@
+"""Run browser scenarios against disposable services and cache successful prerequisites."""
+
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import ExitStack
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+from uuid import uuid4
+
+from nominatim_fixture import nominatim_fixture
+
+UAT = Path(__file__).resolve().parents[1]
+ROOT = UAT.parent
+TESTS = UAT / "tests"
+STATE = ROOT / ".data" / "uat"
+WEB = "http://127.0.0.1:28081"
+API = "http://127.0.0.1:28080"
+CHECKPOINT_TTL = 3600
+TEMPLE_CAPTURE = TESTS / "extension/add-new-idea.md"
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, cwd=kwargs.pop("cwd", ROOT), check=True, **kwargs)
+
+
+def output(*args):
+    return run(*args, capture_output=True, text=True).stdout.strip()
+
+
+def scenario_path(argument):
+    path = Path(argument)
+    if not path.is_absolute():
+        path = (UAT if argument.startswith("tests/") else ROOT) / path
+    path = path.resolve()
+    if not path.is_relative_to(TESTS) or path.suffix != ".md" or not path.is_file():
+        raise ValueError(f"Scenario must exist under uat/tests: {argument}")
+    return path
+
+
+def scenario_chain(path, parents=()):
+    if path in parents:
+        raise ValueError(f"Circular pre-sequence reference: {path.relative_to(TESTS)}")
+    markdown = path.read_text()
+    section = re.search(r"^# Pre-sequence\s*\n(.*?)(?=^# |\Z)", markdown, re.M | re.S)
+    if section and section[1].strip():
+        reference = section[1].strip()
+        if not re.fullmatch(r"@[\w-]+(?:/[\w-]+)+", reference):
+            raise ValueError("Pre-sequence must contain one @group/scenario reference.")
+        parent = scenario_path(f"tests/{reference[1:]}.md")
+        return [*scenario_chain(parent, (*parents, path)), path]
+    return [path]
+
+
+def wait_for(check, description):
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        if check():
+            return
+        time.sleep(0.5)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
+def healthy():
+    try:
+        with urlopen(f"{API}/v1/health", timeout=1) as response:
+            return response.status == 200
+    except (URLError, TimeoutError):
+        return False
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def container(stack, *args):
+    name = f"fogg-uat-{uuid4().hex}"
+    run("docker", "run", "-d", "--name", name, *args, stdout=subprocess.DEVNULL)
+    stack.callback(subprocess.run, ["docker", "rm", "-fv", name], stdout=subprocess.DEVNULL)
+    return name
+
+
+def port(name, internal):
+    return output("docker", "port", name, f"{internal}/tcp").rsplit(":", 1)[1]
+
+
+def prepare(path, overwrite=False):
+    args = ("--overwrite-last",) if overwrite else ()
+    report = Path(output("node", str(UAT / "scripts/prepare-run.mjs"), str(path), *args))
+    print(f"UAT report: {report / 'report.yaml'}", flush=True)
+    return report
+
+
+def checkpoint_key(chain, image):
+    digest = hashlib.sha256(image.encode())
+    paths = ("agent/src", "frontend", "extensions", "uat/lib", "uat/scripts", "uv.lock")
+    for name in output(
+        "git", "ls-files", "--cached", "--others", "--exclude-standard", "--", *paths
+    ).splitlines():
+        file = ROOT / name
+        if file.is_file():
+            digest.update(name.encode())
+            digest.update(hashlib.sha256(file.read_bytes()).digest())
+    for path in chain:
+        digest.update(str(path.relative_to(TESTS)).encode())
+        digest.update(path.read_bytes())
+    if TEMPLE_CAPTURE in chain:
+        digest.update(nominatim_mode().encode())
+    return digest.hexdigest()
+
+
+def nominatim_mode():
+    """Keep live geocoding opt-in separate from the default local fixture."""
+    return "public" if os.environ.get("UAT_NOMINATIM_LIVE_USER_AGENT", "").strip() else "fixture"
+
+
+def execute(path, options, source, target, image, extension, report):
+    with ExitStack() as stack:
+        scratch = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=STATE)))
+        profile = scratch / "browser"
+        if source:
+            shutil.copytree(source / "browser", profile, symlinks=True)
+            if (source / "captures").exists():
+                shutil.copytree(source / "captures", scratch / ".data/captures")
+        postgres_args = (image,)
+        if source:
+            postgres_args = (
+                "--mount",
+                f"type=bind,source={source / 'postgres.tar'},target=/seed-postgres.tar,readonly",
+                "--entrypoint",
+                "sh",
+                image,
+                "-ec",
+                'tar -xf /seed-postgres.tar -C "$PGDATA"; exec docker-entrypoint.sh postgres',
+            )
+        postgres = container(
+            stack,
+            "-p",
+            "127.0.0.1::5432",
+            "-e",
+            "POSTGRES_USER=fogg",
+            "-e",
+            "POSTGRES_PASSWORD=fogg-uat",
+            "-e",
+            "POSTGRES_DB=fogg",
+            "-e",
+            "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256",
+            *postgres_args,
+        )
+        redis_args = ()
+        if source:
+            redis_args = (
+                "--mount",
+                f"type=bind,source={source / 'dump.rdb'},target=/seed.rdb,readonly",
+                "--entrypoint",
+                "sh",
+                "redis:7-alpine",
+                "-c",
+                "cp /seed.rdb /data/dump.rdb && exec docker-entrypoint.sh redis-server --save ''",
+            )
+        redis = container(
+            stack,
+            "-p",
+            "127.0.0.1::6379",
+            *(redis_args or ("redis:7-alpine", "redis-server", "--save", "")),
+        )
+        pg = ("docker", "exec", postgres)
+        redis_cli = ("docker", "exec", redis, "redis-cli")
+        wait_for(
+            lambda: subprocess.run(
+                (*pg, "pg_isready", "-h", "127.0.0.1", "-U", "fogg"),
+                stdout=subprocess.DEVNULL,
+            ).returncode
+            == 0,
+            "isolated Postgres",
+        )
+        wait_for(
+            lambda: subprocess.run(
+                (*redis_cli, "PING"),
+                capture_output=True,
+            ).stdout.strip()
+            == b"PONG",
+            "isolated Redis",
+        )
+        extension_id = "".join(
+            chr(97 + int(c, 16)) for c in hashlib.sha256(os.fsencode(extension)).hexdigest()[:32]
+        )
+        env = dict(
+            os.environ,
+            AGENT_DATABASE_URL=f"postgresql://fogg:fogg-uat@127.0.0.1:{port(postgres, 5432)}/fogg",
+            REDIS_URL=f"redis://127.0.0.1:{port(redis, 6379)}/0",
+            FOGG_ENV="dev",
+            IDENTITY_BACKEND="password",
+            FOGG_TRACING_ENABLED="false",
+            GOOGLE_MAPS_API_KEY="",
+            TAVILY_API_KEY="",
+            EXA_API_KEY="",
+            FIRECRAWL_API_KEY="",
+            NOMINATIM_PUBLIC_USER_AGENT="",
+            IDEAS_PUBLIC_NOMINATIM_ENABLED="false",
+            OPENAI_BASE_URL="http://127.0.0.1:11434/v1",
+            OPENAI_API_KEY="ollama",
+            FOGG_WEB_AUTH_ORIGIN=WEB,
+            AGENT_API_BASE_URL=API,
+            FRONTEND_WEB_PORT_DEBUG="28081",
+            AGENT_LOG_PATH=str(scratch / "agent.jsonl"),
+            FOGG_EXTENSION_AUTH_CALLBACKS=json.dumps(
+                {
+                    "fogg-chrome": f"https://{extension_id}.chromiumapp.org/fogg-auth",
+                }
+            ),
+            UAT_RUN_DIR=str(report),
+            UAT_EXTENSION_DIR=str(extension),
+            UAT_BROWSER_PROFILE=str(profile),
+        )
+        env.pop("UAT_BASE_URL", None)
+        if path == TEMPLE_CAPTURE:
+            env["IDEAS_PUBLIC_NOMINATIM_ENABLED"] = "true"
+            if nominatim_mode() == "public":
+                env["NOMINATIM_PUBLIC_BASE_URL"] = "https://nominatim.openstreetmap.org"
+                env["NOMINATIM_PUBLIC_USER_AGENT"] = os.environ["UAT_NOMINATIM_LIVE_USER_AGENT"]
+            else:
+                env["NOMINATIM_PUBLIC_BASE_URL"] = stack.enter_context(nominatim_fixture())
+                env["NOMINATIM_PUBLIC_USER_AGENT"] = "Travel Assistant UAT fixture"
+            env["UAT_NOMINATIM_MODE"] = nominatim_mode()
+        with (report / "artifacts/agent-startup.log").open("w") as log:
+            api = subprocess.Popen(
+                [
+                    str(ROOT / ".venv/bin/python"),
+                    "-m",
+                    "uvicorn",
+                    "api.app:app",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "28080",
+                ],
+                cwd=scratch,
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            )
+            stack.callback(stop, api)
+            if healthy() and api.poll() is not None:
+                raise RuntimeError("UAT API port is already occupied")
+            wait_for(lambda: api.poll() is not None or healthy(), "isolated API")
+            if api.poll() is not None:
+                raise RuntimeError(f"Isolated API failed. See {log.name}")
+        driver = Path("scripts") / path.relative_to(TESTS).with_suffix(".spec.ts")
+        if not (UAT / driver).is_file():
+            raise ValueError(f"Missing Playwright driver: {driver}")
+        run("npm", "--prefix", str(UAT), "test", "--", str(driver), *options, env=env)
+        if target:
+            run(
+                "node",
+                "--input-type=module",
+                "-e",
+                "import {parse} from 'yaml'; import {readFileSync} from 'node:fs';"
+                "if (!parse(readFileSync(process.argv[1], 'utf8')).results.every("
+                "step => step.outcome === 'pass')) process.exit(1);",
+                str(report / "report.yaml"),
+                cwd=UAT,
+            )
+            stop(api)
+            with tempfile.TemporaryDirectory(dir=STATE) as staging:
+                snapshot = Path(staging) / "snapshot"
+                snapshot.mkdir(mode=0o700)
+                # PGMQ registers its queue tables as extension members, so a logical
+                # dump can omit them. Snapshot the stopped cluster with the pinned image.
+                run("docker", "stop", postgres, stdout=subprocess.DEVNULL)
+                with (snapshot / "postgres.tar").open("wb") as dump:
+                    run("docker", "cp", f"{postgres}:/var/lib/postgresql/data/.", "-", stdout=dump)
+                run(*redis_cli, "SAVE")
+                run("docker", "cp", f"{redis}:/data/dump.rdb", str(snapshot / "dump.rdb"))
+                if profile.exists():
+                    shutil.copytree(profile, snapshot / "browser", symlinks=True)
+                else:
+                    (snapshot / "browser").mkdir()
+                if (scratch / ".data/captures").exists():
+                    shutil.copytree(scratch / ".data/captures", snapshot / "captures")
+                snapshot.rename(target)
+
+
+def main():
+    path = scenario_path(sys.argv[1])
+    options = sys.argv[2:]
+    overwrite = "--overwrite-last" in options
+    options = [option for option in options if option != "--overwrite-last"]
+    chain = scenario_chain(path)
+    if options == ["--prepare-only"]:
+        prepare(path, overwrite)
+        return
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / "run.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for origin in (API, WEB):
+            with socket.socket() as probe:
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                probe.bind(("127.0.0.1", int(origin.rsplit(":", 1)[1])))
+        run("docker", "compose", "build", "postgres")
+        image = output("docker", "image", "inspect", "fogg-postgres", "--format", "{{.Id}}")
+        extension = STATE / "extension"
+        run(
+            "npm",
+            "--prefix",
+            "extensions",
+            "run",
+            "build:auth",
+            env=dict(
+                os.environ,
+                FOGG_WEB_ORIGIN=WEB,
+                FOGG_API_ORIGIN=API,
+                FOGG_EXTENSION_CLIENT_ID="fogg-chrome",
+                FOGG_EXTENSION_BUILD_DIR=str(extension),
+            ),
+        )
+        source = None
+        for index, item in enumerate(chain):
+            final = item == path
+            target = STATE / checkpoint_key(chain[: index + 1], image)
+            if target.exists() and time.time() - target.stat().st_mtime > CHECKPOINT_TTL:
+                shutil.rmtree(target)
+            if not final and target.is_dir():
+                print(f"Reusing checkpoint for {item.relative_to(TESTS)}", flush=True)
+            else:
+                report = prepare(item, final and overwrite)
+                try:
+                    execute(
+                        item,
+                        options if final else ["--headed"],
+                        source,
+                        None if target.exists() else target,
+                        image,
+                        extension,
+                        report,
+                    )
+                finally:
+                    run("node", str(UAT / "scripts/register-artifacts.mjs"), str(report))
+            source = target
+
+
+if __name__ == "__main__":
+    main()

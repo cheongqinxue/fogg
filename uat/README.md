@@ -21,7 +21,7 @@ This does not change the frontend or extension package dependencies.
 
 ## Run
 
-Start the local FOGG debug stack as described in [`AGENT_RUNBOOK.md`](AGENT_RUNBOOK.md). Playwright starts the Svelte dev server unless `UAT_BASE_URL` is set.
+Run from the repository root with Docker and the project Python, frontend, and extension dependencies installed. The runner builds the Postgres image and the isolated extension, starts disposable Postgres and Redis containers, and uses loopback ports 28080 and 28081 for its API and frontend. Runs in the same checkout execute serially. The regular debug stack is independent. Scenarios that use the model need local Ollama.
 
 ```bash
 ./uat/run.sh tests/extension/signin.md --overwrite-last --headed
@@ -33,7 +33,19 @@ Start the local FOGG debug stack as described in [`AGENT_RUNBOOK.md`](AGENT_RUNB
 ./uat/run.sh tests/extension/signin.md --prepare-only
 ```
 
-Set `UAT_BASE_URL` to use an already-running frontend. `FRONTEND_WEB_PORT_DEBUG` controls the default local frontend port. The frontend's `/api` proxy must point at the local agent, normally using `AGENT_API_BASE_URL` in the root `.env`.
+## Pre-sequence checkpoints
+
+Insert an optional section between Goal and Sequence of Events:
+
+```markdown
+# Pre-sequence
+
+@extension/signin
+```
+
+The reference resolves to `uat/tests/extension/signin.md`. On a cache miss the runner executes the prerequisite and saves a checkpoint only if Playwright and every reported step pass. A cache hit restores a copy of Postgres, Redis, captures, and the Chromium profile into fresh services. The dependent driver opens its own page. It should use the runner-provided profile, as the extension helper does.
+
+Checkpoints live under the gitignored `.data/uat/`. They expire after one hour and are invalidated by changes to the prerequisite chain, relevant source, or Postgres image. Keep these local because the browser profile contains test session credentials. Standalone scenarios always execute their own sequence.
 
 Update one step's result after observing it:
 
@@ -47,10 +59,12 @@ The YAML report contains `test_title`, `run` (ISO datetime), `results` with one 
 
 ## Browser and credentials
 
-Use `lib/extension.ts` for headed extension scenarios. It launches a disposable Chromium profile with `extensions/chrome/dist-auth` and records video into the run's artifact directory. Enable trace only when the scenario cannot expose credentials or other sensitive data. Build that package first with `npm --prefix extensions run build:auth`. Never load or modify a personal browser profile.
+Use `lib/extension.ts` for headed extension scenarios. It launches a disposable Chromium profile with the runner's isolated extension build and records video into the run's artifact directory. Enable trace only when the scenario cannot expose credentials or other sensitive data. Never load or modify a personal browser profile.
 
 Do not put passwords, API keys, session cookies, or other secrets in scenario files, traces, screenshots, test output, or Git.
 
 ## External services and data
 
 Do not call paid Google Maps APIs or live search providers from UAT unless the user explicitly authorizes that specific call. Use the repository's simulation framework or controlled local fixtures for behavior tests. Do not wipe or reset the database automatically; preserve existing local data.
+
+The extension's `add-new-idea` scenario uses local Ollama for enrichment and a loopback Nominatim fixture for geocoding by default. Its synthetic provider ID is for UAT only. For an occasional live check, set `UAT_NOMINATIM_LIVE_USER_AGENT` to an identifying application User-Agent and run the scenario with no concurrent public Nominatim traffic. Follow the [public Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/), including attribution when displaying results. Both modes use Nominatim alone.

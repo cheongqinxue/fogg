@@ -5,13 +5,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const uatRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const extensionPath = resolve(uatRoot, "../extensions/chrome/dist-auth");
+const extensionPath = process.env.UAT_EXTENSION_DIR ?? resolve(uatRoot, "../extensions/chrome/dist-auth");
 
 export type FoggExtensionBrowser = {
   context: BrowserContext;
   extensionId: string;
   close: () => Promise<void>;
   clickShadowElement: (page: import("@playwright/test").Page, selector: string) => Promise<void>;
+  pointerClickShadowElement: (page: Page, selector: string) => Promise<void>;
   readShadowElement: (
     page: import("@playwright/test").Page,
     selector: string,
@@ -33,7 +34,11 @@ export async function launchFoggExtensionBrowser(
 ): Promise<FoggExtensionBrowser> {
   await mkdir(artifactsDir, { recursive: true });
   const recordTrace = options.recordTrace ?? true;
-  const userDataDir = await mkdtemp(resolve(tmpdir(), "fogg-uat-chrome-"));
+  const savedProfile = process.env.UAT_BROWSER_PROFILE;
+  const userDataDir = savedProfile ?? await mkdtemp(resolve(tmpdir(), "fogg-uat-chrome-"));
+  const removeTemporaryProfile = async () => {
+    if (!savedProfile) await rm(userDataDir, { recursive: true, force: true });
+  };
   let context: BrowserContext;
 
   try {
@@ -48,7 +53,7 @@ export async function launchFoggExtensionBrowser(
       recordVideo: { dir: artifactsDir },
     });
   } catch (error) {
-    await rm(userDataDir, { recursive: true, force: true });
+    await removeTemporaryProfile();
     throw error;
   }
 
@@ -135,10 +140,25 @@ export async function launchFoggExtensionBrowser(
       }
     }
 
+    async function pointerClickShadowElement(page: Page, selector: string): Promise<void> {
+      const { session, nodeId } = await resolveShadowElement(page, selector);
+      try {
+        const { quads } = await session.send("DOM.getContentQuads", { nodeId });
+        const quad = quads[0];
+        if (!quad) throw new Error(`FOGG shadow element ${selector} has no visible layout.`);
+        const x = (quad[0] + quad[2] + quad[4] + quad[6]) / 4;
+        const y = (quad[1] + quad[3] + quad[5] + quad[7]) / 4;
+        await page.mouse.click(x, y);
+      } finally {
+        await session.detach();
+      }
+    }
+
     return {
       context,
       extensionId,
       clickShadowElement,
+      pointerClickShadowElement,
       readShadowElement,
       close: async () => {
         try {
@@ -147,16 +167,24 @@ export async function launchFoggExtensionBrowser(
             }
         } finally {
           try {
-            await context.close();
+            if (savedProfile) {
+              const previousPages = context.pages();
+              await context.newPage();
+              await Promise.all(previousPages.map((page) => page.close()));
+            }
           } finally {
-            await rm(userDataDir, { recursive: true, force: true });
+            try {
+              await context.close();
+            } finally {
+              await removeTemporaryProfile();
+            }
           }
         }
       },
     };
   } catch (error) {
     await context.close();
-    await rm(userDataDir, { recursive: true, force: true });
+    await removeTemporaryProfile();
     throw error;
   }
 }

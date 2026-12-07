@@ -1,0 +1,54 @@
+"test_title": "To sign in to the platform from the extension."
+"run": "2026-12-07T14:35:37.676Z"
+"results":
+  - "step": "1. User navigates to \"https://www.gltjp.com/en/article/item/20174/\""
+    "expected": "Expected: None"
+    "outcome": "pass"
+    "remarks": "The page loaded with HTTP 200. The scenario specifies no further
+      expected result for navigation."
+  - "step": "2. User activates the extension."
+    "expected": "Expected: The assistant appears in the bottom right corner of the screen"
+    "outcome": "pass"
+    "remarks": "The airport-style flip-panel assistant appeared at the bottom-right.
+      Screenshot: artifacts/step-02.png."
+  - "step": "3. User clicks on the assistant"
+    "expected": "Expected: when the user clicks on the assistant, an empty popup
+      with a login button appears."
+    "outcome": "pass"
+    "remarks": "The assistant dialogue opened and displayed its sign-in action.
+      Screenshot: artifacts/step-03.png."
+  - "step": "4. User clicks on the login button"
+    "expected": "Expected: when the user clicks on that button, he is redirected to
+      the login screen for the travel agent."
+    "outcome": "pass"
+    "remarks": "Extension sign-in opened the FOGG login page at
+      http://127.0.0.1:28081. Screenshot: artifacts/step-04.png."
+  - "step": "5. User enters login credentials"
+    "expected": "Expected: the user enters login credentials and logs in successfully."
+    "outcome": "pass"
+    "remarks": "Login returned to the extension and opened its authenticated chat
+      view. Screenshot: artifacts/step-05.png."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/step-02.png"
+    "caption": "Screenshot showing the FOGG assistant on the scenario page."
+  - "path": "artifacts/step-03.png"
+    "caption": "Screenshot showing the assistant dialogue and sign-in action."
+  - "path": "artifacts/step-04.png"
+    "caption": "Screenshot of the FOGG login page opened from the extension."
+  - "path": "artifacts/step-05.png"
+    "caption": "Screenshot showing the extension's authenticated chat view after login."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Playwright or diagnostic artifact generated during the run."
+  - "path": "artifacts/auth-http-events.jsonl"
+    "caption": "Sanitized auth request paths and HTTP status codes; contains no
+      request bodies or tokens."
+  - "path": "artifacts/page@562f86d41d66ba1db6cd14d7f8757118.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@a60d0a81c1eafee0f36f9b958a0666f8.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@fa857da080b285e608e0b30a7717c972.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."

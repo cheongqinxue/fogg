@@ -9,9 +9,9 @@ const workspaceRoot = searchForWorkspaceRoot(appDirectory);
 
 export default defineConfig(({ mode }) => {
   const repoEnv = loadEnv(mode, repositoryRoot, "");
-  const agentTarget = (repoEnv.AGENT_API_BASE_URL || "http://127.0.0.1:18080").replace(/\/$/, "");
-  const debugPort = Number(repoEnv.FRONTEND_WEB_PORT_DEBUG ?? 8081);
-  const webOrigin = (repoEnv.FOGG_WEB_AUTH_ORIGIN || (mode === "production" ? "" : `http://127.0.0.1:${debugPort}`)).replace(/\/$/, "");
+  const agentTarget = (process.env.AGENT_API_BASE_URL || repoEnv.AGENT_API_BASE_URL || "http://127.0.0.1:18080").replace(/\/$/, "");
+  const debugPort = Number(process.env.FRONTEND_WEB_PORT_DEBUG ?? repoEnv.FRONTEND_WEB_PORT_DEBUG ?? 8081);
+  const webOrigin = (process.env.FOGG_WEB_AUTH_ORIGIN || repoEnv.FOGG_WEB_AUTH_ORIGIN || (mode === "production" ? "" : `http://127.0.0.1:${debugPort}`)).replace(/\/$/, "");
   const apiProxy = {
     "/api": {
       target: agentTarget,

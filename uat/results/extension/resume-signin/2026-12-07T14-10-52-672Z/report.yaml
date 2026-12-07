@@ -1,0 +1,21 @@
+"test_title": "Resume a signed-in extension session from a checkpoint in a fresh tab."
+"run": "2026-12-07T14:10:52.672Z"
+"results":
+  - "step": "1. Open the travel article and click the FOGG assistant."
+    "expected": "Expected: The authenticated chat appears without asking the user to
+      sign in again."
+    "outcome": "pass"
+    "remarks": "Opened authenticated chat in a fresh tab without entering credentials."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/page@3e5daccdb611f5fe67c2f5300faa5825.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@c061ebdc7ca992978f02914f1ac6b40e.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@eeec7afb20f9c2598890f293a9d5d1a8.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."

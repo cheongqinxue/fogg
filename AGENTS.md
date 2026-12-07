@@ -8,7 +8,7 @@ Read this file first for repo layout, entrypoints, and where human-facing docs l
 
 ## What this repo is
 
-FOGG is a travel-agent project.
+Travel Assistant is the product name. FOGG is the internal project codename. Use Travel Assistant in user-facing copy and project descriptions. Existing repository and tooling identifiers may retain FOGG.
 
 | Area | Path | Status |
 |------|------|--------|
@@ -103,7 +103,7 @@ Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv r
 
 ### Browser UAT
 
-Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to start and verify the debug stack and optionally run a named scenario. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Keep these user journeys separate from `benchmarks/`; do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
+Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to prepare the debug stack or run a named scenario with disposable services and reusable pre-sequence checkpoints. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Keep these user journeys separate from `benchmarks/`; do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
 
 ## Configuration
 

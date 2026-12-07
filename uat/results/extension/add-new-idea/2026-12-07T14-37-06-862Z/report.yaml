@@ -1,0 +1,78 @@
+"test_title": "Save a photo of Zenkōji Temple as a travel idea from the browser
+  extension and verify that it is stored, linked to the temple, and shown in the
+  conversation history."
+"run": "2026-12-07T14:37:06.862Z"
+"results":
+  - "step": "1. Open \"https://www.gltjp.com/en/article/item/20174/\" in a fresh tab
+      and wait for the page to finish loading."
+    "expected": "Expected: The travel article loads and its images are available."
+    "outcome": "pass"
+    "remarks": "The article loaded and contains images."
+  - "step": "2. Enable the Travel Assistant extension if the assistant is absent."
+    "expected": "Expected: The split-flap assistant appears in the bottom right
+      corner. The extension remains signed in."
+    "outcome": "pass"
+    "remarks": "The split-flap assistant opened authenticated chat."
+  - "step": "3. Scroll to the Zenkōji Temple photo and hover over the photo."
+    "expected": "Expected: The extension highlights the photo or its containing link
+      and displays a Save idea control."
+    "outcome": "pass"
+    "remarks": "The temple photo showed the extension's Save idea control."
+  - "step": "4. Click \"Save idea\" on the photo highlight."
+    "expected": "Expected: The assistant acknowledges the save without asking the
+      user to sign in or enter a caption."
+    "outcome": "fail"
+    "remarks": "Error:
+      \e[2mexpect(\e[22m\e[31mreceived\e[39m\e[2m).\e[22mtoBe\e[2m(\e[22m\e[32m\
+      expected\e[39m\e[2m) // Object.is equality\e[22m
+
+
+      Expected: \e[32mfalse\e[39m
+
+      Received: \e[31mtrue\e[39m
+
+
+      Call Log:
+
+      - Timeout 10000ms exceeded while waiting on the predicate"
+  - "step": "5. Query the isolated Postgres database for the capture in the
+      signed-in account's `ideas` table."
+    "expected": "Expected: Exactly one new idea contains the hosting article URL and
+      captured page context. For a standalone photo, the record is an image with
+      the selected media URL. For a linked photo, the record is a link to its
+      target. The record enters background processing after the save."
+    "outcome": "fail"
+    "remarks": "Blocked by step 4."
+  - "step": "6. Wait for background enrichment, then query `idea_places` joined to
+      `places` by account and place ID for the saved idea."
+    "expected": "Expected: The idea has a persisted association with the canonical
+      Zenkōji Temple place in Nagano, Japan. The linked place identifies the
+      temple itself and has coordinates resolved through Nominatim. A location
+      name in the enrichment payload alone does not satisfy this check."
+    "outcome": "fail"
+    "remarks": "Blocked by step 4."
+  - "step": "7. Open the assistant chat, then reload the article and reopen the chat."
+    "expected": "Expected: The conversation contains one persisted idea capture
+      notification for the new idea, with the source and a preview. It survives
+      reload and appears as a notification rather than a message authored by the
+      user."
+    "outcome": "fail"
+    "remarks": "Blocked by step 4."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/page@3f5e97d87fb95c3c4eaba79182e85087.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@83d45e8e5dc273f082c8cf1c20eccb5f.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-add-new-idea-capture-a-temple-photo-as-\
+      an-idea-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/step-4-failure.png"
+    "caption": "Screenshot evidence: step-4-failure.png."
+  - "path": "artifacts/temple-hover.png"
+    "caption": "Screenshot evidence: temple-hover.png."

@@ -17,9 +17,7 @@ Use this skill when asked to run a browser acceptance scenario or prepare the lo
 
 ## Start and verify the stack
 
-Follow the project [`fogg-debug`](../fogg-debug/SKILL.md) workflow. Check existing services and ports first; reuse healthy FOGG services. Start Docker dependencies, host agent with reload, and Svelte dev server. Build the custom Postgres image when it is missing, stale relative to `docker/postgres/Dockerfile`, or a fresh database is requested. The current schema needs PostGIS, pgvector, and PGMQ installed in that image.
-
-Verify Docker health, `http://127.0.0.1:18080/v1/health`, the frontend root, the frontend `/api/v1/health` proxy, and Phoenix before running the browser scenario. If startup fails, inspect service logs and resolve local setup or infrastructure issues. Reset or delete database data only when the user explicitly authorizes it. Never call paid provider APIs without explicit authorization for that run.
+For an invocation without a scenario, follow [`fogg-debug`](../fogg-debug/SKILL.md) and list the available scenarios. For a named scenario, use the isolated runner below. It provisions its own API, frontend, Postgres, and Redis, and resolves any `# Pre-sequence` checkpoints. Never call paid provider APIs or reset the regular development database without explicit authorization.
 
 ## Execute the scenario
 
@@ -42,4 +40,4 @@ Classify each failure as UAT driver/infrastructure, unavailable or misconfigured
 - Do not change scenario expectations to make a run pass. Do not repeatedly rerun without a change that addresses the diagnosed cause.
 - When a scenario is blocked, mark unrun steps as failures with the blocking reason in `remarks`.
 
-Leave the debug stack running unless the user asks to stop it. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.
+The runner cleans up isolated services automatically. Leave any debug stack running unless the user asks to stop it. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.

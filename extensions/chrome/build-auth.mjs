@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 function getOrigin(name, fallback) {
   const url = new URL(process.env[name] ?? fallback);
@@ -30,7 +31,9 @@ manifest.externally_connectable = {
   matches: [`${new URL(webOrigin).protocol}//${new URL(webOrigin).hostname}/*`],
 };
 
-const outdir = new URL('./dist-auth/', import.meta.url);
+const outdir = process.env.FOGG_EXTENSION_BUILD_DIR
+  ? pathToFileURL(resolve(process.env.FOGG_EXTENSION_BUILD_DIR) + '/')
+  : new URL('./dist-auth/', import.meta.url);
 await rm(outdir, { recursive: true, force: true });
 await build({
   absWorkingDir: fileURLToPath(new URL('./', import.meta.url)),
