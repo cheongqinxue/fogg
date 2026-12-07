@@ -6,7 +6,15 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_serializer, field_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 IdeaKind = Literal["page", "link", "image", "video", "place"]
 IdeaStatus = Literal[
@@ -48,7 +56,24 @@ class IdeaEnrichment(BaseModel):
     caption: str | None = Field(default=None, max_length=2_000)
     location_name: str | None = Field(default=None, max_length=300)
     location_country: str | None = Field(default=None, max_length=100)
+    location_country_code: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
+    location_region: str | None = Field(default=None, max_length=300)
+    location_kind: str | None = Field(default=None, max_length=100)
     confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class IdeaEnrichmentResult(IdeaEnrichment):
+    """Enrichment plus the worker's durable place-linking outcome."""
+
+    location_resolution: Literal["not_requested", "not_found", "linked"] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_legacy_ambiguity(cls, value: Any) -> Any:
+        """Read old ambiguous records as the current unresolved outcome."""
+        if isinstance(value, dict) and value.get("location_resolution") == "ambiguous":
+            return {**value, "location_resolution": "not_found"}
+        return value
 
 
 class PromptInjectionVerdict(BaseModel):
@@ -69,13 +94,13 @@ class Idea(BaseModel):
     status: IdeaStatus
     source_context: str | None = None
     check_result: dict[str, Any] = Field(default_factory=dict)
-    enrichment_result: IdeaEnrichment = Field(default_factory=IdeaEnrichment)
+    enrichment_result: IdeaEnrichmentResult = Field(default_factory=IdeaEnrichmentResult)
     failure_reason: str | None = None
     created_at: datetime
     updated_at: datetime
 
     @field_serializer("enrichment_result")
-    def serialize_enrichment(self, result: IdeaEnrichment) -> dict[str, Any]:
+    def serialize_enrichment(self, result: IdeaEnrichmentResult) -> dict[str, Any]:
         """Preserve missing enrichment fields, including the initial empty JSON object."""
         return result.model_dump(exclude_unset=True)
 
@@ -93,7 +118,7 @@ class IdeaInboxItem(BaseModel):
     metadata: dict[str, str] = Field(default_factory=dict)
     status: IdeaStatus
     failure_reason: str | None = None
-    enrichment: IdeaEnrichment = Field(default_factory=IdeaEnrichment)
+    enrichment: IdeaEnrichmentResult = Field(default_factory=IdeaEnrichmentResult)
     created_at: datetime
     updated_at: datetime
 

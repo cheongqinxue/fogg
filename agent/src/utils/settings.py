@@ -71,6 +71,9 @@ class AppSettings(BaseSettings):
     nominatim_public_base_url: str = Field(
         default="https://nominatim.openstreetmap.org", validation_alias="NOMINATIM_PUBLIC_BASE_URL"
     )
+    ideas_public_nominatim_enabled: bool = Field(
+        default=False, validation_alias="IDEAS_PUBLIC_NOMINATIM_ENABLED"
+    )
 
     # Google Maps
     google_maps_api_key: str = Field(default="", validation_alias="GOOGLE_MAPS_API_KEY")
