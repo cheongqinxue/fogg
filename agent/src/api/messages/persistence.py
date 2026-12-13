@@ -3,10 +3,9 @@
 from typing import Any
 from uuid import UUID
 
+from backend.messages import append_messages
 from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.messages import BaseMessage
-
-from backend.messages import append_messages
 
 
 class MessagePersistenceHandler(AsyncCallbackHandler):
@@ -47,7 +46,13 @@ class MessagePersistenceHandler(AsyncCallbackHandler):
                     isinstance(message, BaseMessage) for message in messages
                 ):
                     raise TypeError("Completed graph messages must be LangChain messages")
-                await append_messages(messages)
+                archived = [
+                    message
+                    for message in messages
+                    if message.additional_kwargs.get("lc_source") != "memory_recall"
+                ]
+                if archived:
+                    await append_messages(archived)
 
     async def on_chain_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
         self._runs.discard(run_id)

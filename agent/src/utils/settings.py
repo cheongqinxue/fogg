@@ -71,8 +71,29 @@ class AppSettings(BaseSettings):
     nominatim_public_base_url: str = Field(
         default="https://nominatim.openstreetmap.org", validation_alias="NOMINATIM_PUBLIC_BASE_URL"
     )
+    nominatim_local_base_url: str = Field(default="", validation_alias="NOMINATIM_LOCAL_BASE_URL")
+    nominatim_local_user_agent: str = Field(
+        default="TravelAssistant/1.0", validation_alias="NOMINATIM_LOCAL_USER_AGENT"
+    )
     ideas_public_nominatim_enabled: bool = Field(
         default=False, validation_alias="IDEAS_PUBLIC_NOMINATIM_ENABLED"
+    )
+    memory_public_nominatim_enabled: bool = Field(
+        default=False, validation_alias="MEMORY_PUBLIC_NOMINATIM_ENABLED"
+    )
+    messages_private_nominatim_enabled: bool = Field(
+        default=False, validation_alias="MESSAGES_PRIVATE_NOMINATIM_ENABLED"
+    )
+    geolm_enabled: bool = Field(default=True, validation_alias="GEOLM_ENABLED")
+    geolm_recognition_model: str = Field(
+        default="knowledge-computing/geolm-base-toponym-recognition",
+        validation_alias="GEOLM_RECOGNITION_MODEL",
+    )
+    geolm_linking_model: str = Field(
+        default="knowledge-computing/geolm-base-cased", validation_alias="GEOLM_LINKING_MODEL"
+    )
+    geolm_min_similarity: float = Field(
+        default=0.55, ge=-1.0, le=1.0, validation_alias="GEOLM_MIN_SIMILARITY"
     )
 
     # Google Maps

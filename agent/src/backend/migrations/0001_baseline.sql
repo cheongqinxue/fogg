@@ -453,6 +453,23 @@ CREATE INDEX places_point_geography_idx ON places USING gist ((point_geometry::g
 CREATE INDEX places_point_geometry_idx ON places USING gist (point_geometry);
 CREATE INDEX places_boundary_geometry_idx ON places USING gist (boundary_geometry);
 
+CREATE TABLE place_aliases (
+    account_id UUID NOT NULL,
+    place_id UUID NOT NULL,
+    alias TEXT NOT NULL CHECK (btrim(alias) <> ''),
+    alias_key TEXT NOT NULL CHECK (btrim(alias_key) <> ''),
+    PRIMARY KEY (account_id, place_id, alias_key),
+    FOREIGN KEY (account_id, place_id) REFERENCES places(account_id, place_id) ON DELETE CASCADE
+);
+
+COMMENT ON TABLE place_aliases IS 'Alternate names attached to confirmed account-owned places.';
+COMMENT ON COLUMN place_aliases.account_id IS 'Owning account of the referenced place.';
+COMMENT ON COLUMN place_aliases.place_id IS 'Saved place to which this alternate name belongs.';
+COMMENT ON COLUMN place_aliases.alias IS 'Original alternate name supplied by the place source.';
+COMMENT ON COLUMN place_aliases.alias_key IS 'Unicode-normalized and case-folded key for exact name lookup.';
+
+CREATE INDEX place_aliases_account_key_idx ON place_aliases (account_id, alias_key, place_id);
+
 CREATE TABLE place_notes (
     note_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     account_id UUID NOT NULL,

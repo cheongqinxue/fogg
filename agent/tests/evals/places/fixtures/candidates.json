@@ -1,0 +1,526 @@
+{
+  "attribution": "Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright",
+  "normalization": "Each candidate was emitted by backend.places.providers.nominatim._candidate from a captured Nominatim JSON response; point and boundary are omitted because neither model consumes them. Model-visible scalar fields are production-derived.",
+  "regions": [
+    {
+      "mention": "Cambridge",
+      "query": {
+        "q": "Cambridge",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:16Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Cambridge",
+          "country_code": "GB",
+          "parent_region": "Cambridgeshire",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:295355"
+        },
+        {
+          "name": "Cambridge",
+          "country_code": "GB",
+          "parent_region": "Cambridgeshire",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "node:20971094"
+        },
+        {
+          "name": "Cambridge",
+          "country_code": "US",
+          "parent_region": "Middlesex County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1933745"
+        },
+        {
+          "name": "Cambridge",
+          "country_code": "CA",
+          "parent_region": "Region of Waterloo",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2062152"
+        },
+        {
+          "name": "Cambridge",
+          "country_code": "US",
+          "parent_region": "Henry County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:124865"
+        }
+      ]
+    },
+    {
+      "mention": "Florence",
+      "query": {
+        "q": "Florence",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:44Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Firenze",
+          "country_code": "IT",
+          "parent_region": "Toscana",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:42602"
+        },
+        {
+          "name": "Florence",
+          "country_code": "US",
+          "parent_region": "Lauderdale County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:111033"
+        },
+        {
+          "name": "Florence County",
+          "country_code": "US",
+          "parent_region": "Wisconsin",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:536034"
+        },
+        {
+          "name": "Florence",
+          "country_code": "US",
+          "parent_region": "Florence County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:194144"
+        },
+        {
+          "name": "Florence",
+          "country_code": "US",
+          "parent_region": "Boone County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:130854"
+        }
+      ]
+    },
+    {
+      "mention": "Hakuba",
+      "query": {
+        "q": "Hakuba",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:10Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "name": "白馬村",
+          "country_code": "JP",
+          "parent_region": "北安曇郡",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:4759944"
+        }
+      ]
+    },
+    {
+      "mention": "Hamilton",
+      "query": {
+        "q": "Hamilton",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:32Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Hamilton",
+          "country_code": "CA",
+          "parent_region": "Ontario",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:7034910"
+        },
+        {
+          "name": "Hamilton County",
+          "country_code": "US",
+          "parent_region": "Texas",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1836993"
+        },
+        {
+          "name": "Hamilton City",
+          "country_code": "NZ",
+          "parent_region": "Waikato",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2595124"
+        },
+        {
+          "name": "Hamilton County",
+          "country_code": "US",
+          "parent_region": "Ohio",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:104784"
+        },
+        {
+          "name": "Hamilton County",
+          "country_code": "US",
+          "parent_region": "Illinois",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1800956"
+        }
+      ]
+    },
+    {
+      "mention": "Paris",
+      "query": {
+        "q": "Paris",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:13Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "name": "Paris",
+          "country_code": "FR",
+          "parent_region": "Île-de-France",
+          "kind": "suburb",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:7444"
+        },
+        {
+          "name": "Paris",
+          "country_code": "FR",
+          "parent_region": "Île-de-France",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:71525"
+        },
+        {
+          "name": "Paris",
+          "country_code": "US",
+          "parent_region": "Lamar County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:115357"
+        },
+        {
+          "name": "Paris",
+          "country_code": "FR",
+          "parent_region": "Île-de-France",
+          "kind": "city_district",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1641193"
+        }
+      ]
+    },
+    {
+      "mention": "Richmond",
+      "query": {
+        "q": "Richmond",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:20Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Richmond",
+          "country_code": "US",
+          "parent_region": "Virginia",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:3864712"
+        },
+        {
+          "name": "Richmond",
+          "country_code": "CA",
+          "parent_region": "Metro Vancouver Regional District",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2221097"
+        },
+        {
+          "name": "Richmond County",
+          "country_code": "US",
+          "parent_region": "North Carolina",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2528737"
+        },
+        {
+          "name": "London Borough of Richmond upon Thames",
+          "country_code": "GB",
+          "parent_region": "Greater London",
+          "kind": "city_district",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:151795"
+        },
+        {
+          "name": "Richmond",
+          "country_code": "GB",
+          "parent_region": "Greater London",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "node:21099164"
+        }
+      ]
+    },
+    {
+      "mention": "San Jose",
+      "query": {
+        "q": "San Jose",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:36Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "San Jose",
+          "country_code": "US",
+          "parent_region": "Santa Clara County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:112143"
+        },
+        {
+          "name": "Área Metropolitana de San José",
+          "country_code": "CR",
+          "parent_region": "San José",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:19827540"
+        },
+        {
+          "name": "San Jose",
+          "country_code": "US",
+          "parent_region": "Mason County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:126211"
+        },
+        {
+          "name": "San Jose",
+          "country_code": "PH",
+          "parent_region": "Nueva Ecija",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:17685368"
+        },
+        {
+          "name": "San Jose de Buenavista",
+          "country_code": "PH",
+          "parent_region": "Antique",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:3279598"
+        }
+      ]
+    },
+    {
+      "mention": "Santiago",
+      "query": {
+        "q": "Santiago",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:40Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Santiago",
+          "country_code": "CR",
+          "parent_region": "Paraíso",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:6282288"
+        },
+        {
+          "name": "Santiago",
+          "country_code": "CL",
+          "parent_region": "Provincia de Santiago",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "node:50016356"
+        },
+        {
+          "name": "Santiago de Cuba",
+          "country_code": "CU",
+          "parent_region": null,
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:5919053"
+        },
+        {
+          "name": "Santiago",
+          "country_code": "DO",
+          "parent_region": null,
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:7380638"
+        },
+        {
+          "name": "Santiago",
+          "country_code": "BR",
+          "parent_region": "Rio Grande do Sul",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:242308"
+        }
+      ]
+    },
+    {
+      "mention": "Springfield",
+      "query": {
+        "q": "Springfield",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:24Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Springfield",
+          "country_code": "US",
+          "parent_region": "Sangamon County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:126326"
+        },
+        {
+          "name": "Springfield",
+          "country_code": "US",
+          "parent_region": "Hampden County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1181618"
+        },
+        {
+          "name": "Springfield",
+          "country_code": "US",
+          "parent_region": "Greene County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:141244"
+        },
+        {
+          "name": "Springfield",
+          "country_code": "US",
+          "parent_region": "Clark County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:182868"
+        },
+        {
+          "name": "Springfield",
+          "country_code": "US",
+          "parent_region": "Lane County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:186721"
+        }
+      ]
+    },
+    {
+      "mention": "Victoria",
+      "query": {
+        "q": "Victoria",
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "polygon_geojson": "1",
+        "limit": "5"
+      },
+      "captured_at_utc": "2026-12-10T08:14:28Z",
+      "source": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "TravelAssistant-model-eval/1.0 (https://github.com/cheongqinxue/fogg)",
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "name": "Victoria",
+          "country_code": "AU",
+          "parent_region": null,
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2316741"
+        },
+        {
+          "name": "Victoria",
+          "country_code": "CA",
+          "parent_region": "Capital Regional District",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:2221062"
+        },
+        {
+          "name": "Victoria County",
+          "country_code": "US",
+          "parent_region": "Texas",
+          "kind": "region",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:1828436"
+        },
+        {
+          "name": "Victoria",
+          "country_code": "US",
+          "parent_region": "Victoria County",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "relation:6587525"
+        },
+        {
+          "name": "Victoria",
+          "country_code": "SC",
+          "parent_region": "Bel Air",
+          "kind": "locality",
+          "provider": "nominatim_public",
+          "provider_place_id": "node:4547527878"
+        }
+      ]
+    }
+  ]
+}

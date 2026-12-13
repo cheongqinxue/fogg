@@ -52,11 +52,15 @@ def test_resolution_schema_reads_legacy_ambiguous_as_not_found() -> None:
 async def test_judge_selects_cross_language_match_including_single_candidate(
     mention: PlaceMention, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    candidate = _candidate()
+    candidate = _candidate().model_copy(update={"aliases": ("Zenkō-ji",)})
     monkeypatch.setattr("backend.ideas.worker.find_saved_places", AsyncMock(return_value=()))
     monkeypatch.setattr(
         "backend.ideas.worker.get_settings",
-        lambda: Mock(ideas_public_nominatim_enabled=True, nominatim_public_user_agent="UAT"),
+        lambda: Mock(
+            geolm_enabled=True,
+            ideas_public_nominatim_enabled=True,
+            nominatim_public_user_agent="UAT",
+        ),
     )
     provider = Mock(find_candidates=AsyncMock(return_value=(candidate,)))
     monkeypatch.setattr("backend.ideas.worker.PublicNominatimGeocoder", lambda: provider)
@@ -69,6 +73,7 @@ async def test_judge_selects_cross_language_match_including_single_candidate(
     model.ainvoke.assert_awaited_once()
     prompt = model.ainvoke.await_args.args[0][1].content
     assert "Zenkōji Temple" in prompt and "善光寺" in prompt
+    assert '"aliases": ["Zenkō-ji"]' in prompt
 
 
 async def test_judge_can_reject_single_wrong_candidate(
@@ -77,7 +82,11 @@ async def test_judge_can_reject_single_wrong_candidate(
     monkeypatch.setattr("backend.ideas.worker.find_saved_places", AsyncMock(return_value=()))
     monkeypatch.setattr(
         "backend.ideas.worker.get_settings",
-        lambda: Mock(ideas_public_nominatim_enabled=True, nominatim_public_user_agent="UAT"),
+        lambda: Mock(
+            geolm_enabled=True,
+            ideas_public_nominatim_enabled=True,
+            nominatim_public_user_agent="UAT",
+        ),
     )
     monkeypatch.setattr(
         "backend.ideas.worker.PublicNominatimGeocoder",
@@ -94,7 +103,11 @@ async def test_unknown_judge_id_is_unresolved(
     monkeypatch.setattr("backend.ideas.worker.find_saved_places", AsyncMock(return_value=()))
     monkeypatch.setattr(
         "backend.ideas.worker.get_settings",
-        lambda: Mock(ideas_public_nominatim_enabled=True, nominatim_public_user_agent="UAT"),
+        lambda: Mock(
+            geolm_enabled=True,
+            ideas_public_nominatim_enabled=True,
+            nominatim_public_user_agent="UAT",
+        ),
     )
     monkeypatch.setattr(
         "backend.ideas.worker.PublicNominatimGeocoder",
@@ -115,7 +128,11 @@ async def test_country_and_stable_id_are_hard_candidate_requirements(
     monkeypatch.setattr("backend.ideas.worker.find_saved_places", AsyncMock(return_value=()))
     monkeypatch.setattr(
         "backend.ideas.worker.get_settings",
-        lambda: Mock(ideas_public_nominatim_enabled=True, nominatim_public_user_agent="UAT"),
+        lambda: Mock(
+            geolm_enabled=True,
+            ideas_public_nominatim_enabled=True,
+            nominatim_public_user_agent="UAT",
+        ),
     )
     monkeypatch.setattr(
         "backend.ideas.worker.PublicNominatimGeocoder",
@@ -133,7 +150,11 @@ async def test_place_resolution_retries_transient_provider_failure(
     monkeypatch.setattr("backend.ideas.worker.find_saved_places", AsyncMock(return_value=()))
     monkeypatch.setattr(
         "backend.ideas.worker.get_settings",
-        lambda: Mock(ideas_public_nominatim_enabled=True, nominatim_public_user_agent="UAT"),
+        lambda: Mock(
+            geolm_enabled=True,
+            ideas_public_nominatim_enabled=True,
+            nominatim_public_user_agent="UAT",
+        ),
     )
     monkeypatch.setattr(
         "backend.ideas.worker.PublicNominatimGeocoder",

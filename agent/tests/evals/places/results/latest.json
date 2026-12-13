@@ -1,0 +1,5577 @@
+{
+  "created_at_utc": "2026-12-10T08:28:23.412146+00:00",
+  "models": {
+    "geolm": "/home/cheong/Desktop/Work/fogg/.data/geolm-eval/hub/models--knowledge-computing--geolm-base-cased/snapshots/573c73484b982072b1e8ebd1433086bfee880bc0",
+    "lfm": "lfm3:1.7b via http://127.0.0.1:11434/v1"
+  },
+  "rows": [
+    {
+      "mention": "Cambridge",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Cambridge.",
+      "context_chars": 31,
+      "geolm_context_crop": "I spent a weekend in Cambridge.",
+      "geolm_crop_chars": 31,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:295355": 0.958577,
+        "node:20971094": 0.958577,
+        "relation:1933745": 0.95052,
+        "relation:2062152": 0.94206,
+        "relation:124865": 0.94396
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Cambridge. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 149,
+      "geolm_context_crop": "I spent a weekend in Cambridge. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 149,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:295355": 0.961352,
+        "node:20971094": 0.961352,
+        "relation:1933745": 0.950601,
+        "relation:2062152": 0.944111,
+        "relation:124865": 0.945812
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Cambridge with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 183,
+      "geolm_context_crop": "I spent a weekend in Cambridge with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 183,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:295355": 0.960748,
+        "node:20971094": 0.960748,
+        "relation:1933745": 0.957609,
+        "relation:2062152": 0.950483,
+        "relation:124865": 0.953509
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:20971094",
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Cambridge. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 703,
+      "geolm_context_crop": "I spent a weekend in Cambridge. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:295355": 0.95953,
+        "node:20971094": 0.95953,
+        "relation:1933745": 0.956751,
+        "relation:2062152": 0.951226,
+        "relation:124865": 0.952294
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In the United Kingdom, I visited Cambridge.",
+      "context_chars": 43,
+      "geolm_context_crop": "In the United Kingdom, I visited Cambridge.",
+      "geolm_crop_chars": 43,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "geolm_scores": {
+        "relation:295355": 0.970307,
+        "node:20971094": 0.970307,
+        "relation:1933745": 0.945759,
+        "relation:2062152": 0.938117,
+        "relation:124865": 0.938972
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:20971094",
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Cambridgeshire, England, I visited Cambridge.",
+      "context_chars": 48,
+      "geolm_context_crop": "In Cambridgeshire, England, I visited Cambridge.",
+      "geolm_crop_chars": 48,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "geolm_scores": {
+        "relation:295355": 0.864046,
+        "node:20971094": 0.864046,
+        "relation:1933745": 0.826914,
+        "relation:2062152": 0.813814,
+        "relation:124865": 0.812917
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:20971094",
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited King’s College Chapel in Cambridge.",
+      "context_chars": 45,
+      "geolm_context_crop": "I visited King’s College Chapel in Cambridge.",
+      "geolm_crop_chars": 45,
+      "geolm_query_tokens_before_limit": 12,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "geolm_scores": {
+        "relation:295355": 0.956295,
+        "node:20971094": 0.956295,
+        "relation:1933745": 0.935285,
+        "relation:2062152": 0.926129,
+        "relation:124865": 0.92616
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:295355",
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited King’s College Chapel in Cambridge, Cambridgeshire, England.",
+      "context_chars": 70,
+      "geolm_context_crop": "I visited King’s College Chapel in Cambridge, Cambridgeshire, England.",
+      "geolm_crop_chars": 70,
+      "geolm_query_tokens_before_limit": 16,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:295355",
+        "node:20971094",
+        "relation:1933745",
+        "relation:2062152",
+        "relation:124865"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:295355",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:20971094",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Cambridgeshire",
+          "country_code": "GB"
+        },
+        {
+          "id": "relation:1933745",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Middlesex County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2062152",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Region of Waterloo",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:124865",
+          "name": "Cambridge",
+          "kind": "locality",
+          "parent_region": "Henry County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "geolm_scores": {
+        "relation:295355": 0.959754,
+        "node:20971094": 0.959754,
+        "relation:1933745": 0.93543,
+        "relation:2062152": 0.919022,
+        "relation:124865": 0.924561
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:20971094",
+      "lfm_error": null,
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Florence",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Florence.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in Florence.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:42602": 0.813812,
+        "relation:111033": 0.92294,
+        "relation:536034": 0.89201,
+        "relation:194144": 0.927575,
+        "relation:130854": 0.910284
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Florence. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in Florence. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:42602": 0.80966,
+        "relation:111033": 0.930682,
+        "relation:536034": 0.899654,
+        "relation:194144": 0.935365,
+        "relation:130854": 0.918613
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Florence with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in Florence with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:42602": 0.80645,
+        "relation:111033": 0.923045,
+        "relation:536034": 0.892768,
+        "relation:194144": 0.925943,
+        "relation:130854": 0.909768
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Florence. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in Florence. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:42602": 0.806515,
+        "relation:111033": 0.92511,
+        "relation:536034": 0.89176,
+        "relation:194144": 0.929073,
+        "relation:130854": 0.910996
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In Italy, I visited Florence.",
+      "context_chars": 29,
+      "geolm_context_crop": "In Italy, I visited Florence.",
+      "geolm_crop_chars": 29,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "geolm_scores": {
+        "relation:42602": 0.828224,
+        "relation:111033": 0.890587,
+        "relation:536034": 0.863387,
+        "relation:194144": 0.893781,
+        "relation:130854": 0.875787
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:42602",
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Tuscany, Italy, I visited Florence.",
+      "context_chars": 38,
+      "geolm_context_crop": "In Tuscany, Italy, I visited Florence.",
+      "geolm_crop_chars": 38,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "geolm_scores": {
+        "relation:42602": 0.812464,
+        "relation:111033": 0.87768,
+        "relation:536034": 0.851174,
+        "relation:194144": 0.880759,
+        "relation:130854": 0.861216
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:42602",
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited the Uffizi Gallery in Florence.",
+      "context_chars": 41,
+      "geolm_context_crop": "I visited the Uffizi Gallery in Florence.",
+      "geolm_crop_chars": 41,
+      "geolm_query_tokens_before_limit": 13,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "geolm_scores": {
+        "relation:42602": 0.817478,
+        "relation:111033": 0.840784,
+        "relation:536034": 0.816231,
+        "relation:194144": 0.848215,
+        "relation:130854": 0.824467
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:42602",
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited the Uffizi Gallery in Florence (Firenze), Tuscany, Italy.",
+      "context_chars": 67,
+      "geolm_context_crop": "I visited the Uffizi Gallery in Florence (Firenze), Tuscany, Italy.",
+      "geolm_crop_chars": 67,
+      "geolm_query_tokens_before_limit": 22,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:42602",
+        "relation:111033",
+        "relation:536034",
+        "relation:194144",
+        "relation:130854"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:42602",
+          "name": "Firenze",
+          "kind": "locality",
+          "parent_region": "Toscana",
+          "country_code": "IT"
+        },
+        {
+          "id": "relation:111033",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Lauderdale County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:536034",
+          "name": "Florence County",
+          "kind": "region",
+          "parent_region": "Wisconsin",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:194144",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Florence County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:130854",
+          "name": "Florence",
+          "kind": "locality",
+          "parent_region": "Boone County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "geolm_scores": {
+        "relation:42602": 0.812893,
+        "relation:111033": 0.828124,
+        "relation:536034": 0.800989,
+        "relation:194144": 0.837134,
+        "relation:130854": 0.811678
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:42602",
+      "lfm_error": null,
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hakuba.",
+      "context_chars": 28,
+      "geolm_context_crop": "I spent a weekend in Hakuba.",
+      "geolm_crop_chars": 28,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.915917
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hakuba. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 146,
+      "geolm_context_crop": "I spent a weekend in Hakuba. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 146,
+      "geolm_query_tokens_before_limit": 40,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.906747
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hakuba with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 180,
+      "geolm_context_crop": "I spent a weekend in Hakuba with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 180,
+      "geolm_query_tokens_before_limit": 40,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.897769
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hakuba. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 700,
+      "geolm_context_crop": "I spent a weekend in Hakuba. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a fe",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 60,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.905023
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "broad_hint",
+      "intent": "ambiguous",
+      "context": "In Japan, I spent time in Hakuba.",
+      "context_chars": 33,
+      "geolm_context_crop": "In Japan, I spent time in Hakuba.",
+      "geolm_crop_chars": 33,
+      "geolm_query_tokens_before_limit": 13,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.913861
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Nagano Prefecture, Japan, I spent time in the Hakuba Valley area around Hakuba.",
+      "context_chars": 82,
+      "geolm_context_crop": "In Nagano Prefecture, Japan, I spent time in the Hakuba Valley area around Hakuba.",
+      "geolm_crop_chars": 82,
+      "geolm_query_tokens_before_limit": 24,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.869212
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:4759944",
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "landmark_only",
+      "intent": "ambiguous",
+      "context": "I skied Happo-One in Hakuba.",
+      "context_chars": 28,
+      "geolm_context_crop": "I skied Happo-One in Hakuba.",
+      "geolm_crop_chars": 28,
+      "geolm_query_tokens_before_limit": 15,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.897441
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "From Hakuba, I skied across the Hakuba Valley resorts near Otari and Ōmachi in Nagano Prefecture.",
+      "context_chars": 97,
+      "geolm_context_crop": "From Hakuba, I skied across the Hakuba Valley resorts near Otari and Ōmachi in Nagano Prefecture.",
+      "geolm_crop_chars": 97,
+      "geolm_query_tokens_before_limit": 30,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:4759944"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:4759944",
+          "name": "白馬村",
+          "kind": "locality",
+          "parent_region": "北安曇郡",
+          "country_code": "JP"
+        }
+      ],
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:4759944": 0.910823
+      },
+      "geolm_selected_id": "relation:4759944",
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hamilton.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in Hamilton.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7034910": 0.968036,
+        "relation:1836993": 0.927979,
+        "relation:2595124": 0.930584,
+        "relation:104784": 0.930176,
+        "relation:1800956": 0.92928
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hamilton. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in Hamilton. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7034910": 0.962753,
+        "relation:1836993": 0.929439,
+        "relation:2595124": 0.935254,
+        "relation:104784": 0.928796,
+        "relation:1800956": 0.927847
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hamilton with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in Hamilton with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7034910": 0.96151,
+        "relation:1836993": 0.922401,
+        "relation:2595124": 0.936865,
+        "relation:104784": 0.923252,
+        "relation:1800956": 0.921956
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Hamilton. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in Hamilton. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7034910": 0.959393,
+        "relation:1836993": 0.922082,
+        "relation:2595124": 0.934843,
+        "relation:104784": 0.923835,
+        "relation:1800956": 0.922623
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:7034910",
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In New Zealand, I visited Hamilton.",
+      "context_chars": 35,
+      "geolm_context_crop": "In New Zealand, I visited Hamilton.",
+      "geolm_crop_chars": 35,
+      "geolm_query_tokens_before_limit": 10,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "geolm_scores": {
+        "relation:7034910": 0.961601,
+        "relation:1836993": 0.916297,
+        "relation:2595124": 0.95517,
+        "relation:104784": 0.91229,
+        "relation:1800956": 0.913033
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2595124",
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Waikato, New Zealand, I visited Hamilton.",
+      "context_chars": 44,
+      "geolm_context_crop": "In Waikato, New Zealand, I visited Hamilton.",
+      "geolm_crop_chars": 44,
+      "geolm_query_tokens_before_limit": 15,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "geolm_scores": {
+        "relation:7034910": 0.959745,
+        "relation:1836993": 0.917832,
+        "relation:2595124": 0.957265,
+        "relation:104784": 0.914783,
+        "relation:1800956": 0.915946
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2595124",
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited Hamilton Gardens.",
+      "context_chars": 27,
+      "geolm_context_crop": "I visited Hamilton Gardens.",
+      "geolm_crop_chars": 27,
+      "geolm_query_tokens_before_limit": 7,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "geolm_scores": {
+        "relation:7034910": 0.952564,
+        "relation:1836993": 0.932262,
+        "relation:2595124": 0.930661,
+        "relation:104784": 0.92688,
+        "relation:1800956": 0.928067
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited Hamilton Gardens in Hamilton, Waikato, New Zealand.",
+      "context_chars": 61,
+      "geolm_context_crop": "I visited Hamilton Gardens in Hamilton, Waikato, New Zealand.",
+      "geolm_crop_chars": 61,
+      "geolm_query_tokens_before_limit": 17,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7034910",
+        "relation:1836993",
+        "relation:2595124",
+        "relation:104784",
+        "relation:1800956"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7034910",
+          "name": "Hamilton",
+          "kind": "locality",
+          "parent_region": "Ontario",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1836993",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2595124",
+          "name": "Hamilton City",
+          "kind": "locality",
+          "parent_region": "Waikato",
+          "country_code": "NZ"
+        },
+        {
+          "id": "relation:104784",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Ohio",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1800956",
+          "name": "Hamilton County",
+          "kind": "region",
+          "parent_region": "Illinois",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "geolm_scores": {
+        "relation:7034910": 0.948937,
+        "relation:1836993": 0.903157,
+        "relation:2595124": 0.967055,
+        "relation:104784": 0.896397,
+        "relation:1800956": 0.899803
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2595124",
+      "lfm_error": null,
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Paris",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Paris.",
+      "context_chars": 27,
+      "geolm_context_crop": "I spent a weekend in Paris.",
+      "geolm_crop_chars": 27,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7444": 0.959609,
+        "relation:71525": 0.959609,
+        "relation:115357": 0.895851,
+        "relation:1641193": 0.959609
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Paris. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 145,
+      "geolm_context_crop": "I spent a weekend in Paris. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 145,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7444": 0.960414,
+        "relation:71525": 0.960414,
+        "relation:115357": 0.911032,
+        "relation:1641193": 0.960414
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:71525",
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Paris with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 179,
+      "geolm_context_crop": "I spent a weekend in Paris with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 179,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7444": 0.957111,
+        "relation:71525": 0.957111,
+        "relation:115357": 0.903952,
+        "relation:1641193": 0.957111
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:71525",
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Paris. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 699,
+      "geolm_context_crop": "I spent a weekend in Paris. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 57,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:7444": 0.958225,
+        "relation:71525": 0.958225,
+        "relation:115357": 0.905825,
+        "relation:1641193": 0.958225
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:71525",
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In France, I visited Paris.",
+      "context_chars": 27,
+      "geolm_context_crop": "In France, I visited Paris.",
+      "geolm_crop_chars": 27,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "geolm_scores": {
+        "relation:7444": 0.964696,
+        "relation:71525": 0.964696,
+        "relation:115357": 0.904633,
+        "relation:1641193": 0.964696
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Île-de-France, France, I visited Paris.",
+      "context_chars": 42,
+      "geolm_context_crop": "In Île-de-France, France, I visited Paris.",
+      "geolm_crop_chars": 42,
+      "geolm_query_tokens_before_limit": 15,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "geolm_scores": {
+        "relation:7444": 0.969968,
+        "relation:71525": 0.969968,
+        "relation:115357": 0.90776,
+        "relation:1641193": 0.969968
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I walked from the Eiffel Tower through Paris.",
+      "context_chars": 45,
+      "geolm_context_crop": "I walked from the Eiffel Tower through Paris.",
+      "geolm_crop_chars": 45,
+      "geolm_query_tokens_before_limit": 13,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "geolm_scores": {
+        "relation:7444": 0.949654,
+        "relation:71525": 0.949654,
+        "relation:115357": 0.871208,
+        "relation:1641193": 0.949654
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:71525",
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I walked from the Eiffel Tower through Paris, Île-de-France, France.",
+      "context_chars": 68,
+      "geolm_context_crop": "I walked from the Eiffel Tower through Paris, Île-de-France, France.",
+      "geolm_crop_chars": 68,
+      "geolm_query_tokens_before_limit": 21,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:115357",
+        "relation:1641193"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:7444",
+          "name": "Paris",
+          "kind": "suburb",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:71525",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        },
+        {
+          "id": "relation:115357",
+          "name": "Paris",
+          "kind": "locality",
+          "parent_region": "Lamar County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1641193",
+          "name": "Paris",
+          "kind": "city_district",
+          "parent_region": "Île-de-France",
+          "country_code": "FR"
+        }
+      ],
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "geolm_scores": {
+        "relation:7444": 0.965725,
+        "relation:71525": 0.965725,
+        "relation:115357": 0.884393,
+        "relation:1641193": 0.965725
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:71525",
+      "lfm_error": null,
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Richmond.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in Richmond.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:3864712": 0.956958,
+        "relation:2221097": 0.940612,
+        "relation:2528737": 0.937748,
+        "relation:151795": 0.865774,
+        "node:21099164": 0.936391
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Richmond. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in Richmond. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:3864712": 0.956611,
+        "relation:2221097": 0.946456,
+        "relation:2528737": 0.938155,
+        "relation:151795": 0.867361,
+        "node:21099164": 0.94568
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Richmond with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in Richmond with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:3864712": 0.952485,
+        "relation:2221097": 0.941867,
+        "relation:2528737": 0.93243,
+        "relation:151795": 0.863403,
+        "node:21099164": 0.93592
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Richmond. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in Richmond. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:3864712": 0.952571,
+        "relation:2221097": 0.943336,
+        "relation:2528737": 0.9318,
+        "relation:151795": 0.861623,
+        "node:21099164": 0.935793
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In Canada, I visited Richmond.",
+      "context_chars": 30,
+      "geolm_context_crop": "In Canada, I visited Richmond.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "geolm_scores": {
+        "relation:3864712": 0.939369,
+        "relation:2221097": 0.961063,
+        "relation:2528737": 0.925442,
+        "relation:151795": 0.865515,
+        "node:21099164": 0.932261
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221097",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Metro Vancouver, British Columbia, Canada, I visited Richmond.",
+      "context_chars": 65,
+      "geolm_context_crop": "In Metro Vancouver, British Columbia, Canada, I visited Richmond.",
+      "geolm_crop_chars": 65,
+      "geolm_query_tokens_before_limit": 15,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "geolm_scores": {
+        "relation:3864712": 0.924724,
+        "relation:2221097": 0.981023,
+        "relation:2528737": 0.912558,
+        "relation:151795": 0.849973,
+        "node:21099164": 0.91996
+      },
+      "geolm_selected_id": "relation:2221097",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221097",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I went from Vancouver International Airport into Richmond.",
+      "context_chars": 58,
+      "geolm_context_crop": "I went from Vancouver International Airport into Richmond.",
+      "geolm_crop_chars": 58,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "geolm_scores": {
+        "relation:3864712": 0.916565,
+        "relation:2221097": 0.977271,
+        "relation:2528737": 0.90515,
+        "relation:151795": 0.848546,
+        "node:21099164": 0.912679
+      },
+      "geolm_selected_id": "relation:2221097",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221097",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I went from Vancouver International Airport into Richmond, British Columbia, Canada.",
+      "context_chars": 84,
+      "geolm_context_crop": "I went from Vancouver International Airport into Richmond, British Columbia, Canada.",
+      "geolm_crop_chars": 84,
+      "geolm_query_tokens_before_limit": 16,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:3864712",
+        "relation:2221097",
+        "relation:2528737",
+        "relation:151795",
+        "node:21099164"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:3864712",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Virginia",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:2221097",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Metro Vancouver Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:2528737",
+          "name": "Richmond County",
+          "kind": "region",
+          "parent_region": "North Carolina",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:151795",
+          "name": "London Borough of Richmond upon Thames",
+          "kind": "city_district",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        },
+        {
+          "id": "node:21099164",
+          "name": "Richmond",
+          "kind": "locality",
+          "parent_region": "Greater London",
+          "country_code": "GB"
+        }
+      ],
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "geolm_scores": {
+        "relation:3864712": 0.920706,
+        "relation:2221097": 0.975467,
+        "relation:2528737": 0.90863,
+        "relation:151795": 0.841869,
+        "node:21099164": 0.910121
+      },
+      "geolm_selected_id": "relation:2221097",
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221097",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in San Jose.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in San Jose.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 10,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:112143": 0.967125,
+        "relation:19827540": 0.890585,
+        "relation:126211": 0.961473,
+        "relation:17685368": 0.951894,
+        "relation:3279598": 0.918462
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in San Jose. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in San Jose. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 39,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:112143": 0.971284,
+        "relation:19827540": 0.883064,
+        "relation:126211": 0.96687,
+        "relation:17685368": 0.951863,
+        "relation:3279598": 0.909187
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in San Jose with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in San Jose with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 39,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:112143": 0.969354,
+        "relation:19827540": 0.881763,
+        "relation:126211": 0.964856,
+        "relation:17685368": 0.950767,
+        "relation:3279598": 0.909253
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in San Jose. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in San Jose. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 57,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:112143": 0.968227,
+        "relation:19827540": 0.87889,
+        "relation:126211": 0.963122,
+        "relation:17685368": 0.947323,
+        "relation:3279598": 0.90471
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "broad_hint",
+      "intent": "ambiguous",
+      "context": "In the United States, I visited San Jose.",
+      "context_chars": 41,
+      "geolm_context_crop": "In the United States, I visited San Jose.",
+      "geolm_crop_chars": 41,
+      "geolm_query_tokens_before_limit": 12,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:112143": 0.976716,
+        "relation:19827540": 0.896743,
+        "relation:126211": 0.973229,
+        "relation:17685368": 0.963535,
+        "relation:3279598": 0.924121
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In California, USA, I visited San Jose.",
+      "context_chars": 39,
+      "geolm_context_crop": "In California, USA, I visited San Jose.",
+      "geolm_crop_chars": 39,
+      "geolm_query_tokens_before_limit": 12,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "geolm_scores": {
+        "relation:112143": 0.973945,
+        "relation:19827540": 0.892698,
+        "relation:126211": 0.96996,
+        "relation:17685368": 0.955267,
+        "relation:3279598": 0.919248
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:112143",
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited the Winchester Mystery House in San Jose.",
+      "context_chars": 51,
+      "geolm_context_crop": "I visited the Winchester Mystery House in San Jose.",
+      "geolm_crop_chars": 51,
+      "geolm_query_tokens_before_limit": 12,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "geolm_scores": {
+        "relation:112143": 0.935868,
+        "relation:19827540": 0.868726,
+        "relation:126211": 0.938382,
+        "relation:17685368": 0.920894,
+        "relation:3279598": 0.911612
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:112143",
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited the Winchester Mystery House in San Jose, California, USA.",
+      "context_chars": 68,
+      "geolm_context_crop": "I visited the Winchester Mystery House in San Jose, California, USA.",
+      "geolm_crop_chars": 68,
+      "geolm_query_tokens_before_limit": 16,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:112143",
+        "relation:19827540",
+        "relation:126211",
+        "relation:17685368",
+        "relation:3279598"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:112143",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Santa Clara County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:19827540",
+          "name": "Área Metropolitana de San José",
+          "kind": "locality",
+          "parent_region": "San José",
+          "country_code": "CR"
+        },
+        {
+          "id": "relation:126211",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Mason County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:17685368",
+          "name": "San Jose",
+          "kind": "locality",
+          "parent_region": "Nueva Ecija",
+          "country_code": "PH"
+        },
+        {
+          "id": "relation:3279598",
+          "name": "San Jose de Buenavista",
+          "kind": "locality",
+          "parent_region": "Antique",
+          "country_code": "PH"
+        }
+      ],
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "geolm_scores": {
+        "relation:112143": 0.942267,
+        "relation:19827540": 0.856755,
+        "relation:126211": 0.948388,
+        "relation:17685368": 0.920681,
+        "relation:3279598": 0.899821
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:112143",
+      "lfm_error": null,
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Santiago.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in Santiago.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:6282288": 0.952684,
+        "node:50016356": 0.957343,
+        "relation:5919053": 0.900609,
+        "relation:7380638": 0.947396,
+        "relation:242308": 0.935062
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Santiago. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in Santiago. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:6282288": 0.953534,
+        "node:50016356": 0.956332,
+        "relation:5919053": 0.895751,
+        "relation:7380638": 0.949355,
+        "relation:242308": 0.939109
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Santiago with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in Santiago with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:6282288": 0.948652,
+        "node:50016356": 0.948963,
+        "relation:5919053": 0.891294,
+        "relation:7380638": 0.941312,
+        "relation:242308": 0.936818
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Santiago. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in Santiago. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:6282288": 0.952536,
+        "node:50016356": 0.954643,
+        "relation:5919053": 0.893465,
+        "relation:7380638": 0.945472,
+        "relation:242308": 0.938697
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In Chile, I visited Santiago.",
+      "context_chars": 29,
+      "geolm_context_crop": "In Chile, I visited Santiago.",
+      "geolm_crop_chars": 29,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "geolm_scores": {
+        "relation:6282288": 0.959131,
+        "node:50016356": 0.961989,
+        "relation:5919053": 0.912823,
+        "relation:7380638": 0.954138,
+        "relation:242308": 0.941204
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:50016356",
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In the Santiago Province, Chile, I visited Santiago.",
+      "context_chars": 52,
+      "geolm_context_crop": "In the Santiago Province, Chile, I visited Santiago.",
+      "geolm_crop_chars": 52,
+      "geolm_query_tokens_before_limit": 13,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "geolm_scores": {
+        "relation:6282288": 0.96433,
+        "node:50016356": 0.966125,
+        "relation:5919053": 0.902179,
+        "relation:7380638": 0.949456,
+        "relation:242308": 0.947676
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:50016356",
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited La Moneda Palace in Santiago.",
+      "context_chars": 39,
+      "geolm_context_crop": "I visited La Moneda Palace in Santiago.",
+      "geolm_crop_chars": 39,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "geolm_scores": {
+        "relation:6282288": 0.929846,
+        "node:50016356": 0.940536,
+        "relation:5919053": 0.894168,
+        "relation:7380638": 0.92355,
+        "relation:242308": 0.903887
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:50016356",
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited La Moneda Palace in Santiago, Chile, in the Santiago Province.",
+      "context_chars": 72,
+      "geolm_context_crop": "I visited La Moneda Palace in Santiago, Chile, in the Santiago Province.",
+      "geolm_crop_chars": 72,
+      "geolm_query_tokens_before_limit": 18,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:6282288",
+        "node:50016356",
+        "relation:5919053",
+        "relation:7380638",
+        "relation:242308"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:6282288",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Paraíso",
+          "country_code": "CR"
+        },
+        {
+          "id": "node:50016356",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Provincia de Santiago",
+          "country_code": "CL"
+        },
+        {
+          "id": "relation:5919053",
+          "name": "Santiago de Cuba",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "CU"
+        },
+        {
+          "id": "relation:7380638",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": null,
+          "country_code": "DO"
+        },
+        {
+          "id": "relation:242308",
+          "name": "Santiago",
+          "kind": "locality",
+          "parent_region": "Rio Grande do Sul",
+          "country_code": "BR"
+        }
+      ],
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "geolm_scores": {
+        "relation:6282288": 0.935813,
+        "node:50016356": 0.944321,
+        "relation:5919053": 0.897271,
+        "relation:7380638": 0.924243,
+        "relation:242308": 0.912197
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "node:50016356",
+      "lfm_error": null,
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Springfield.",
+      "context_chars": 33,
+      "geolm_context_crop": "I spent a weekend in Springfield.",
+      "geolm_crop_chars": 33,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:126326": 0.963014,
+        "relation:1181618": 0.962819,
+        "relation:141244": 0.964099,
+        "relation:182868": 0.965096,
+        "relation:186721": 0.966456
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Springfield. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 151,
+      "geolm_context_crop": "I spent a weekend in Springfield. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 151,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:126326": 0.965525,
+        "relation:1181618": 0.963031,
+        "relation:141244": 0.964927,
+        "relation:182868": 0.965686,
+        "relation:186721": 0.966566
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Springfield with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 185,
+      "geolm_context_crop": "I spent a weekend in Springfield with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 185,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:126326": 0.957891,
+        "relation:1181618": 0.955257,
+        "relation:141244": 0.955463,
+        "relation:182868": 0.958039,
+        "relation:186721": 0.958564
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Springfield. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 705,
+      "geolm_context_crop": "I spent a weekend in Springfield. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 55,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:126326": 0.962949,
+        "relation:1181618": 0.960211,
+        "relation:141244": 0.962992,
+        "relation:182868": 0.963322,
+        "relation:186721": 0.964589
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "broad_hint",
+      "intent": "ambiguous",
+      "context": "In the United States, I visited Springfield.",
+      "context_chars": 44,
+      "geolm_context_crop": "In the United States, I visited Springfield.",
+      "geolm_crop_chars": 44,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:126326": 0.971326,
+        "relation:1181618": 0.969084,
+        "relation:141244": 0.968933,
+        "relation:182868": 0.972502,
+        "relation:186721": 0.971403
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In Illinois, USA, I visited Springfield.",
+      "context_chars": 40,
+      "geolm_context_crop": "In Illinois, USA, I visited Springfield.",
+      "geolm_crop_chars": 40,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "geolm_scores": {
+        "relation:126326": 0.964268,
+        "relation:1181618": 0.959913,
+        "relation:141244": 0.962247,
+        "relation:182868": 0.965131,
+        "relation:186721": 0.962863
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:126326",
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I visited the Illinois State Capitol in Springfield.",
+      "context_chars": 52,
+      "geolm_context_crop": "I visited the Illinois State Capitol in Springfield.",
+      "geolm_crop_chars": 52,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "geolm_scores": {
+        "relation:126326": 0.96491,
+        "relation:1181618": 0.962572,
+        "relation:141244": 0.964738,
+        "relation:182868": 0.966528,
+        "relation:186721": 0.966774
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:126326",
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I visited the Illinois State Capitol in Springfield, Illinois, USA.",
+      "context_chars": 67,
+      "geolm_context_crop": "I visited the Illinois State Capitol in Springfield, Illinois, USA.",
+      "geolm_crop_chars": 67,
+      "geolm_query_tokens_before_limit": 15,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:126326",
+        "relation:1181618",
+        "relation:141244",
+        "relation:182868",
+        "relation:186721"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:126326",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Sangamon County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:1181618",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Hampden County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:141244",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Greene County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:182868",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Clark County",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:186721",
+          "name": "Springfield",
+          "kind": "locality",
+          "parent_region": "Lane County",
+          "country_code": "US"
+        }
+      ],
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "geolm_scores": {
+        "relation:126326": 0.959758,
+        "relation:1181618": 0.953518,
+        "relation:141244": 0.959292,
+        "relation:182868": 0.961619,
+        "relation:186721": 0.95944
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:126326",
+      "lfm_error": null,
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "baseline",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Victoria.",
+      "context_chars": 30,
+      "geolm_context_crop": "I spent a weekend in Victoria.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:2316741": 0.962342,
+        "relation:2221062": 0.962221,
+        "relation:1828436": 0.937018,
+        "relation:6587525": 0.959103,
+        "node:4547527878": 0.96466
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_schedule",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Victoria. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "context_chars": 148,
+      "geolm_context_crop": "I spent a weekend in Victoria. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "geolm_crop_chars": 148,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:2316741": 0.959148,
+        "relation:2221062": 0.958937,
+        "relation:1828436": 0.933919,
+        "relation:6587525": 0.957013,
+        "node:4547527878": 0.963556
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_clothing_companions",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Victoria with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "context_chars": 182,
+      "geolm_context_crop": "I spent a weekend in Victoria with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "geolm_crop_chars": 182,
+      "geolm_query_tokens_before_limit": 38,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:2316741": 0.962703,
+        "relation:2221062": 0.962898,
+        "relation:1828436": 0.936205,
+        "relation:6587525": 0.96017,
+        "node:4547527878": 0.964167
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_long",
+      "intent": "ambiguous",
+      "context": "I spent a weekend in Victoria. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "context_chars": 702,
+      "geolm_context_crop": "I spent a weekend in Victoria. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a ",
+      "geolm_crop_chars": 256,
+      "geolm_query_tokens_before_limit": 56,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "geolm_scores": {
+        "relation:2316741": 0.963069,
+        "relation:2221062": 0.965452,
+        "relation:1828436": 0.936462,
+        "relation:6587525": 0.961068,
+        "node:4547527878": 0.964251
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": null,
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "broad_hint",
+      "intent": "linkable",
+      "context": "In Canada, I visited Victoria.",
+      "context_chars": 30,
+      "geolm_context_crop": "In Canada, I visited Victoria.",
+      "geolm_crop_chars": 30,
+      "geolm_query_tokens_before_limit": 9,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "geolm_scores": {
+        "relation:2316741": 0.967265,
+        "relation:2221062": 0.970352,
+        "relation:1828436": 0.947387,
+        "relation:6587525": 0.966156,
+        "node:4547527878": 0.962694
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221062",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "region_hint",
+      "intent": "linkable",
+      "context": "In British Columbia, Canada, I visited Victoria.",
+      "context_chars": 48,
+      "geolm_context_crop": "In British Columbia, Canada, I visited Victoria.",
+      "geolm_crop_chars": 48,
+      "geolm_query_tokens_before_limit": 12,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "geolm_scores": {
+        "relation:2316741": 0.964002,
+        "relation:2221062": 0.969837,
+        "relation:1828436": 0.944346,
+        "relation:6587525": 0.963004,
+        "node:4547527878": 0.950722
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221062",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "landmark_only",
+      "intent": "linkable",
+      "context": "I walked by the Inner Harbour in Victoria.",
+      "context_chars": 42,
+      "geolm_context_crop": "I walked by the Inner Harbour in Victoria.",
+      "geolm_crop_chars": 42,
+      "geolm_query_tokens_before_limit": 11,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "geolm_scores": {
+        "relation:2316741": 0.943548,
+        "relation:2221062": 0.937201,
+        "relation:1828436": 0.903802,
+        "relation:6587525": 0.929581,
+        "node:4547527878": 0.93924
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221062",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "landmark_adjacent",
+      "intent": "linkable",
+      "context": "I walked by the Inner Harbour in Victoria, British Columbia, Canada.",
+      "context_chars": 68,
+      "geolm_context_crop": "I walked by the Inner Harbour in Victoria, British Columbia, Canada.",
+      "geolm_crop_chars": 68,
+      "geolm_query_tokens_before_limit": 16,
+      "geolm_query_token_truncated_at_256": false,
+      "candidate_ids": [
+        "relation:2316741",
+        "relation:2221062",
+        "relation:1828436",
+        "relation:6587525",
+        "node:4547527878"
+      ],
+      "candidate_features": [
+        {
+          "id": "relation:2316741",
+          "name": "Victoria",
+          "kind": "region",
+          "parent_region": null,
+          "country_code": "AU"
+        },
+        {
+          "id": "relation:2221062",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Capital Regional District",
+          "country_code": "CA"
+        },
+        {
+          "id": "relation:1828436",
+          "name": "Victoria County",
+          "kind": "region",
+          "parent_region": "Texas",
+          "country_code": "US"
+        },
+        {
+          "id": "relation:6587525",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Victoria County",
+          "country_code": "US"
+        },
+        {
+          "id": "node:4547527878",
+          "name": "Victoria",
+          "kind": "locality",
+          "parent_region": "Bel Air",
+          "country_code": "SC"
+        }
+      ],
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "geolm_scores": {
+        "relation:2316741": 0.958476,
+        "relation:2221062": 0.964051,
+        "relation:1828436": 0.933088,
+        "relation:6587525": 0.953924,
+        "node:4547527878": 0.94774
+      },
+      "geolm_selected_id": null,
+      "geolm_error": null,
+      "lfm_selected_id": "relation:2221062",
+      "lfm_error": null,
+      "strict_target_id": "relation:2221062"
+    }
+  ]
+}

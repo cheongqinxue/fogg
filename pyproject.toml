@@ -36,6 +36,7 @@ dependencies = [
 
 [project.optional-dependencies]
 retrieval = ["sentence-transformers>=6.1.0", "torch>=1.11"]
+geolm = ["torch>=1.11", "transformers>=5.0.0"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
@@ -68,6 +69,7 @@ addopts = "--strict-markers"
 markers = [
     "unit: fast isolated tests (pre-commit and default local runs)",
     "integration: Redis, network, or heavy setup (excluded from pre-commit)",
+    "model_eval: opt-in accuracy evaluations with real model checkpoints",
     "benchmark: gmaps performance regression (mocked Google; run benchmarks/ explicitly)",
     "simulated_google: reference benchmarks with fixed mock HTTP latency",
 ]

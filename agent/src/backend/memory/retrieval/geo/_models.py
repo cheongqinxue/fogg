@@ -25,11 +25,17 @@ class GeoQuery(BaseModel):
     place_id: UUID | None = None
     area: Boundary | None = None
     nearby: Nearby | None = None
+    country_code: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
 
     @model_validator(mode="after")
     def validate_target(self) -> "GeoQuery":
         """Require a target and a single spatial criterion."""
-        if self.place_id is None and self.area is None and self.nearby is None:
+        if (
+            self.place_id is None
+            and self.area is None
+            and self.nearby is None
+            and self.country_code is None
+        ):
             raise ValueError("Geo search requires a place, area, or nearby target")
         if self.area is not None and self.nearby is not None:
             raise ValueError("Choose either area containment or proximity")

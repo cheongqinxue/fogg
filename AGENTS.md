@@ -14,7 +14,7 @@ Travel Assistant is the product name. FOGG is the internal project codename. Use
 |------|------|--------|
 | **Functionality modules** | `agent/src/gmaps/`, `agent/src/layout/`, `agent/src/web_search_tool/` | Google Maps, layout, and multi-provider web search functionality used by the agent |
 | **Database backend** | `agent/src/backend/` | Shared async Postgres pool, SQL migrations, account-scoped persistence, and retrieval contracts |
-| **Memory recall** | `agent/src/backend/memory/` | Account-scoped hybrid message recall; turn-local presentation in `api/routes/chat_handlers.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
+| **Memory recall** | `agent/src/backend/memory/` | Account-scoped hybrid message recall; checkpointed presentation in `master/nodes.py` — see [`docs/memory-context.md`](docs/memory-context.md) |
 | **Ideas** | `agent/src/backend/ideas/` | Account-owned capture inbox, quarantine checks, background enrichment, and replaceable queue adapter; new captures atomically append timeline notifications |
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Shared presentation** | `frontend/shared/` | Common assets and presentation resources for the web UI and browser extensions; owned by `fogg-ui` |

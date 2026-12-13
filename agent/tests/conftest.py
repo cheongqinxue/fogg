@@ -10,8 +10,9 @@ from utils.settings import reset_settings_for_tests
 
 
 @pytest.fixture(autouse=True)
-def clear_cached_settings() -> Iterator[None]:
+def clear_cached_settings(monkeypatch) -> Iterator[None]:
     """Isolate environment-backed configuration between tests."""
+    monkeypatch.setenv("GEOLM_ENABLED", "false")
     reset_settings_for_tests()
     yield
     reset_settings_for_tests()
@@ -40,7 +41,7 @@ def account_context(monkeypatch) -> Iterator[str]:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Mark collected tests as ``unit`` unless they opt into another tier."""
-    other_tiers = frozenset({"integration", "benchmark", "simulated_google"})
+    other_tiers = frozenset({"integration", "benchmark", "simulated_google", "model_eval"})
     for item in items:
         if other_tiers.intersection(item.keywords):
             continue

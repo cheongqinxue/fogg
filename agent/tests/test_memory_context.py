@@ -1,4 +1,4 @@
-"""Recall contracts, transient context isolation, and checkpoint/archive exclusion."""
+"""Recall contracts, checkpoint inclusion, and archive exclusion."""
 
 import json
 from unittest.mock import AsyncMock
@@ -11,27 +11,29 @@ from backend.memory import (
     MemoryUnavailable,
     MessageSnippet,
     RecalledTurn,
+    RecallUpdate,
     recall,
     service,
 )
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
-from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import tools_condition
-from master.nodes import build_model_node
-from utils.model_context import turn_model_context
+from master.nodes import build_model_node, recall_memory
+from master.state import AgentState
 
 RECALL = MemoryRecall(messages=[MessageSnippet(hit=RecalledTurn(user="Wants to ski in Hakuba"))])
 
 
 async def test_memory_preserves_structured_recall(monkeypatch, account_context):
-    engine = AsyncMock()
-    engine.recall.return_value = RECALL
-    monkeypatch.setattr(service, "get_memory", lambda: engine)
-    assert await recall("Where should I go?") == RECALL
-    engine.recall.assert_awaited_once_with("Where should I go?")
-    engine.recall.return_value = None
-    assert await recall("No relevant memories") is None
+    update = RecallUpdate(memory=RECALL)
+    search = AsyncMock(side_effect=[update, None])
+    monkeypatch.setattr(service, "_search", search)
+    message = HumanMessage("Where should I go?")
+    state = {"messages": [message]}
+    assert await recall(state) == update
+    search.assert_awaited_once_with(message, state)
+    assert await recall({"messages": [HumanMessage("No relevant memories")]}) is None
 
 
 async def test_default_memory_has_no_indexed_points(account_context):
@@ -50,9 +52,17 @@ async def test_memory_rejects_missing_credentials():
 
 
 @pytest.mark.parametrize("has_recall", [False, True])
-async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_recall):
-    recall_mock = AsyncMock(side_effect=[RECALL if has_recall else None, None])
-    monkeypatch.setattr(chat_handlers, "recall", recall_mock)
+async def test_recall_is_checkpointed_but_not_archived(monkeypatch, has_recall, account_context):
+    checked_link = ("archived-source", "a895c77e-a01b-42e0-9f80-6b1c27f0b124")
+    recall_mock = AsyncMock(
+        side_effect=[
+            RecallUpdate(
+                memory=RECALL if has_recall else None, checked_place_links=(checked_link,)
+            ),
+            None,
+        ]
+    )
+    monkeypatch.setattr("master.nodes.recall", recall_mock)
     monkeypatch.setattr("master.nodes.get_active_tools", AsyncMock(return_value=[]))
     archived = []
 
@@ -81,12 +91,14 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
     async def tools(state):
         return {"messages": [ToolMessage("Found a resort", tool_call_id="call-1")]}
 
-    builder = StateGraph(MessagesState)
+    builder = StateGraph(AgentState)
+    builder.add_node("recall", recall_memory)
     builder.add_node(
         "agent", build_model_node(Model(), system_prompt="System", token_counter=len, tools=[])
     )
     builder.add_node("tools", tools)
-    builder.add_edge(START, "agent")
+    builder.add_edge(START, "recall")
+    builder.add_edge("recall", "agent")
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")
     graph = builder.compile(checkpointer=MemorySaver())
@@ -106,7 +118,6 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
 
     assert recall_mock.await_count == 1
     assert recall_mock.await_args.args[0]["messages"][0].content == request.message
-    assert not turn_model_context.get()
     for messages in received:
         notifications = [
             m for m in messages if m.additional_kwargs.get("lc_source") == "memory_recall"
@@ -116,12 +127,19 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
             assert "I recall" in notifications[0].content
             assert "## Message snippets" in notifications[0].content
             assert "User: Wants to ski in Hakuba" in notifications[0].content
-            assert messages.index(notifications[0]) < next(
+            assert messages.index(notifications[0]) > next(
                 i for i, m in enumerate(messages) if m.content == request.message
             )
     assert len(received) == 2  # Recall survives both model calls in this ReAct loop.
     checkpoint = await graph.aget_state(config)
-    assert [m.type for m in checkpoint.values["messages"]] == ["human", "ai", "tool", "ai"]
+    assert checkpoint.values["checked_recall_place_links"] == [list(checked_link)]
+    assert [m.type for m in checkpoint.values["messages"]] == [
+        "human",
+        *(["human"] if has_recall else []),
+        "ai",
+        "tool",
+        "ai",
+    ]
     assert [m.type for m in archived] == ["human", "ai", "tool", "ai"]
     assert all(m.additional_kwargs.get("lc_source") != "memory_recall" for m in archived)
 
@@ -129,48 +147,42 @@ async def test_recall_is_reused_in_tool_loop_but_never_saved(monkeypatch, has_re
     frames = [frame async for frame in chat_handlers.stream_chat_events(next_request)]
     events = [json.loads(frame[6:]) for frame in frames if frame.startswith("data: ")]
     assert not any(event["type"] == "memory_recall" for event in events)
-    assert not any(m.additional_kwargs.get("lc_source") == "memory_recall" for m in received[-1])
+    assert sum(
+        m.additional_kwargs.get("lc_source") == "memory_recall" for m in received[-1]
+    ) == int(has_recall)
+    assert len(recall_mock.await_args.args[0]["messages"]) == 5 + int(has_recall)
+    assert recall_mock.await_args.args[0]["checked_recall_place_links"] == [list(checked_link)]
     assert recall_mock.await_count == 2
 
 
-async def test_optional_recall_failure_continues_but_auth_failure_does_not(monkeypatch):
-    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(side_effect=MemoryUnavailable()))
-    monkeypatch.setattr(chat_handlers, "append_messages", AsyncMock())
-    monkeypatch.setattr(chat_handlers, "get_graph", lambda: None)
-    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(side_effect=MemoryUnavailable()))
-    monkeypatch.setattr(chat_handlers, "_langgraph_config", AsyncMock(return_value={}))
-    with pytest.raises(AttributeError):
-        async for _ in chat_handlers.stream_chat_events(
-            chat_handlers.ChatRequest(message="question")
-        ):
-            pass
-    assert not turn_model_context.get()
-    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(side_effect=PermissionError()))
+async def test_optional_recall_failure_continues_but_auth_failure_does_not(
+    monkeypatch, account_context
+):
+    state = AgentState(messages=[HumanMessage("question")], tool_judge_feedback=None)
+    monkeypatch.setattr("master.nodes.recall", AsyncMock(side_effect=MemoryUnavailable()))
+    assert await recall_memory(state) == {}
+    monkeypatch.setattr("master.nodes.recall", AsyncMock(side_effect=PermissionError()))
     with pytest.raises(PermissionError):
-        async for _ in chat_handlers.stream_chat_events(
-            chat_handlers.ChatRequest(message="question")
-        ):
-            pass
-    assert not turn_model_context.get()
+        await recall_memory(state)
 
 
-async def test_transient_memory_reserves_space_in_trim_budget(monkeypatch):
-    from master.nodes import build_model_node as master_node
+async def test_recall_notification_cannot_displace_latest_user_request(monkeypatch):
+    from langchain_core.messages import add_notification_metadata
 
-    monkeypatch.setenv("AGENT_MAX_INPUT_TOKENS", "4")
+    monkeypatch.setenv("AGENT_MAX_INPUT_TOKENS", "2")
     model = AsyncMock()
     model.ainvoke.return_value = AIMessage("reply")
-    node = master_node(model, system_prompt="system", token_counter=len, tools=[])
-    memory = HumanMessage("recollection")
-    token = turn_model_context.set((memory,))
-    try:
-        await node(
-            {"messages": [HumanMessage("old"), AIMessage("old reply"), HumanMessage("latest")]}
-        )
-    finally:
-        turn_model_context.reset(token)
+    node = build_model_node(model, system_prompt="system", token_counter=len, tools=[])
+    notification = add_notification_metadata(HumanMessage("recollection"), source="memory_recall")
+    await node(
+        {
+            "messages": [
+                HumanMessage("old"),
+                AIMessage("old reply"),
+                HumanMessage("latest"),
+                notification,
+            ]
+        }
+    )
     messages = model.ainvoke.await_args.args[0]
-    assert len(messages) <= 4
-    assert memory in messages
-    assert messages[-1].content == "latest"
-    assert not any(m.content == "old" for m in messages)
+    assert [message.content for message in messages] == ["system", "latest"]

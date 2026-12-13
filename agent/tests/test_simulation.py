@@ -2,6 +2,7 @@
 
 import json
 import re
+from unittest.mock import AsyncMock
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -273,6 +274,7 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
     try:
         monkeypatch.setattr(agent, "create_chat_model", lambda **_kwargs: Model())
         monkeypatch.setattr(agent, "get_checkpointer", InMemorySaver)
+        monkeypatch.setattr("master.nodes.recall", AsyncMock(return_value=None))
         graph = agent.build_graph()
         result = await graph.ainvoke(
             {"messages": [HumanMessage(content="ski resorts Nagano")]},

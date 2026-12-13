@@ -182,7 +182,10 @@ def _legacy_rows(snapshots: list[Any]) -> list[tuple[BaseMessage, datetime]]:
     fallback_time = _checkpoint_time(snapshots[-1])
     rows: list[tuple[BaseMessage, datetime]] = []
     for index, message in enumerate(latest_messages):
-        if isinstance(message, BaseMessage):
+        if (
+            isinstance(message, BaseMessage)
+            and message.additional_kwargs.get("lc_source") != "memory_recall"
+        ):
             rows.append((message, assigned_times[index] or fallback_time))
     return rows
 

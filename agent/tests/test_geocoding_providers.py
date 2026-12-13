@@ -28,6 +28,12 @@ async def test_public_nominatim_caches_and_limits_across_instances(monkeypatch):
             json=[
                 {
                     "name": "Hakuba",
+                    "namedetails": {
+                        "name": "Hakuba",
+                        "name:ja": "白馬村",
+                        "alt_name:ja": "白馬村",
+                        "official_name:en": " Hakuba Village ",
+                    },
                     "osm_type": "relation",
                     "osm_id": 456,
                     "addresstype": "village",
@@ -66,6 +72,8 @@ async def test_public_nominatim_caches_and_limits_across_instances(monkeypatch):
     assert len(calls) == 1
     assert calls[0].headers["user-agent"].startswith("FOGG test")
     assert calls[0].url.params["countrycodes"] == "jp"
+    assert calls[0].url.params["namedetails"] == "1"
+    assert first[0].aliases == ("白馬村", "Hakuba Village")
     assert first[0].provider_place_id == "relation:456"
     assert first[0].boundary is not None
     assert first[0].kind == "locality"
@@ -148,8 +156,15 @@ async def test_google_geocoding_blocks_http_without_a_quota_reservation(
     request_http.assert_not_awaited()
 
 
-@pytest.mark.parametrize("provider", [nominatim.LocalNominatimGeocoder(), LocalPhotonGeocoder()])
-async def test_local_place_providers_are_explicit_stubs(provider):
-    """Reserved local geocoders report their implementation status."""
+async def test_local_nominatim_without_endpoint_returns_no_candidates(monkeypatch):
+    """The local provider is disabled until an endpoint is configured."""
+    monkeypatch.setenv("NOMINATIM_LOCAL_BASE_URL", "")
+    assert (
+        await nominatim.LocalNominatimGeocoder().find_candidates(PlaceMention(name="Hakuba")) == ()
+    )
+
+
+async def test_local_photon_is_an_explicit_stub():
+    """The reserved Photon geocoder reports its implementation status."""
     with pytest.raises(NotImplementedError):
-        await provider.find_candidates(PlaceMention(name="Hakuba"))
+        await LocalPhotonGeocoder().find_candidates(PlaceMention(name="Hakuba"))

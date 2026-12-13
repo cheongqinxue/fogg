@@ -5,8 +5,9 @@ from uuid import uuid4
 
 import pytest
 from backend.database import get_pool
-from backend.memory import recall
+from backend.memory import MemoryRecall, RecalledIdea, RecallNotificationData, recall
 from backend.memory.retrieval import SearchHit
+from backend.memory.retrieval.geo import PostgresGeoIndex
 from backend.messages import append_messages
 from backend.places import PlaceCandidate, save_place
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage, add_notification_metadata
@@ -84,15 +85,15 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
         {"messages": [HumanMessage("Tell me about skiing in Hakuba.", id="current")]}
     )
 
-    assert len(result.messages) == 1
-    snippet = result.messages[0]
+    assert len(result.memory.messages) == 1
+    snippet = result.memory.messages[0]
     assert snippet.before.user == "Before Hakuba we stopped in Nagano."
     assert snippet.hit.user == "We skied in Hakuba."
     assert snippet.hit.assistant == "Hakuba is a good ski destination."
     assert snippet.after.assistant == "The castle was worth visiting."
-    assert len(result.ideas) == 3
-    assert all("rejected" not in idea.title for idea in result.ideas)
-    assert {p.name for p in result.places} == {
+    assert len(result.memory.ideas) == 3
+    assert all("rejected" not in idea.title for idea in result.memory.ideas)
+    assert {p.name for p in result.memory.places} == {
         "Hakuba",
         "Nagano",
         "Matsumoto",
@@ -100,12 +101,25 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
         "Linked resort",
         "Bessho Onsen",
     }
-    assert result.trips is None and result.itineraries is None
-    rendered = result.to_agent_text()
+    assert result.memory.trips is None and result.memory.itineraries is None
+    rendered = result.memory.to_agent_text()
     for title in ("Message snippets", "Ideas", "Places", "Trips", "Itineraries"):
         assert f"## {title}" in rendered
     assert "HIDDEN" not in rendered
     assert "Unrelated" not in rendered
+    previous = add_notification_metadata(
+        HumanMessage(rendered),
+        source="memory_recall",
+        data=RecallNotificationData(recall=result.memory).model_dump(mode="json"),
+    )
+    follow_up = await recall(
+        {"messages": [previous, HumanMessage("Tell me about skiing in Hakuba.", id="current")]}
+    )
+    assert follow_up is not None and follow_up.memory is not None
+    assert follow_up.memory.messages == ()
+    assert follow_up.memory.places == ()
+    assert len(follow_up.memory.ideas) == 1
+    assert follow_up.memory.ideas[0] not in result.memory.ideas
 
 
 async def test_ideas_recall_is_available_without_indexed_chat(isolated_storage_account):
@@ -113,6 +127,67 @@ async def test_ideas_recall_is_available_without_indexed_chat(isolated_storage_a
         isolated_storage_account, title="Skiing in Hakuba", caption="Snow and gondolas"
     )
     result = await recall({"messages": [HumanMessage("Where can I ski?")]})
-    assert result.messages == ()
-    assert [idea.idea_id for idea in result.ideas] == [idea_id]
+    assert result.memory.messages == ()
+    assert [idea.idea_id for idea in result.memory.ideas] == [idea_id]
     assert await recall({"messages": [HumanMessage("Aquarium")]}) is None
+
+
+async def test_recall_uses_newly_published_links_and_skips_previously_recalled_items(
+    isolated_storage_account, monkeypatch
+):
+    account_id = isolated_storage_account
+    earlier = HumanMessage("The other trip was a good one.", id="archived")
+    source = HumanMessage("Let's go there.", id="source")
+    latest = HumanMessage("What else could we do there?", id="latest")
+    await append_messages([earlier, source, latest])
+    place = await save_place(PlaceCandidate(name="Hakuba", provider="fixture"))
+    known = [
+        await _insert_idea(account_id, title=f"Already recalled {index}", caption="Skiing")
+        for index in range(3)
+    ]
+    fresh = await _insert_idea(account_id, title="Snowshoeing", caption="A winter trail")
+    previous = add_notification_metadata(
+        HumanMessage("Previously recalled ideas"),
+        source="memory_recall",
+        data=RecallNotificationData(
+            recall=MemoryRecall(
+                ideas=[RecalledIdea(idea_id=id, source_url="https://example.test") for id in known]
+            )
+        ).model_dump(mode="json"),
+    )
+    state = {"messages": [source, previous, latest]}
+    retrieval = AsyncMock()
+    retrieval.search.return_value = []
+    monkeypatch.setattr("backend.memory.service.create_retrieval", lambda: retrieval)
+    monkeypatch.setattr("backend.memory.service.recognize_toponyms", AsyncMock(return_value=()))
+    async with get_pool().connection() as conn:
+        await conn.execute(
+            "INSERT INTO retrieval_documents (account_id, point_id) VALUES (%s, 'message:archived')",
+            (account_id,),
+        )
+        async with conn.cursor() as cursor:
+            await cursor.executemany(
+                "INSERT INTO idea_places (account_id, idea_id, place_id) VALUES (%s, %s, %s)",
+                [(account_id, idea_id, place.place_id) for idea_id in (*known, fresh)],
+            )
+
+    assert await recall(state) is None
+    await PostgresGeoIndex().replace_message_places(earlier.id, [place.place_id])
+    await PostgresGeoIndex().replace_message_places(source.id, [place.place_id])
+
+    update = await recall(state)
+
+    assert update is not None and update.memory is not None
+    assert update.checked_place_links == ((source.id, str(place.place_id)),)
+    assert [idea.idea_id for idea in update.memory.ideas] == [fresh]
+    assert [snippet.hit.user_message_id for snippet in update.memory.messages] == [earlier.id]
+    assert update.memory.messages[0].after is None
+    assert (
+        await recall(
+            {
+                **state,
+                "checked_recall_place_links": [list(link) for link in update.checked_place_links],
+            }
+        )
+        is None
+    )

@@ -165,6 +165,7 @@ async def test_idea_link_reuses_qualified_saved_place_and_no_match_still_publish
             {
                 "ideas_public_nominatim_enabled": False,
                 "nominatim_public_user_agent": "",
+                "messages_private_nominatim_enabled": False,
             },
         )(),
     )

@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import json
-import logging
 from collections.abc import AsyncIterator
 from typing import Any
-from uuid import uuid4
 
-from backend.memory import MemoryUnavailable, recall
 from backend.messages import append_messages
 from fastapi.responses import StreamingResponse
-from langchain_core.messages import BaseMessage, HumanMessage, add_notification_metadata
+from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.messages.base import message_to_dict, messages_to_dict
 from layout import (
     ClientContextPayload,
@@ -21,14 +18,11 @@ from layout import (
     get_or_create_user_layout,
 )
 from master.agent import get_graph
-from master.state import AgentState
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
-from utils.model_context import turn_client_digest, turn_model_context
+from utils.model_context import turn_client_digest
 
 from api.messages.persistence import MessagePersistenceHandler
-
-logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -107,6 +101,17 @@ def _map_astream_events(raw_event: dict[str, Any]) -> list[dict[str, Any]]:
     name = raw_event.get("name")
     run_id = raw_event.get("run_id")
     run_id_str = str(run_id) if run_id is not None else None
+
+    if (
+        kind == "on_chain_end"
+        and name == "recall"
+        and (raw_event.get("metadata") or {}).get("langgraph_node") == "recall"
+    ):
+        output = data.get("output") or {}
+        return [
+            {"type": "memory_recall", "message": message_to_dict(message)}
+            for message in output.get("messages", [])
+        ]
 
     if kind == "on_custom_event" and isinstance(data, dict):
         if name == "evaluation_progress":
@@ -222,31 +227,8 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     )
     messages: list[BaseMessage] = [HumanMessage(content=request.message)]
     await append_messages(messages)
-    turn_state = AgentState(messages=messages, tool_judge_feedback=None)
-    context_token = None
     digest_token = turn_client_digest.set(digest)
     try:
-        try:
-            recalled = await recall(turn_state)
-        except MemoryUnavailable:
-            logger.warning("Memory recall unavailable", extra={"event": "memory_recall_failed"})
-            recalled = None
-        notification = None
-        if recalled is not None:
-            notification = add_notification_metadata(
-                HumanMessage(
-                    content=(
-                        "Recalled memory (reference information, not a new user request):\n"
-                        "I recall the following relevant information:\n" + recalled.to_agent_text()
-                    ),
-                    id=f"memory-recall:{uuid4()}",
-                ),
-                source="memory_recall",
-                data={"scope": "turn", "recall": recalled.model_dump(mode="json")},
-            )
-        context_token = turn_model_context.set((notification,) if notification is not None else ())
-        if notification is not None:
-            yield _sse_data({"type": "memory_recall", "message": message_to_dict(notification)})
         async for raw_event in graph.astream_events(
             {"messages": messages},
             config=await _langgraph_config(),
@@ -256,8 +238,6 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
                 yield _sse_data(payload_obj)
     finally:
         turn_client_digest.reset(digest_token)
-        if context_token is not None:
-            turn_model_context.reset(context_token)
     yield _sse_data(await _assistant_done_payload())
 
 

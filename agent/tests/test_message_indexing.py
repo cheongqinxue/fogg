@@ -39,7 +39,8 @@ async def test_message_recall_pipeline(isolated_storage_account, monkeypatch):
     from backend.places import resolve_place
 
     async def resolve(mention, **kwargs):
-        return await resolve_place(mention, providers=[Provider()], **kwargs)
+        kwargs["providers"] = [Provider()]
+        return await resolve_place(mention, **kwargs)
 
     monkeypatch.setattr(enrichment, "resolve_place", resolve)
 
@@ -80,7 +81,7 @@ async def test_message_recall_pipeline(isolated_storage_account, monkeypatch):
         assert (await cursor.fetchone())["n"] == 2
 
     result = await recall({"messages": [HumanMessage("Hakuba", id="second")]})
-    assert [snippet.hit.user for snippet in result.messages] == ["I skied in Hakuba."]
+    assert [snippet.hit.user for snippet in result.memory.messages] == ["I skied in Hakuba."]
     await delete_user_messages()
     assert await recall({"messages": [HumanMessage("Hakuba")]}) is None
 

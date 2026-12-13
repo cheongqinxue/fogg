@@ -1,6 +1,5 @@
 """Full message fidelity, completed-node durability, pagination, and replay."""
 
-from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -145,7 +144,6 @@ async def test_completed_graph_nodes_are_saved_with_their_full_messages(
 
     monkeypatch.setattr(chat_handlers, "checkpoint_thread_id", thread)
     monkeypatch.setattr(chat_handlers, "get_graph", lambda: graph)
-    monkeypatch.setattr(chat_handlers, "recall", AsyncMock(return_value=None))
     monkeypatch.setattr(chat_handlers, "append_messages", persist)
     monkeypatch.setattr("api.messages.persistence.append_messages", persist)
     monkeypatch.setattr(chat_handlers, "_assistant_done_payload", done)

@@ -563,7 +563,7 @@ The server opens the stream with an SSE comment (`: connected`) while the agent 
 | **Assistant** | `assistant_delta`, `assistant_done` | Chat transcript |
 | **Tool** | `tool_call_start`, `tool_call_end` | Agent runtime observability |
 | **Tool evaluation** | `evaluation_progress`, `evaluation_comment` | Limited-search progress and short judge comment |
-| **Recall** | `memory_recall` | Optional current-turn memory notification; never transcript history |
+| **Recall** | `memory_recall` | Optional new memory notification kept in the graph checkpoint and omitted from transcript history |
 | **Client** | `client_command` — [x] Agent · [x] UI | **Agent-initiated** UI ops from **`map_set_viewport` only**; apply + `layout/sync` `applied` |
 
 Assistant and tool events are for **reading** and **debugging**. **`client_command`** is for **agent-requested** map moves only. Do not infer UI commands from `tool_call_end.output` alone. User pans persist through `layout/sync`; they are not SSE events.

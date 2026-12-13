@@ -9,7 +9,7 @@ from langgraph.prebuilt import tools_condition
 from utils.checkpointing import get_checkpointer
 from utils.model import create_chat_model, estimate_tokens
 
-from master.nodes import build_model_node, build_tool_node
+from master.nodes import build_model_node, build_tool_node, recall_memory
 from master.state import AgentState
 from master.tools import get_tools
 
@@ -80,6 +80,7 @@ def build_graph() -> CompiledStateGraph:
         tools = simulated_tools(tools)
     model = create_chat_model(extra_body={"think": True})
     builder = StateGraph(AgentState)
+    builder.add_node("recall", recall_memory)
     builder.add_node(
         "agent",
         build_model_node(
@@ -95,7 +96,8 @@ def build_graph() -> CompiledStateGraph:
             tools,
         ),
     )
-    builder.add_edge(START, "agent")
+    builder.add_edge(START, "recall")
+    builder.add_edge("recall", "agent")
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")
     return builder.compile(checkpointer=get_checkpointer())

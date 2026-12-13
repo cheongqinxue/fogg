@@ -1,11 +1,19 @@
 """Extract and resolve places mentioned in an archived conversation message."""
 
 from typing import cast
+from urllib.parse import urlparse
 
 from utils.model import create_chat_model
+from utils.settings import get_settings
 
 from backend.messages._models import ExtractedPlaces
-from backend.places import Place, PlaceCandidate, PlaceMention, resolve_place
+from backend.places import (
+    LocalNominatimGeocoder,
+    Place,
+    PlaceCandidate,
+    PlaceMention,
+    resolve_place,
+)
 
 
 async def extract_places(text: str) -> list[PlaceMention]:
@@ -36,9 +44,21 @@ async def extract_places(text: str) -> list[PlaceMention]:
 
 async def resolve_mentions(mentions: list[PlaceMention]) -> list[Place | PlaceCandidate]:
     """Resolve unambiguous mentions through the Places boundary."""
+    settings = get_settings()
+    private_nominatim = (
+        settings.messages_private_nominatim_enabled
+        and settings.nominatim_local_user_agent.strip()
+        and urlparse(settings.nominatim_local_base_url).hostname
+        not in {None, "nominatim.openstreetmap.org"}
+    )
+    providers = (LocalNominatimGeocoder(),) if private_nominatim else None
     places: list[Place | PlaceCandidate] = []
     for mention in mentions:
-        resolution = await resolve_place(mention, require_country_match=True)
+        resolution = await resolve_place(
+            mention,
+            providers=providers,
+            require_country_match=True,
+        )
         if resolution.match is not None:
             places.append(resolution.match)
     return places

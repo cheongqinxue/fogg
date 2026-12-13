@@ -1,5 +1,6 @@
 """Account-independent sections returned by memory recall."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -8,8 +9,10 @@ from pydantic import BaseModel, Field
 class RecalledTurn(BaseModel):
     """One user message and its next user-facing assistant reply, if present."""
 
-    user: str
+    user: str | None = None
+    user_message_id: str | None = None
     assistant: str | None = None
+    assistant_message_id: str | None = None
 
 
 class MessageSnippet(BaseModel):
@@ -37,6 +40,15 @@ class RecalledPlace(BaseModel):
     country: str | None = None
     region: str | None = None
 
+    @property
+    def recall_key(self) -> UUID | tuple[str, str, str]:
+        """Identify saved places by ID and unresolved mentions by their qualifiers."""
+        return self.place_id or (
+            self.name.casefold(),
+            (self.country or "").casefold(),
+            (self.region or "").casefold(),
+        )
+
 
 class MemoryRecall(BaseModel):
     """Ranked recall sections for the agent and structured event consumers."""
@@ -60,7 +72,9 @@ class MemoryRecall(BaseModel):
                 ("After", snippet.after),
             ):
                 if turn is not None:
-                    sections.append(f"{label}\nUser: {turn.user}")
+                    sections.append(label)
+                    if turn.user is not None:
+                        sections[-1] += f"\nUser: {turn.user}"
                     if turn.assistant is not None:
                         sections.append(f"Assistant: {turn.assistant}")
 
@@ -81,3 +95,18 @@ class MemoryRecall(BaseModel):
 
         sections.extend(("## Trips\nNot implemented yet.", "## Itineraries\nNot implemented yet."))
         return "\n\n".join(sections)
+
+
+class RecallNotificationData(BaseModel):
+    """Checkpoint notification payload, including the IDs of displayed evidence."""
+
+    scope: Literal["checkpoint"] = "checkpoint"
+    source_message_id: str | None = None
+    recall: MemoryRecall
+
+
+class RecallUpdate(BaseModel):
+    """New evidence and any committed links searched during this turn."""
+
+    memory: MemoryRecall | None = None
+    checked_place_links: tuple[tuple[str, str], ...] = ()

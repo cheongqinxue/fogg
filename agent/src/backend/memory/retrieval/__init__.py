@@ -7,13 +7,16 @@ from backend.memory.retrieval._models import (
     TextPoint,
     message_point_id,
 )
-from backend.memory.retrieval.protocol import RetrievalProtocol, TextIndexProtocol
+from backend.memory.retrieval.protocol import (
+    RetrievalProtocol,
+    TextIndexProtocol,
+)
 from backend.memory.retrieval.service import HybridRetrieval, create_retrieval, fuse_rankings
 
 __all__ = [
     "HybridRetrieval",
-    "RetrievalProtocol",
     "RetrievalPoint",
+    "RetrievalProtocol",
     "RetrievalQuery",
     "SearchHit",
     "TextIndexProtocol",

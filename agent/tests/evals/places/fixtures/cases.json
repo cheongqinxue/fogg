@@ -1,0 +1,1133 @@
+{
+  "gold_note": "Evaluation-only labels are never included in either model prompt. A set of IDs is accepted when Nominatim returned co-located admin representations of the same named city (Paris, Cambridge). For ambiguous broad US prompts, null is expected. Hakuba country-only and Happo-One-only clues do not establish whether the intended entity is the village or larger Valley; only explicit valley scope and cross-region skiing count as linkable.",
+  "cases": [
+    {
+      "mention": "Cambridge",
+      "condition": "baseline",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Cambridge.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_schedule",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Cambridge. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Cambridge with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "neutral_long",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Cambridge. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "broad_hint",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "context": "In the United Kingdom, I visited Cambridge.",
+      "intent": "linkable",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "region_hint",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "context": "In Cambridgeshire, England, I visited Cambridge.",
+      "intent": "linkable",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "landmark_only",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "context": "I visited King’s College Chapel in Cambridge.",
+      "intent": "linkable",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Cambridge",
+      "condition": "landmark_adjacent",
+      "target_label": "Cambridge, England",
+      "target_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:295355",
+        "node:20971094"
+      ],
+      "context": "I visited King’s College Chapel in Cambridge, Cambridgeshire, England.",
+      "intent": "linkable",
+      "strict_target_id": "relation:295355"
+    },
+    {
+      "mention": "Florence",
+      "condition": "baseline",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Florence.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_schedule",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Florence. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Florence with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "neutral_long",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Florence. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "broad_hint",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "context": "In Italy, I visited Florence.",
+      "intent": "linkable",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "region_hint",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "context": "In Tuscany, Italy, I visited Florence.",
+      "intent": "linkable",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "landmark_only",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "context": "I visited the Uffizi Gallery in Florence.",
+      "intent": "linkable",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Florence",
+      "condition": "landmark_adjacent",
+      "target_label": "Florence (Firenze), Tuscany, Italy",
+      "target_ids": [
+        "relation:42602"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:42602"
+      ],
+      "context": "I visited the Uffizi Gallery in Florence (Firenze), Tuscany, Italy.",
+      "intent": "linkable",
+      "strict_target_id": "relation:42602"
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "baseline",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hakuba.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_schedule",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hakuba. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hakuba with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "neutral_long",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hakuba. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "broad_hint",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "In Japan, I spent time in Hakuba.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "region_hint",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "In Nagano Prefecture, Japan, I spent time in the Hakuba Valley area around Hakuba.",
+      "intent": "linkable",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "landmark_only",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "I skied Happo-One in Hakuba.",
+      "intent": "ambiguous",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hakuba",
+      "condition": "landmark_adjacent",
+      "target_label": "Hakuba Valley",
+      "target_ids": [],
+      "target_present": false,
+      "expected_ids": [],
+      "context": "From Hakuba, I skied across the Hakuba Valley resorts near Otari and Ōmachi in Nagano Prefecture.",
+      "intent": "linkable",
+      "strict_target_id": null
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "baseline",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hamilton.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_schedule",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hamilton. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hamilton with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "neutral_long",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Hamilton. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "broad_hint",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "context": "In New Zealand, I visited Hamilton.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "region_hint",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "context": "In Waikato, New Zealand, I visited Hamilton.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "landmark_only",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "context": "I visited Hamilton Gardens.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Hamilton",
+      "condition": "landmark_adjacent",
+      "target_label": "Hamilton, Waikato, New Zealand",
+      "target_ids": [
+        "relation:2595124"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2595124"
+      ],
+      "context": "I visited Hamilton Gardens in Hamilton, Waikato, New Zealand.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2595124"
+    },
+    {
+      "mention": "Paris",
+      "condition": "baseline",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Paris.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_schedule",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Paris. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Paris with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "neutral_long",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Paris. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "broad_hint",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "context": "In France, I visited Paris.",
+      "intent": "linkable",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "region_hint",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "context": "In Île-de-France, France, I visited Paris.",
+      "intent": "linkable",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "landmark_only",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "context": "I walked from the Eiffel Tower through Paris.",
+      "intent": "linkable",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Paris",
+      "condition": "landmark_adjacent",
+      "target_label": "Paris, France",
+      "target_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:7444",
+        "relation:71525",
+        "relation:1641193"
+      ],
+      "context": "I walked from the Eiffel Tower through Paris, Île-de-France, France.",
+      "intent": "linkable",
+      "strict_target_id": "relation:71525"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "baseline",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Richmond.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_schedule",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Richmond. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Richmond with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "neutral_long",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Richmond. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "broad_hint",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "context": "In Canada, I visited Richmond.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "region_hint",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "context": "In Metro Vancouver, British Columbia, Canada, I visited Richmond.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "landmark_only",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "context": "I went from Vancouver International Airport into Richmond.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "Richmond",
+      "condition": "landmark_adjacent",
+      "target_label": "Richmond, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221097"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221097"
+      ],
+      "context": "I went from Vancouver International Airport into Richmond, British Columbia, Canada.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221097"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "baseline",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in San Jose.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_schedule",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in San Jose. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_clothing_companions",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in San Jose with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "neutral_long",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in San Jose. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "broad_hint",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "In the United States, I visited San Jose.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "region_hint",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "context": "In California, USA, I visited San Jose.",
+      "intent": "linkable",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "landmark_only",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "context": "I visited the Winchester Mystery House in San Jose.",
+      "intent": "linkable",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "San Jose",
+      "condition": "landmark_adjacent",
+      "target_label": "San Jose, California, USA",
+      "target_ids": [
+        "relation:112143"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:112143"
+      ],
+      "context": "I visited the Winchester Mystery House in San Jose, California, USA.",
+      "intent": "linkable",
+      "strict_target_id": "relation:112143"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "baseline",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Santiago.",
+      "intent": "ambiguous",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_schedule",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Santiago. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Santiago with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "neutral_long",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Santiago. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "broad_hint",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "context": "In Chile, I visited Santiago.",
+      "intent": "linkable",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "region_hint",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "context": "In the Santiago Province, Chile, I visited Santiago.",
+      "intent": "linkable",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "landmark_only",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "context": "I visited La Moneda Palace in Santiago.",
+      "intent": "linkable",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Santiago",
+      "condition": "landmark_adjacent",
+      "target_label": "Santiago, Chile",
+      "target_ids": [
+        "node:50016356"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "node:50016356"
+      ],
+      "context": "I visited La Moneda Palace in Santiago, Chile, in the Santiago Province.",
+      "intent": "linkable",
+      "strict_target_id": "node:50016356"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "baseline",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Springfield.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_schedule",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Springfield. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Springfield with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "neutral_long",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Springfield. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "broad_hint",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "In the United States, I visited Springfield.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "region_hint",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "context": "In Illinois, USA, I visited Springfield.",
+      "intent": "linkable",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "landmark_only",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "context": "I visited the Illinois State Capitol in Springfield.",
+      "intent": "linkable",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Springfield",
+      "condition": "landmark_adjacent",
+      "target_label": "Springfield, Illinois, USA",
+      "target_ids": [
+        "relation:126326"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:126326"
+      ],
+      "context": "I visited the Illinois State Capitol in Springfield, Illinois, USA.",
+      "intent": "linkable",
+      "strict_target_id": "relation:126326"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "baseline",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Victoria.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_schedule",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Victoria. We had an early start, a long lunch break, an afternoon walk, and an unplanned evening. The next morning was relaxed.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_clothing_companions",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Victoria with two friends. We packed rain jackets and comfortable shoes, took a few photos, and shared a simple dinner. The weather changed during the afternoon.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "neutral_long",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [],
+      "context": "I spent a weekend in Victoria. We wrote down a flexible schedule, packed rain jackets and comfortable shoes, and traveled with two friends. We planned an early start, a long lunch break, a quiet afternoon, an open evening, and a relaxed morning. We took a few photos, compared notes, rested between activities, and talked about what to do next. None of us had a strict timetable, and we left room for meals, conversation, and a change of plans. We brought a small day bag, water, and spare layers, then checked our list before going to sleep. The following day began slowly, with another walk, a shared meal, and time to look back over the photos. We kept the plan simple and made decisions as a group.",
+      "intent": "ambiguous",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "broad_hint",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "context": "In Canada, I visited Victoria.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "region_hint",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "context": "In British Columbia, Canada, I visited Victoria.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "landmark_only",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "context": "I walked by the Inner Harbour in Victoria.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221062"
+    },
+    {
+      "mention": "Victoria",
+      "condition": "landmark_adjacent",
+      "target_label": "Victoria, British Columbia, Canada",
+      "target_ids": [
+        "relation:2221062"
+      ],
+      "target_present": true,
+      "expected_ids": [
+        "relation:2221062"
+      ],
+      "context": "I walked by the Inner Harbour in Victoria, British Columbia, Canada.",
+      "intent": "linkable",
+      "strict_target_id": "relation:2221062"
+    }
+  ]
+}

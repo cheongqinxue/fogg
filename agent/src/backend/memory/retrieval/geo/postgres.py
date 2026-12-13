@@ -43,7 +43,9 @@ class PostgresGeoIndex(GeoIndexProtocol):
                 (account_id, message_id, list(dict.fromkeys(place_ids))),
             )
 
-    async def search(self, query: GeoQuery, *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, query: GeoQuery, *, limit: int, exclude_message_ids: Sequence[str] = ()
+    ) -> Sequence[SearchHit]:
         """Rank exact matches first, then contained or nearby places."""
         if limit < 1:
             raise ValueError("limit must be positive")
@@ -56,6 +58,7 @@ class PostgresGeoIndex(GeoIndexProtocol):
                 """WITH target AS (
                        SELECT %(account_id)s::uuid AS account_id,
                               %(place_id)s::uuid AS place_id,
+                              %(country_code)s::text AS country_code,
                               ST_GeomFromGeoJSON(%(area)s::jsonb) AS area,
                               ST_GeomFromGeoJSON(%(point)s::jsonb)::geography AS point,
                               %(radius)s::float8 AS radius
@@ -63,6 +66,10 @@ class PostgresGeoIndex(GeoIndexProtocol):
                        SELECT p.account_id, p.place_id, 2.0::float8 AS score
                        FROM target t JOIN places p
                          ON p.account_id = t.account_id AND p.place_id = t.place_id
+                       UNION ALL
+                       SELECT p.account_id, p.place_id, 1.5::float8
+                       FROM target t JOIN places p ON p.account_id = t.account_id
+                       WHERE p.country_code = t.country_code
                        UNION ALL
                        SELECT p.account_id, p.place_id, 1.0::float8
                        FROM target t JOIN places p ON p.account_id = t.account_id
@@ -78,16 +85,19 @@ class PostgresGeoIndex(GeoIndexProtocol):
                    FROM matched_places p
                    JOIN message_places l USING (account_id, place_id)
                    JOIN agent_chat_messages m USING (account_id, message_id)
+                   WHERE NOT (m.message_id = ANY(%(excluded)s::text[]))
                    GROUP BY m.id, m.message_id
                    ORDER BY score DESC, m.id DESC
                    LIMIT %(limit)s""",
                 {
                     "account_id": account_id,
                     "place_id": query.place_id,
+                    "country_code": query.country_code,
                     "area": area,
                     "point": point,
                     "radius": radius,
                     "limit": limit,
+                    "excluded": list(exclude_message_ids),
                 },
             )
             rows = await cursor.fetchall()

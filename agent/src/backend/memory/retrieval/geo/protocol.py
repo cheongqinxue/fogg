@@ -18,6 +18,8 @@ class GeoIndexProtocol(Protocol):
         ...
 
     @abstractmethod
-    async def search(self, query: GeoQuery, *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, query: GeoQuery, *, limit: int, exclude_message_ids: Sequence[str] = ()
+    ) -> Sequence[SearchHit]:
         """Return account-scoped message hits for a resolved geographic target."""
         ...

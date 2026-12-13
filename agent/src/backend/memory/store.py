@@ -14,8 +14,24 @@ Connection = AsyncConnection[Any]
 _EXCERPT_SIZE = 750
 
 
+async def read_message_place_links(
+    conn: Connection, message_ids: list[str]
+) -> list[tuple[str, UUID]]:
+    """Read committed place links for the supplied messages in the active account."""
+    if not message_ids:
+        return []
+    account_id = await authorized_account_id(connection=conn)
+    cursor = await conn.execute(
+        """SELECT message_id, place_id FROM message_places
+           WHERE account_id = %s AND message_id = ANY(%s::text[])
+           ORDER BY message_id, place_id""",
+        (account_id, message_ids),
+    )
+    return [(row["message_id"], row["place_id"]) for row in await cursor.fetchall()]
+
+
 async def read_snippets(
-    conn: Connection, hit_ids: list[str], current_message_id: str | None
+    conn: Connection, hit_ids: list[str], current_message_id: str | None, excluded_ids: set[str]
 ) -> tuple[list[MessageSnippet], set[str], list[str]]:
     """Read up to three distinct hit turns and their immediate neighbors."""
     if not hit_ids:
@@ -42,7 +58,7 @@ async def read_snippets(
                CROSS JOIN LATERAL (
                    SELECT id FROM humans WHERE id <= m.id ORDER BY id DESC LIMIT 1
                ) center
-               GROUP BY center.id ORDER BY rank LIMIT 3
+               GROUP BY center.id ORDER BY rank
            ), neighbors AS (
                SELECT c.id AS center, c.rank, previous.id AS before, following.id AS after,
                       following.end_id
@@ -74,6 +90,9 @@ async def read_snippets(
     for center, rows in groups.items():
         before, after = rows[0]["before"], rows[0]["after"]
         turns = {}
+        snippet_ids = set()
+        snippet_evidence = []
+        omitted = excluded_ids | message_ids
         for label, start, end in (
             ("before", before, center),
             ("hit", center, after),
@@ -82,29 +101,47 @@ async def read_snippets(
             if start is None:
                 continue
             turn_rows = [r for r in rows if r["id"] >= start and (end is None or r["id"] < end)]
-            user = searchable_text(messages_from_dict([turn_rows[0]["message"]])[0])
+            user: str | None = searchable_text(messages_from_dict([turn_rows[0]["message"]])[0])
             if not user:
                 continue
-            assistant = None
-            evidence.append(user)
-            message_ids.add(turn_rows[0]["message_id"])
+            user_message_id = turn_rows[0]["message_id"]
+            assistant = assistant_message_id = None
             for row in turn_rows[1:]:
                 if row["message"]["type"] != "ai":
                     continue
                 text = searchable_text(messages_from_dict([row["message"]])[0])
                 if text:
-                    evidence.append(text)
-                    assistant = text[:_EXCERPT_SIZE]
-                    message_ids.add(row["message_id"])
+                    assistant = text
+                    assistant_message_id = row["message_id"]
                     break
-            turns[label] = RecalledTurn(user=user[:_EXCERPT_SIZE], assistant=assistant)
+            if user_message_id in omitted:
+                user = user_message_id = None
+            if assistant_message_id in omitted:
+                assistant = assistant_message_id = None
+            if user_message_id or assistant_message_id:
+                snippet_ids.update(mid for mid in (user_message_id, assistant_message_id) if mid)
+                snippet_evidence.extend(text for text in (user, assistant) if text)
+                turns[label] = RecalledTurn(
+                    user=user[:_EXCERPT_SIZE] if user else None,
+                    user_message_id=user_message_id,
+                    assistant=assistant[:_EXCERPT_SIZE] if assistant else None,
+                    assistant_message_id=assistant_message_id,
+                )
         if "hit" in turns:
             snippets.append(MessageSnippet(**turns))
+            message_ids.update(snippet_ids)
+            evidence.extend(snippet_evidence)
+            if len(snippets) == 3:
+                break
     return snippets, message_ids, evidence
 
 
 async def read_ideas(
-    conn: Connection, text: str, place_ids: list[UUID]
+    conn: Connection,
+    text: str,
+    place_ids: list[UUID],
+    country_codes: list[str],
+    excluded_ids: set[UUID],
 ) -> tuple[list[RecalledIdea], list[RecalledPlace]]:
     """Rank ready ideas by their searchable fields and direct place links."""
     account_id = await authorized_account_id(connection=conn)
@@ -119,8 +156,13 @@ async def read_ideas(
                       i.enrichment_result->>'location_name' AS location,
                       i.enrichment_result->>'location_country' AS country,
                       EXISTS (SELECT 1 FROM idea_places p WHERE p.account_id = i.account_id
-                          AND p.idea_id = i.idea_id AND p.place_id = ANY(%s::uuid[])) AS geo
+                          AND p.idea_id = i.idea_id AND p.place_id = ANY(%s::uuid[]))
+                          OR EXISTS (SELECT 1 FROM idea_places ip JOIN places p
+                              USING (account_id, place_id)
+                              WHERE ip.account_id = i.account_id AND ip.idea_id = i.idea_id
+                                AND p.country_code = ANY(%s::text[])) AS geo
                FROM ideas i WHERE i.account_id = %s AND i.status = 'ready'
+                 AND NOT (i.idea_id = ANY(%s::uuid[]))
            ), ranked AS (
                SELECT c.*, ts_rank(to_tsvector('english',
                    concat_ws(' ', c.title, c.caption, c.location, c.country)), t.query) AS score
@@ -129,7 +171,7 @@ async def read_ideas(
            SELECT idea_id, title, source_url, caption, location, country FROM ranked
            WHERE geo OR score > 0
            ORDER BY geo DESC, score DESC NULLS LAST, updated_at DESC, idea_id LIMIT 3""",
-        (text, place_ids, account_id),
+        (text, place_ids, country_codes, account_id, list(excluded_ids)),
     )
     rows = await cursor.fetchall()
     return (

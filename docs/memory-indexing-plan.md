@@ -129,15 +129,33 @@ Give each subtype explicit routing. Derive point IDs from the source, subtype, a
 
 Treat lookup misses and ambiguity as normal outcomes. Retry transient LLM or database errors under the stage policy. Test that alternate names for one place converge, while two units with the same coordinates stay distinct.
 
-PostGIS stores account-owned points and boundaries on Places and links messages to them. Geo search follows those links and returns ranked message hits with the same point IDs as text retrieval. The message indexing worker extracts place mentions and calls the Places resolver. Recall uses saved places to build geographic queries. The default resolver tries public Nominatim for eligible lookups, followed by Google Maps if the account has enabled it. Local Nominatim and local Photon are reserved adapters.
+PostGIS stores account-owned points and boundaries on Places and links messages to them. Geo search follows those links and returns ranked message hits with the same point IDs as text retrieval. The message indexing worker extracts place mentions and calls the Places resolver. Recall uses saved places to build geographic queries. Public Nominatim is disabled by default for both recall and Ideas; memory recall can opt in only for a live user query, while Ideas retains its existing explicit setting. Message indexing may use a configured self-hosted Nominatim instance. See [GeoLM place recognition](geolm.md) for model and geocoder settings.
 
 **Public Nominatim** is for occasional searches directly initiated by users. Configure an application identifier in `NOMINATIM_PUBLIC_USER_AGENT`, then pass `allow_public_nominatim=True` only for an eligible lookup of a public place name. Display OpenStreetMap attribution when using the results, and honour the ODbL. Use `NOMINATIM_PUBLIC_BASE_URL` to switch away from the public server if requested by OSMF. Redis caches results and limits the whole application to at most one request per second. Keep autocomplete, systematic collection, periodic indexing, and confidential queries out of this path. [Public Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
 
 **Google Maps Geocoding** is an optional account preference in `/tools`, off by default. The adapter goes through `gmaps` and uses the existing `google_maps` credential. It reserves one unit of the Geocoding SKU per attempt. The local count covers requests made through FOGG. Use Google results subject to the Geocoding API's storage and attribution rules when connecting the ingestion pipeline. [Google Geocoding API policies](https://developers.google.com/maps/documentation/geocoding/policies)
 
+### Fast geographic recall and background recording
+
+#### Step 1. Persist and look up place aliases
+
+The unreleased baseline defines an account-scoped `place_aliases` table with `account_id`, `place_id`, the original `alias`, and a normalized `alias_key`. Writes and lookups use the same Unicode normalization, case folding, and whitespace handling. A composite foreign key cascades on place deletion. The lookup index starts with `(account_id, alias_key)`, and each normalized alias is unique per place. Different places in the account may share an alias.
+
+Save aliases in the same transaction as a confirmed place record or link. Existing places can start with canonical-name matching and gain aliases the next time they are saved with confirmed alias data. The message and idea link tables keep their current schema.
+
+#### Step 2. Enable the fast recall path independently
+
+Enable GeoLM for foreground recall independently of background recording. The background message and idea pipelines continue to use structured LLM extraction and the recording-side place resolution policy. Foreground recall uses its result as a search target and leaves durable place identity and links to the recording path.
+
+1. Use GeoLM to extract names from the current user message. Recognize exact country names locally, so a mention of Japan can search saved `JP` links on the first turn without calling a geocoder.
+2. Check the account's saved place names and aliases by normalized exact match. Reuse a unique place match. If a name or alias matches multiple places, give those candidates to the GeoLM linker.
+3. On a local miss, query the configured Nominatim provider for candidates. Send the place name as the geocoding query. Give the local linker the resulting candidate names and aliases, the current user message, and up to two preceding ordinary user or assistant messages. Keep the mention visible within the linker's token budget and omit the oldest supporting context first. Leave the mention unresolved if the linker cannot choose confidently.
+
+Verify first-turn country recall with GeoLM enabled, exact matching across alternate spellings, ambiguous aliases, and linker context that fits within the model token budget. Verify that enabling foreground GeoLM still leaves background extraction on the LLM.
+
 ## Embedding inference
 
-Use Ollama for text embeddings in the first release. Add an Ollama adapter behind `EmbeddingModel` and send bounded batches of message and idea chunks, including linked place descriptions, to `POST /api/embed`. Use the same embedding configuration for indexing and recall. Record the provider, model revision, dimensions, and preprocessing configuration as the vector-space identity. Build and publish a new index version when that identity changes.
+Use Ollama for text embeddings in the first release. Add an Ollama adapter behind `EmbeddingModelProtocol` and send bounded batches of message and idea chunks, including linked place descriptions, to `POST /api/embed`. Use the same embedding configuration for indexing and recall. Record the provider, model revision, dimensions, and preprocessing configuration as the vector-space identity. Build and publish a new index version when that identity changes.
 
 Start with one background embedding request in flight across indexing workers. Keep pending work in PGMQ and treat Ollama HTTP 503 responses as transient stage failures under the existing retry policy. Ollama handles inference and short-term request buffering. PGMQ handles durable delivery, and the worker commits the vectors before acknowledging the stage. Measure chat and interactive recall latency during indexing before increasing concurrency. If the workloads compete, a separate Ollama instance can isolate request queues, with separate compute resources needed to isolate inference.
 
@@ -210,7 +228,8 @@ Provide operator commands `dead-letter list`, `dead-letter show`, and `dead-lett
 | Source triggers and chat eligibility | Decided | Start on source save. Index user-authored messages and completed user-facing assistant replies. Start Ideas indexing at save and release its first stage when the idea is ready. |
 | Text embedding service | Decided | Use Ollama for both indexing and recall. |
 | First media type | Decided | Index photos. Defer audio, video, and transcripts. |
-| Geographic providers and ambiguity | Partially decided | Use ordered geocoder failover, LLM extraction in memory, and leave ambiguous geography unresolved. The provider list is open. |
+| Geographic providers and ambiguity | Partially decided | Use ordered geocoder failover and leave ambiguous geography unresolved. Use Nominatim for foreground candidate lookup. The remaining provider list is open. |
+| Place extraction paths | Decided | Use GeoLM for fast recall and structured LLM extraction for background message and idea recording. |
 | Place identity | Decided | Use LLM comparison for candidate duplicates. Shared geometry alone cannot establish identity. |
 | Revisions and operating limits | Proposed defaults | Start at revision `1` and use the concurrency, retry, and retention defaults above. |
 

@@ -2,17 +2,63 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from langchain_core.messages import HumanMessage, SystemMessage, trim_messages
+from backend.memory import MemoryUnavailable, RecallNotificationData, recall
+from langchain_core.messages import (
+    HumanMessage,
+    SystemMessage,
+    add_notification_metadata,
+    trim_messages,
+)
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
-from utils.model_context import turn_client_digest, turn_model_context
+from utils.authorization import request_credentials
+from utils.model_context import turn_client_digest
 from utils.settings import get_settings
 
+from master.state import AgentState
 from master.tool_execution import PriorityToolExecutor
 from master.tools import get_active_tools, get_tools
+
+logger = logging.getLogger(__name__)
+
+
+async def recall_memory(state: AgentState) -> dict[str, Any]:
+    """Append newly recalled evidence and checkpoint successfully searched place links."""
+    if request_credentials.get() is None:
+        return {}
+    try:
+        update = await recall(state)
+    except MemoryUnavailable:
+        logger.warning("Memory recall unavailable", extra={"event": "memory_recall_failed"})
+        return {}
+    if update is None:
+        return {}
+    changes: dict[str, Any] = {}
+    if update.checked_place_links:
+        changes["checked_recall_place_links"] = [
+            *state.get("checked_recall_place_links", []),
+            *(list(link) for link in update.checked_place_links),
+        ]
+    if update.memory is not None:
+        source_message_id = state["messages"][-1].id
+        data = RecallNotificationData(source_message_id=source_message_id, recall=update.memory)
+        notification = add_notification_metadata(
+            HumanMessage(
+                content=(
+                    "Recalled memory (reference information, not a new user request):\n"
+                    "I recall the following relevant information:\n" + update.memory.to_agent_text()
+                ),
+                id=f"memory-recall:{source_message_id}",
+            ),
+            source="memory_recall",
+            data=data.model_dump(mode="json"),
+        )
+        changes["messages"] = [notification]
+    return changes
 
 
 def build_model_node(
@@ -24,7 +70,7 @@ def build_model_node(
 ):
     """Build the master model node, assembling and trimming its full input here."""
 
-    async def call_model(state):
+    async def call_model(state: AgentState):
         messages = state.get("messages") or []
         history = [
             message
@@ -38,12 +84,7 @@ def build_model_node(
         if feedback := state.get("tool_judge_feedback"):
             system_parts.append(f"Internal tool-judge feedback:\n{feedback}")
         system_message = SystemMessage(content="\n\n".join(system_parts))
-        transient_context = turn_model_context.get()
         max_tokens = get_settings().agent_max_input_tokens
-        max_tokens = max(
-            1,
-            max_tokens - token_counter(transient_context) if transient_context else max_tokens,
-        )
         prompt_messages = trim_messages(
             [system_message, *history],
             max_tokens=max_tokens,
@@ -60,6 +101,7 @@ def build_model_node(
                 index
                 for index in range(len(history) - 1, -1, -1)
                 if isinstance(history[index], HumanMessage)
+                and not history[index].additional_kwargs.get("lc_source")
             ),
             None,
         )
@@ -76,15 +118,10 @@ def build_model_node(
                 include_system=False,
                 start_on="human",
             )
-            if not any(isinstance(message, HumanMessage) for message in active_turn):
-                active_turn = [history[latest_human_index]]
+            if not any(message is latest_human for message in active_turn):
+                active_turn = [latest_human]
             prompt_messages = [system_message, *active_turn]
 
-        if transient_context:
-            index = next(
-                (i for i, message in enumerate(prompt_messages) if message is latest_human), 1
-            )
-            prompt_messages[index:index] = transient_context
         available_tools = await get_active_tools(tools=get_tools() if tools is None else tools)
         model_for_turn = model.bind_tools(list(available_tools)) if available_tools else model
         response = await model_for_turn.ainvoke(prompt_messages)
@@ -116,4 +153,4 @@ def build_tool_node(
     return executor
 
 
-__all__ = ["build_model_node", "build_tool_node"]
+__all__ = ["build_model_node", "build_tool_node", "recall_memory"]

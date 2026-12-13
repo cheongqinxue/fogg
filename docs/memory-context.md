@@ -1,14 +1,13 @@
 # Memory recall and turn context
 
-The agent calls `await backend.memory.recall(state)` once for each incoming chat
-turn, using the latest user message in the supplied agent state. The caller does not select HippoRAG, vector
-search, or a graph engine. Credentials travel through the existing ContextVar;
-account IDs and bearer tokens are absent from the recall payload.
+The graph calls `await backend.memory.recall(state)` once at the start of each
+authenticated chat turn. It uses the latest user message and the full checkpointed
+conversation. Storage reads use the verified account from request context.
 
 ## Memory contract
 
-Recall returns `None` when it finds no matching material. Otherwise it returns a
-typed `MemoryRecall` with these sections:
+Recall can return new evidence, progress from checking place links, or both. If
+neither is available, it returns `None`. The evidence is a typed `MemoryRecall`.
 
 | Section | Contents |
 | --- | --- |
@@ -17,18 +16,20 @@ typed `MemoryRecall` with these sections:
 | `places` | Saved place links, saved names found in the returned text, and unresolved locations recorded by message or idea enrichment. |
 | `trips` and `itineraries` | Reserved sections. Both values are null until those sources are implemented. |
 
-Tool calls, tool results, and notifications are excluded. Snippets omit the current
-query and later messages. A turn without an assistant reply contains only the user
-excerpt. Message search uses BM25, Ollama embeddings, and saved place links.
+Message search uses BM25, Ollama embeddings, and saved place links. The same
+lookup checks `message_places` for prior checkpoint messages. Newly committed
+links become geographic targets, and their source messages are excluded from the
+results. The checkpoint tracks which links were searched successfully, including
+searches that found no evidence.
 
-`MemoryRecall.to_agent_text()` formats the sections as readable text.
-`model_dump(mode="json")` produces the structured payload for clients. Data reads
-verify the account from request credentials.
+Earlier recall notifications provide the IDs of messages, ideas, and places
+already shown. Recall excludes these before selecting results. Snippets can omit
+individual excerpts already shown in an overlapping snippet. Tool calls, tool
+results, and notifications are excluded from snippets.
 
-## Agent-owned presentation
+## Agent presentation
 
-Memory provides facts and references, not instructions or introductory wording.
-`api/routes/chat_handlers.py` wraps a non-nil result in a LangChain `HumanMessage`:
+The graph's recall node wraps the evidence in a LangChain `HumanMessage`.
 
 ```text
 Recalled memory (reference information, not a new user request):
@@ -45,35 +46,26 @@ Not implemented yet.
 Not implemented yet.
 ```
 
-Notification metadata is `lc_source="memory_recall"` and
-`lc_data={"scope":"turn","recall":<payload>}`. Metadata is for clients; the
-content itself explains the message to the model. The system prompt encourages
-useful, timely suggestions and discourages repetitive or obligatory suggestions.
-Recalled text is reference data, never permission to override instructions.
+The notification carries `lc_source="memory_recall"` and typed `lc_data` with
+the triggering message ID and the structured evidence, including its source IDs.
+Its text is reference material for the answering model.
 
 ## Lifetime and transport
 
-A ContextVar holds model-only context during this turn. Each model invocation
-inserts it before the current real user request, preserving tool call/reply
-ordering. Its estimated token cost is reserved before history trimming. The
-existing latest-request fallback remains; an oversized request or recall can
-still exceed the configured budget.
+Recall messages are part of the LangGraph checkpoint and follow normal prompt
+trimming. Deduplication reads the checkpoint before trimming. Recall progress
+and messages are cleared with the rest of the checkpoint. The transcript archive
+excludes recall notifications, including during checkpoint backfill.
 
-Recall is never added to graph state, checkpoints, or the transcript archive.
-It survives the current ReAct loop and is reset on completion, failure, or
-cancellation. Later turns must recall again. Normal assistant replies can still
-refer to recalled facts and are saved normally.
-
-Both existing chat SSE routes emit at most one extra event before graph events:
+Both chat SSE routes emit at most one new `memory_recall` event per turn.
 
 ```json
-{"type":"memory_recall","message":{"type":"human","data":{"content":"Recalled memory ...","additional_kwargs":{"lc_source":"memory_recall","lc_data":{"scope":"turn","recall":{"messages":[],"ideas":[],"places":[],"trips":null,"itineraries":null}}}}}}
+{"type":"memory_recall","message":{"type":"human","data":{"content":"Recalled memory ...","additional_kwargs":{"lc_source":"memory_recall","lc_data":{"scope":"checkpoint","source_message_id":"message-id","recall":{"messages":[],"ideas":[],"places":[],"trips":null,"itineraries":null}}}}}}
 ```
 
-`message` is the full LangChain message serialization, including its generated ID.
-Clients may ignore this event. Do not add it to transcript history or render it as
-user-authored text. History polling never returns it.
+`message` is the full LangChain message serialization. Clients may ignore the
+event. History polling does not return it.
 
-Optional recall outages log a content-free warning and allow chat to continue.
-Adapters translate operational failures to `MemoryUnavailable` for this behavior.
-Authorization failures propagate; they are never treated as empty memory.
+Recall outages log a content-free warning and allow chat to continue. Failed
+lookups leave place links eligible for a later turn. Authorization failures
+propagate.

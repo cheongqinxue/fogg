@@ -25,6 +25,15 @@ class PlaceMention(BaseModel):
     kind: Name | None = None
 
 
+class PlaceLinkContext(BaseModel):
+    """Current place mention context and preceding messages, newest first."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    current: Name
+    previous: tuple[Name, ...] = Field(default=(), max_length=2)
+
+
 class Point(BaseModel):
     """A WGS84 GeoJSON point in longitude, latitude order."""
 
@@ -60,6 +69,7 @@ class PlaceCandidate(PlaceMention):
 
     provider: Name
     provider_place_id: Name | None = None
+    aliases: tuple[Name, ...] = ()
     point: Point | None = None
     boundary: Boundary | None = None
 
