@@ -45,7 +45,9 @@ Insert an optional section between Goal and Sequence of Events:
 
 The reference resolves to `uat/tests/extension/signin.md`. On a cache miss the runner executes the prerequisite and saves a checkpoint only if Playwright and every reported step pass. A cache hit restores a copy of Postgres, Redis, captures, and the Chromium profile into fresh services. The dependent driver opens its own page. It should use the runner-provided profile, as the extension helper does.
 
-Checkpoints live under the gitignored `.data/uat/`. They expire after one hour and are invalidated by changes to the prerequisite chain, relevant source, or Postgres image. Keep these local because the browser profile contains test session credentials. Standalone scenarios always execute their own sequence.
+When sign-in is a prerequisite, the isolated runner supplies the seeded debug login by default. For a standalone sign-in scenario or an explicit override, set both `UAT_LOGIN_EMAIL` and `UAT_LOGIN_PASSWORD`. The runner checks the pair before starting Docker and uses the login email when selecting a sign-in checkpoint.
+
+Checkpoints live under the gitignored `.data/uat/` and do not expire. A change to the prerequisite chain, relevant source, or Postgres image produces a different checkpoint key; old checkpoints remain until manually removed. Keep these local because the browser profile contains test session credentials. Remove `.data/uat/` to clear all cached checkpoints. Standalone scenarios always execute their own sequence.
 
 Update one step's result after observing it:
 

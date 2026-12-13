@@ -27,8 +27,20 @@ TESTS = UAT / "tests"
 STATE = ROOT / ".data" / "uat"
 WEB = "http://127.0.0.1:28081"
 API = "http://127.0.0.1:28080"
-CHECKPOINT_TTL = 3600
+SIGNIN = TESTS / "extension/signin.md"
 TEMPLE_CAPTURE = TESTS / "extension/add-new-idea.md"
+
+
+def signin_environment(*, standalone: bool) -> dict[str, str]:
+    """Resolve credentials before provisioning an isolated sign-in run."""
+    email = os.environ.get("UAT_LOGIN_EMAIL", "").strip()
+    password = os.environ.get("UAT_LOGIN_PASSWORD", "")
+    if not standalone and not (email or password):
+        # Public debug fixture seeded by backend.accounts.seed_debug_account.
+        email, password = "user@fogg.com", "password"
+    if not email or not password:
+        raise SystemExit("Set both UAT_LOGIN_EMAIL and UAT_LOGIN_PASSWORD for isolated sign-in.")
+    return {"UAT_LOGIN_EMAIL": email, "UAT_LOGIN_PASSWORD": password}
 
 
 def run(*args, **kwargs):
@@ -167,7 +179,7 @@ def prepare(path, overwrite=False):
     return report
 
 
-def checkpoint_key(chain, image):
+def checkpoint_key(chain, image, *, signin_email):
     digest = hashlib.sha256(image.encode())
     paths = ("agent/src", "frontend", "extensions", "uat/lib", "uat/scripts", "uv.lock")
     for name in output(
@@ -180,6 +192,8 @@ def checkpoint_key(chain, image):
     for path in chain:
         digest.update(str(path.relative_to(TESTS)).encode())
         digest.update(path.read_bytes())
+    if SIGNIN in chain:
+        digest.update(signin_email.encode())
     if TEMPLE_CAPTURE in chain:
         digest.update(nominatim_mode().encode())
     return digest.hexdigest()
@@ -190,7 +204,7 @@ def nominatim_mode():
     return "public" if os.environ.get("UAT_NOMINATIM_LIVE_USER_AGENT", "").strip() else "fixture"
 
 
-def execute(path, options, source, target, image, extension, report):
+def execute(path, options, source, target, image, extension, report, *, login_env):
     with ExitStack() as stack:
         scratch = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=STATE)))
         profile = scratch / "browser"
@@ -309,6 +323,8 @@ def execute(path, options, source, target, image, extension, report):
             UAT_BROWSER_PROFILE=str(profile),
         )
         env.pop("UAT_BASE_URL", None)
+        env.pop("UAT_LOGIN_EMAIL", None)
+        env.pop("UAT_LOGIN_PASSWORD", None)
         if path == TEMPLE_CAPTURE:
             env["IDEAS_PUBLIC_NOMINATIM_ENABLED"] = "true"
             if nominatim_mode() == "public":
@@ -353,7 +369,7 @@ def execute(path, options, source, target, image, extension, report):
                 "--",
                 str(driver),
                 *options,
-                env=env,
+                env={**env, **login_env},
             )
         finally:
             stop(api)
@@ -402,6 +418,7 @@ def main():
     if options == ["--prepare-only"]:
         prepare(path, overwrite)
         return
+    login_env = signin_environment(standalone=path == SIGNIN) if SIGNIN in chain else {}
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (STATE / "run.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -429,9 +446,9 @@ def main():
         source = None
         for index, item in enumerate(chain):
             final = item == path
-            target = STATE / checkpoint_key(chain[: index + 1], image)
-            if target.exists() and time.time() - target.stat().st_mtime > CHECKPOINT_TTL:
-                shutil.rmtree(target)
+            target = STATE / checkpoint_key(
+                chain[: index + 1], image, signin_email=login_env.get("UAT_LOGIN_EMAIL", "")
+            )
             if not final and target.is_dir():
                 print(f"Reusing checkpoint for {item.relative_to(TESTS)}", flush=True)
             else:
@@ -445,6 +462,7 @@ def main():
                         image,
                         extension,
                         report,
+                        login_env=login_env if item == SIGNIN else {},
                     )
                 finally:
                     run("node", str(UAT / "scripts/register-artifacts.mjs"), str(report))
