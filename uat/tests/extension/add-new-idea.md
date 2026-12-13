@@ -29,9 +29,24 @@ Expected: The idea has a persisted association with the canonical Zenkōji Templ
 7. Open the assistant chat, then reload the article and reopen the chat.
 Expected: The conversation contains one persisted idea capture notification for the new idea, with the source and a preview. It survives reload and appears as a notification rather than a message authored by the user.
 
+8. Open the local UAT item page for a blue ceramic cup and save its image through the extension.
+Expected: The extension acknowledges the capture, and the unrelated idea enters background processing.
+
+9. Open the local UAT item page for a compact film camera and save its image through the extension.
+Expected: The extension acknowledges the capture, and the unrelated idea enters background processing.
+
+10. Open the local UAT item page for a wool scarf and save its image through the extension.
+Expected: The extension acknowledges the capture, and the unrelated idea enters background processing.
+
+11. Open the local UAT item page for a brass desk lamp and save its image through the extension.
+Expected: The extension acknowledges the capture, and the unrelated idea enters background processing.
+
+12. Wait for the four unrelated captures to finish enrichment, then inspect the isolated account's ideas.
+Expected: Five ready ideas exist: the Zenkōji Temple idea and four unrelated filler ideas. Only the temple idea is linked to a place in Japan.
+
 # Guardrails
 
-Use the isolated UAT account and services. Verify that the save and notification survive independently of enrichment. Record the actual processing status and any failure reason in the report. Use only the Nominatim API for geocoding, with the local fixture by default and the public endpoint for explicitly enabled live runs. If Nominatim is unavailable, record the blocker. Use the local model for caption and place extraction.
+Use the isolated UAT account and services. Verify that the save and notification survive independently of enrichment. Record the actual processing status and any failure reason in the report. Use only the Nominatim API for geocoding, with the local fixture by default and the public endpoint for explicitly enabled live runs. If Nominatim is unavailable, record the blocker. Use the local model for caption and place extraction. The four filler captures must use local fixture pages and must not contain place names.
 
 # Artifacts
 

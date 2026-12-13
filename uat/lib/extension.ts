@@ -16,7 +16,12 @@ export type FoggExtensionBrowser = {
   readShadowElement: (
     page: import("@playwright/test").Page,
     selector: string,
-  ) => Promise<{ hidden: boolean; text: string }>;
+  ) => Promise<{ hidden: boolean; text: string; disabled: boolean }>;
+  readShadowTexts: (
+    page: Page,
+    containerSelector: string,
+    itemSelector: string,
+  ) => Promise<string[]>;
 };
 
 type CdpNode = {
@@ -98,7 +103,16 @@ export async function launchFoggExtensionBrowser(
         return undefined;
       };
       const extensionHost = findExtensionHost(root);
-      const nodeId = extensionHost?.shadowRoots
+      let nodeId: number | undefined;
+      const shadowRoot = extensionHost?.shadowRoots?.[0];
+      if (shadowRoot && /[\s\[\]#>:]/.test(selector)) {
+        const query = await session.send("DOM.querySelector", {
+          nodeId: shadowRoot.nodeId,
+          selector,
+        });
+        if (query.nodeId !== 0) nodeId = query.nodeId;
+      }
+      nodeId ??= extensionHost?.shadowRoots
         ?.map(find)
         .find((candidate) => candidate !== undefined);
       if (nodeId === undefined) {
@@ -124,17 +138,39 @@ export async function launchFoggExtensionBrowser(
     async function readShadowElement(
       page: Page,
       selector: string,
-    ): Promise<{ hidden: boolean; text: string }> {
+    ): Promise<{ hidden: boolean; text: string; disabled: boolean }> {
       const { session, nodeId } = await resolveShadowElement(page, selector);
       try {
         const { object } = await session.send("DOM.resolveNode", { nodeId });
         const { result } = await session.send("Runtime.callFunctionOn", {
           objectId: object.objectId,
           functionDeclaration:
-            "function () { const style = getComputedStyle(this); const rect = this.getBoundingClientRect(); return { hidden: style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width === 0 || rect.height === 0, text: this.textContent?.trim() ?? '' }; }",
+            "function () { const style = getComputedStyle(this); const rect = this.getBoundingClientRect(); return { hidden: style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width === 0 || rect.height === 0, text: this.textContent?.trim() ?? '', disabled: this instanceof HTMLButtonElement && this.disabled }; }",
           returnByValue: true,
         });
-        return result.value as { hidden: boolean; text: string };
+        return result.value as { hidden: boolean; text: string; disabled: boolean };
+      } finally {
+        await session.detach();
+      }
+    }
+
+    async function readShadowTexts(
+      page: Page,
+      containerSelector: string,
+      itemSelector: string,
+    ): Promise<string[]> {
+      const { session, nodeId } = await resolveShadowElement(page, containerSelector);
+      try {
+        const { object } = await session.send("DOM.resolveNode", { nodeId });
+        const { result } = await session.send("Runtime.callFunctionOn", {
+          objectId: object.objectId,
+          functionDeclaration: `function () {
+            return Array.from(this.querySelectorAll(${JSON.stringify(itemSelector)}),
+              (element) => element.textContent?.trim() ?? '');
+          }`,
+          returnByValue: true,
+        });
+        return result.value as string[];
       } finally {
         await session.detach();
       }
@@ -160,6 +196,7 @@ export async function launchFoggExtensionBrowser(
       clickShadowElement,
       pointerClickShadowElement,
       readShadowElement,
+      readShadowTexts,
       close: async () => {
         try {
             if (recordTrace) {
