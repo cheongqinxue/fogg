@@ -85,8 +85,6 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 
 **Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. Quota: `await req.check_quota()` → `QuotaBalance(used, balance)`.
 
-**Benchmarks:** `uv run python -m benchmarks` or `uv run pytest benchmarks/ -m benchmark`.
-
 ## Tests
 
 | Path | Covers |
@@ -99,11 +97,11 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/tests/test_database.py` | Postgres baseline bootstrap and profile persistence |
 | `agent/tests/test_ideas.py`, `test_ideas_api.py` | Ideas quarantine checks, worker behavior, extension capture API |
 
-Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv run pytest -m integration`. Benchmarks: `uv run pytest benchmarks/ -m benchmark`.
+Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv run pytest -m integration`.
 
 ### Browser UAT
 
-Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to prepare the debug stack or run a named scenario with disposable services and reusable pre-sequence checkpoints. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Each isolated UAT run starts Arize Phoenix, enables agent tracing, and exports spans (including LLM inputs and outputs) into that run's artifacts. Use synthetic data only; never trace credentials or real personal data. Keep these user journeys separate from `benchmarks/`; do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
+Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to prepare the debug stack or run a named scenario with disposable services and reusable pre-sequence checkpoints. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Each isolated UAT run starts Arize Phoenix, enables agent tracing, and exports spans (including LLM inputs and outputs) into that run's artifacts. Use synthetic data only; never trace credentials or real personal data. Do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
 
 ## Configuration
 

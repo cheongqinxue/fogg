@@ -1,6 +1,6 @@
 # FOGG UAT
 
-This folder contains browser acceptance tests and their execution support. It is separate from `benchmarks/`: benchmarks measure runtime performance; UAT follows user-visible journeys in a browser.
+This folder contains browser acceptance tests and their execution support. Use browser timings and Phoenix traces to measure user-visible journeys and diagnose latency.
 
 ## Layout
 

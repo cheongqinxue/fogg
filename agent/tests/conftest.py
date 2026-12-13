@@ -41,7 +41,7 @@ def account_context(monkeypatch) -> Iterator[str]:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Mark collected tests as ``unit`` unless they opt into another tier."""
-    other_tiers = frozenset({"integration", "benchmark", "simulated_google", "model_eval"})
+    other_tiers = frozenset({"integration", "model_eval"})
     for item in items:
         if other_tiers.intersection(item.keywords):
             continue

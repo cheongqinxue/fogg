@@ -113,7 +113,7 @@ Store results in [Baseline results](#baseline-results) (below) or a dated append
 
 ## Test strategy (by layer)
 
-Pytest markers today: `unit`, `integration`, `benchmark`, `simulated_google` ([`pyproject.toml`](../pyproject.toml)). Proposed additions for this doc (implement when harness exists):
+Pytest markers today: `unit`, `integration`, `model_eval` ([`pyproject.toml`](../pyproject.toml)). Proposed additions for this doc (implement when harness exists):
 
 | Marker | Purpose |
 |--------|---------|
@@ -135,7 +135,7 @@ Pytest markers today: `unit`, `integration`, `benchmark`, `simulated_google` ([`
 
 **gmaps**
 
-- Existing: `benchmark`, `simulated_google` ([`AGENTS.md`](../AGENTS.md)—`benchmarks/`).
+- Use local simulations for Google Maps timing in browser UAT.
 - Matrix vs single `computeRoutes`—separate budgets; quota exhaustion behavior.
 
 **Planner / scorer**
@@ -190,7 +190,7 @@ Run these to understand **interaction**, not isolated microbench:
 |-----|-------|---------|
 | `pytest -m unit` | pre-commit | Fast correctness |
 | `pytest -m integration` | PR optional | Redis/quota paths |
-| `pytest -m benchmark` | manual / nightly | gmaps regressions |
+| Browser UAT with Phoenix | manual | user-visible timings and simulated provider calls |
 | `pytest -m perf` (future) | nightly, non-gating | W1–W4 S/M tables published as artifact |
 | Load SYS-5 | pre-release manual | Capacity report |
 
@@ -221,7 +221,7 @@ _Workload × size p50/p95 table: TBD._
 ## Non-goals
 
 - Treating Postgres↔graph **synchronous** handoff as the main optimization target; graph DB remains optional projection ([`domain/domain-model.md`](domain/domain-model.md) draft/commit).
-- Using production Google quota for every CI run—use mocks/`simulated_google` with tiered latency.
+- Using production Google quota for every CI run—use mocks and local simulations.
 - DEBUG logging of request bodies or credentials ([security standards](../.cursor/rules/security-standards.mdc)).
 
 ---

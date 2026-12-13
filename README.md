@@ -34,7 +34,6 @@ your decisions to follow or not will give it clues about your preferences.
 - **Cache**, **quota** (Redis, per-HTTP-attempt billing), and **retry** (tenacity in `requests.base`, tuned via **`GMAPS_REQUESTS_BASE_*`**) live on the base class; SKUs are declared on each request type.
 - Eight public request classes (Places, Routes, legacy Geocoding/Directions). See **`docs/gmaps-client.md`** and **`AGENTS.md`** (repo map for agents).
 - **Tests**: `agent/tests/test_requests.py` (all request classes + quota/retry/cache; fakeredis).
-- **`benchmarks/`**: mocked HTTP via `PlacesTextSearchRequest`, overhead vs simulated latency, `python -m benchmarks` CLI.
 
 ### 2026-11-15 — Agent service, local stack, and browser app
 
