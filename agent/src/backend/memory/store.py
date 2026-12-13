@@ -143,14 +143,14 @@ async def read_ideas(
     country_codes: list[str],
     excluded_ids: set[UUID],
 ) -> tuple[list[RecalledIdea], list[RecalledPlace]]:
-    """Rank ready ideas by their searchable fields and direct place links."""
+    """Rank ready ideas and return extracted location hints for unlinked ideas."""
     account_id = await authorized_account_id(connection=conn)
     cursor = await conn.execute(
         """WITH terms AS (
                SELECT to_tsquery('english', string_agg(quote_literal(term), ' | ')) AS query
                FROM unnest(tsvector_to_array(to_tsvector('english', %s))) AS term
            ), candidates AS (
-               SELECT i.idea_id, i.updated_at, i.capture->>'page_title' AS title,
+               SELECT i.idea_id, i.account_id, i.updated_at, i.capture->>'page_title' AS title,
                       i.capture->>'source_url' AS source_url,
                       i.enrichment_result->>'caption' AS caption,
                       i.enrichment_result->>'location_name' AS location,
@@ -168,7 +168,11 @@ async def read_ideas(
                    concat_ws(' ', c.title, c.caption, c.location, c.country)), t.query) AS score
                FROM candidates c CROSS JOIN terms t
            )
-           SELECT idea_id, title, source_url, caption, location, country FROM ranked
+           SELECT idea_id, title, source_url, caption, location, country,
+                  EXISTS (SELECT 1 FROM idea_places ip
+                          WHERE ip.account_id = r.account_id AND ip.idea_id = r.idea_id)
+                    AS has_place_link
+           FROM ranked r
            WHERE geo OR score > 0
            ORDER BY geo DESC, score DESC NULLS LAST, updated_at DESC, idea_id LIMIT 3""",
         (text, place_ids, country_codes, account_id, list(excluded_ids)),
@@ -184,7 +188,11 @@ async def read_ideas(
             )
             for r in rows
         ],
-        [RecalledPlace(name=r["location"], country=r["country"]) for r in rows if r["location"]],
+        [
+            RecalledPlace(name=r["location"], country=r["country"])
+            for r in rows
+            if r["location"] and not r["has_place_link"]
+        ],
     )
 
 

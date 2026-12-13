@@ -66,6 +66,7 @@ class IdeaEnrichmentResult(IdeaEnrichment):
     """Enrichment plus the worker's durable place-linking outcome."""
 
     location_resolution: Literal["not_requested", "not_found", "linked"] | None = None
+    location_place_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod

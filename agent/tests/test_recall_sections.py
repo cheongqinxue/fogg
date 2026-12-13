@@ -62,7 +62,7 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
         await save_place(PlaceCandidate(name=name, country_code="JP", provider="fixture"))
     linked = await save_place(PlaceCandidate(name="Linked resort", provider="fixture"))
     first_idea = await _insert_idea(
-        account_id, title="Skiing options", caption="Snow in Hakuba", location="Nozawa"
+        account_id, title="Skiing options", caption="Snow in Hakuba", location="Linked resórt"
     )
     async with get_pool().connection() as conn:
         await conn.execute(
@@ -97,7 +97,6 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
         "Hakuba",
         "Nagano",
         "Matsumoto",
-        "Nozawa",
         "Linked resort",
         "Bessho Onsen",
     }
@@ -124,11 +123,15 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
 
 async def test_ideas_recall_is_available_without_indexed_chat(isolated_storage_account):
     idea_id = await _insert_idea(
-        isolated_storage_account, title="Skiing in Hakuba", caption="Snow and gondolas"
+        isolated_storage_account,
+        title="Skiing in Hakuba",
+        caption="Snow and gondolas",
+        location="Hakuba",
     )
     result = await recall({"messages": [HumanMessage("Where can I ski?")]})
     assert result.memory.messages == ()
     assert [idea.idea_id for idea in result.memory.ideas] == [idea_id]
+    assert [(place.name, place.place_id) for place in result.memory.places] == [("Hakuba", None)]
     assert await recall({"messages": [HumanMessage("Aquarium")]}) is None
 
 

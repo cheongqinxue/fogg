@@ -39,7 +39,9 @@ def _judge(monkeypatch: pytest.MonkeyPatch, candidate_id: str | None) -> Mock:
 
 
 def test_resolution_schema_reads_legacy_ambiguous_as_not_found() -> None:
-    assert "location_resolution" not in IdeaEnrichment.model_json_schema()["properties"]
+    assert {"location_resolution", "location_place_id"}.isdisjoint(
+        IdeaEnrichment.model_json_schema()["properties"]
+    )
     legacy = IdeaEnrichmentResult(caption="Temple", location_resolution="not_found")
     assert (
         IdeaEnrichmentResult.model_validate(

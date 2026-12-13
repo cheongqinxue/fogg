@@ -119,7 +119,7 @@ async def test_idea_link_publishes_nominatim_place_and_recovers_resolution_retry
             "failure_reason": None,
         }
         cursor = await conn.execute(
-            """SELECT p.name, p.country_code, p.parent_region, p.provider,
+            """SELECT p.place_id, p.name, p.country_code, p.parent_region, p.provider,
                       p.provider_place_id, ST_X(p.point_geometry) AS longitude,
                       ST_Y(p.point_geometry) AS latitude
                FROM idea_places ip JOIN places p USING (account_id, place_id)
@@ -127,7 +127,9 @@ async def test_idea_link_publishes_nominatim_place_and_recovers_resolution_retry
             (isolated_storage_account, idea.idea_id),
         )
         place = await cursor.fetchone()
+        assert persisted.enrichment_result.location_place_id == place["place_id"]
         assert place == {
+            "place_id": persisted.enrichment_result.location_place_id,
             "name": "Zenkōji Temple",
             "country_code": "JP",
             "parent_region": "Nagano",
@@ -174,6 +176,9 @@ async def test_idea_link_reuses_qualified_saved_place_and_no_match_still_publish
     for _ in range(4):
         assert await worker.process_one()
     assert not await worker.process_one()
+    persisted = await get_idea(idea.idea_id)
+    assert persisted is not None
+    assert persisted.enrichment_result.location_place_id == saved.place_id
 
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
@@ -188,6 +193,9 @@ async def test_idea_link_reuses_qualified_saved_place_and_no_match_still_publish
     for _ in range(4):
         assert await worker.process_one()
     assert not await worker.process_one()
+    persisted = await get_idea(next_idea.idea_id)
+    assert persisted is not None
+    assert persisted.enrichment_result.location_place_id is None
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
             """SELECT status, enrichment_result->>'location_resolution' AS resolution

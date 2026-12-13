@@ -13,7 +13,11 @@ neither is available, it returns `None`. The evidence is a typed `MemoryRecall`.
 | --- | --- |
 | `messages` | Up to three ranked snippets. Each includes the hit turn and its immediate previous and next turns when available. A turn pairs a user message with its first user-facing assistant reply before the next user message. |
 | `ideas` | Up to three ready ideas ranked by saved place links and lexical matches on title, caption, and enriched location. |
-| `places` | Saved place links, saved names found in the returned text, and unresolved locations recorded by message or idea enrichment. |
+| `places` | Saved place links, saved names found in the returned text, and unresolved locations recorded by message or idea enrichment. An idea contributes its extracted location only if it has no saved place link. |
+
+The Ideas worker records `enrichment_result.location_place_id` when it publishes a
+resolved place. Recall reads the account-scoped `idea_places` link, which also
+covers ideas saved before the enrichment field was added.
 | `trips` and `itineraries` | Reserved sections. Both values are null until those sources are implemented. |
 
 Message search uses BM25, Ollama embeddings, and saved place links. The same

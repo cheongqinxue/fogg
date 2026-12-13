@@ -160,11 +160,13 @@ class IdeasWorker(ETLProcess):
         enriched_data = document.stage_results.get("resolve_place", {}).get("enrichment")
         if enriched_data is None:
             return "enrich_capture", {}, None
+        enrichment = IdeaEnrichmentResult.model_validate(enriched_data)
         place_data = document.stage_results.get("resolve_place", {}).get("place")
         place = _place.validate_python(place_data) if place_data else None
 
         async def publish(conn: Connection) -> None:
             publish_place = place
+            result = enrichment
             if isinstance(publish_place, PlaceCandidate):
                 publish_place = await save_place(publish_place, connection=conn)
             if isinstance(publish_place, Place):
@@ -173,11 +175,21 @@ class IdeasWorker(ETLProcess):
                        VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
                     (idea.account_id, idea.idea_id, publish_place.place_id),
                 )
+                result = enrichment.model_copy(
+                    update={
+                        "location_resolution": "linked",
+                        "location_place_id": publish_place.place_id,
+                    }
+                )
             await conn.execute(
                 """UPDATE ideas SET status = 'ready', enrichment_result = %s,
                           failure_reason = NULL, updated_at = now()
                    WHERE account_id = %s AND idea_id = %s""",
-                (Jsonb(enriched_data), idea.account_id, idea.idea_id),
+                (
+                    Jsonb(result.model_dump(mode="json", exclude_none=True)),
+                    idea.account_id,
+                    idea.idea_id,
+                ),
             )
 
         return "completed", {}, publish
