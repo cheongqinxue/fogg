@@ -21,7 +21,7 @@ This does not change the frontend or extension package dependencies.
 
 ## Run
 
-Run from the repository root with Docker and the project Python, frontend, and extension dependencies installed. The runner builds the Postgres image and the isolated extension, starts disposable Postgres and Redis containers, and uses loopback ports 28080 and 28081 for its API and frontend. Runs in the same checkout execute serially. The regular debug stack is independent. Scenarios that use the model need local Ollama.
+Run from the repository root with Docker and the project Python, frontend, and extension dependencies installed. The runner builds the Postgres image and isolated extension, starts disposable Postgres, Redis, and Arize Phoenix containers, and uses loopback ports 28080 and 28081 for its API and frontend. Every isolated API run exports LangGraph/OpenInference spans to its own Phoenix project, then saves the spans as `artifacts/phoenix-spans.json` before Phoenix is removed. This includes the LLM input and output needed to inspect assembled context. Runs in the same checkout execute serially. The regular debug stack is independent. Scenarios that use the model need local Ollama.
 
 ```bash
 ./uat/run.sh tests/extension/signin.md --overwrite-last --headed
@@ -55,11 +55,13 @@ node uat/scripts/set-outcome.mjs <absolute-run-directory> <step-number> <pass-or
 
 Use `pass` or `fail` for the outcome and put observations, blockers, or investigation notes in `remarks`.
 
-The YAML report contains `test_title`, `run` (ISO datetime), `results` with one `step`, `expected`, `outcome` (`pass` or `fail`), and `remarks` mapping per numbered scenario step, plus an `artifacts` register. Every register entry has a path relative to that run folder and a short caption. The runner adds generated Playwright files to the register after the test exits. Screenshots, video, trace, and relevant logs live under its `artifacts/` directory. Open a Playwright trace with `npm --prefix uat exec -- playwright show-trace <trace.zip>`.
+The YAML report contains `test_title`, `run` (ISO datetime), `results` with one `step`, `expected`, `outcome` (`pass` or `fail`), and `remarks` mapping per numbered scenario step, plus an `artifacts` register. Every register entry has a path relative to that run folder and a short caption. The runner adds generated browser and Phoenix files to the register after the test exits. Phoenix span JSON includes model inputs and outputs: use synthetic account data only, and never include real secrets or personal information in a UAT prompt. Browser screenshots, video, Playwright trace, Phoenix spans, and relevant logs live under `artifacts/`. Open a Playwright trace with `npm --prefix uat exec -- playwright show-trace <trace.zip>`.
+
+Open `artifacts/phoenix-timeline.txt` for elapsed times, graph steps, recall, tool calls, and judge decisions grouped by trace. For an existing export, run `python3 uat/scripts/phoenix_timeline.py <path-to-phoenix-spans.json>`. Add `--trace-id <id>` to isolate a turn or `--show-content` to preview recorded inputs and outputs from synthetic runs.
 
 ## Browser and credentials
 
-Use `lib/extension.ts` for headed extension scenarios. It launches a disposable Chromium profile with the runner's isolated extension build and records video into the run's artifact directory. Enable trace only when the scenario cannot expose credentials or other sensitive data. Never load or modify a personal browser profile.
+Use `lib/extension.ts` for headed extension scenarios. It launches a disposable Chromium profile with the runner's isolated extension build and records video into the run's artifact directory. Phoenix tracing is always enabled for the isolated API. Playwright browser tracing remains opt-in when the scenario cannot expose credentials or other sensitive data. Never load or modify a personal browser profile.
 
 Do not put passwords, API keys, session cookies, or other secrets in scenario files, traces, screenshots, test output, or Git.
 

@@ -13,11 +13,13 @@ import tempfile
 import time
 from contextlib import ExitStack
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from nominatim_fixture import nominatim_fixture
+from phoenix_timeline import render_timeline
 
 UAT = Path(__file__).resolve().parents[1]
 ROOT = UAT.parent
@@ -74,8 +76,67 @@ def healthy():
     try:
         with urlopen(f"{API}/v1/health", timeout=1) as response:
             return response.status == 200
-    except (URLError, TimeoutError):
+    except OSError:
         return False
+
+
+def phoenix_healthy(base_url):
+    try:
+        with urlopen(f"{base_url}/health", timeout=1) as response:
+            return response.status == 200
+    except OSError:
+        return False
+
+
+def export_phoenix_spans(base_url, project, destination):
+    """Export this run's Phoenix spans, including model inputs and outputs."""
+    endpoint = f"{base_url}/v1/projects/{project}/spans"
+    deadline = time.monotonic() + 15
+    previous_count = None
+    stable_polls = 0
+    spans = []
+    while time.monotonic() < deadline:
+        try:
+            cursor = None
+            current = []
+            while True:
+                params = {"limit": 1000, "sort": "start_time", "order": "asc"}
+                if cursor:
+                    params["cursor"] = cursor
+                with urlopen(
+                    Request(
+                        f"{endpoint}?{urlencode(params)}",
+                        headers={"Accept": "application/json"},
+                    ),
+                    timeout=3,
+                ) as response:
+                    page = json.load(response)
+                current.extend(page.get("data", []))
+                cursor = page.get("next_cursor")
+                if not cursor:
+                    break
+            spans = current
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+            time.sleep(0.5)
+            continue
+        except OSError:
+            time.sleep(0.5)
+            continue
+        if len(spans) == previous_count:
+            stable_polls += 1
+        else:
+            previous_count = len(spans)
+            stable_polls = 0
+        if stable_polls >= 2:
+            break
+        time.sleep(0.5)
+
+    destination.write_text(
+        json.dumps({"project": project, "span_count": len(spans), "spans": spans}, indent=2) + "\n"
+    )
+    return len(spans)
 
 
 def stop(process):
@@ -197,6 +258,23 @@ def execute(path, options, source, target, image, extension, report):
             == b"PONG",
             "isolated Redis",
         )
+        phoenix_data = scratch / "phoenix-data"
+        phoenix_data.mkdir(mode=0o700)
+        phoenix = container(
+            stack,
+            "-p",
+            "127.0.0.1::6006",
+            "-e",
+            "PHOENIX_WORKING_DIR=/data",
+            "-e",
+            "PHOENIX_ALLOW_EXTERNAL_RESOURCES=false",
+            "--mount",
+            f"type=bind,source={phoenix_data},target=/data",
+            "arizephoenix/phoenix:latest",
+        )
+        phoenix_url = f"http://127.0.0.1:{port(phoenix, 6006)}"
+        wait_for(lambda: phoenix_healthy(phoenix_url), "isolated Arize Phoenix")
+        phoenix_project = f"fogg-uat-{uuid4().hex}"
         extension_id = "".join(
             chr(97 + int(c, 16)) for c in hashlib.sha256(os.fsencode(extension)).hexdigest()[:32]
         )
@@ -206,7 +284,9 @@ def execute(path, options, source, target, image, extension, report):
             REDIS_URL=f"redis://127.0.0.1:{port(redis, 6379)}/0",
             FOGG_ENV="dev",
             IDENTITY_BACKEND="password",
-            FOGG_TRACING_ENABLED="false",
+            FOGG_TRACING_ENABLED="true",
+            FOGG_TRACING_ENDPOINT=f"{phoenix_url}/v1/traces",
+            FOGG_TRACING_PROJECT=phoenix_project,
             GOOGLE_MAPS_API_KEY="",
             TAVILY_API_KEY="",
             EXA_API_KEY="",
@@ -264,7 +344,25 @@ def execute(path, options, source, target, image, extension, report):
         driver = Path("scripts") / path.relative_to(TESTS).with_suffix(".spec.ts")
         if not (UAT / driver).is_file():
             raise ValueError(f"Missing Playwright driver: {driver}")
-        run("npm", "--prefix", str(UAT), "test", "--", str(driver), *options, env=env)
+        try:
+            run(
+                "npm",
+                "--prefix",
+                str(UAT),
+                "test",
+                "--",
+                str(driver),
+                *options,
+                env=env,
+            )
+        finally:
+            stop(api)
+            trace_path = report / "artifacts/phoenix-spans.json"
+            export_phoenix_spans(phoenix_url, phoenix_project, trace_path)
+            (report / "artifacts/phoenix-timeline.txt").write_text(
+                render_timeline(json.loads(trace_path.read_text(encoding="utf-8"))),
+                encoding="utf-8",
+            )
         if target:
             run(
                 "node",
@@ -276,7 +374,6 @@ def execute(path, options, source, target, image, extension, report):
                 str(report / "report.yaml"),
                 cwd=UAT,
             )
-            stop(api)
             with tempfile.TemporaryDirectory(dir=STATE) as staging:
                 snapshot = Path(staging) / "snapshot"
                 snapshot.mkdir(mode=0o700)

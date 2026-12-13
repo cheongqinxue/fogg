@@ -29,7 +29,7 @@ Run the selected scenario from the repository root:
 
 Use only local debug credentials supplied through the expected environment variables. Do not put credentials in source, reports, screenshots, video, traces, or logs. Follow each step and its expected result literally. Capture requested evidence and keep all run output under the mirrored `uat/results/` path. Preserve a run's existing artifacts and report unless the user requested overwrite.
 
-For each report step, copy the scenario's step and expected text exactly, record `outcome: pass|fail`, and write concise observations or investigation in `remarks`. Register artifacts with paths relative to the run directory and short captions. Validate the YAML and confirm every registered artifact exists.
+For each report step, copy the scenario's step and expected text exactly, record `outcome: pass|fail`, and write concise observations or investigation in `remarks`. The isolated runner always starts Arize Phoenix, enables agent tracing, flushes spans at shutdown, and exports `artifacts/phoenix-spans.json`; inspect the relevant LLM spans to see what context reached the model. These traces contain full prompts and context, so use synthetic account data and never include credentials or real personal data. Register artifacts with paths relative to the run directory and short captions. Validate the YAML and confirm every registered artifact exists.
 
 ## Handle failures
 
@@ -39,5 +39,17 @@ Classify each failure as UAT driver/infrastructure, unavailable or misconfigured
 - Do not change production behavior as part of a UAT run. If a product-code change is needed, record the evidence and root cause, then discuss that fix with the user.
 - Do not change scenario expectations to make a run pass. Do not repeatedly rerun without a change that addresses the diagnosed cause.
 - When a scenario is blocked, mark unrun steps as failures with the blocking reason in `remarks`.
+
+## Reconstruct the sequence of events
+
+Open `artifacts/phoenix-timeline.txt` for each run. The runner generates it from the exported spans even when Playwright fails. Use the graph trace for the main turn and separate trace IDs for concurrent background work. Event timestamps are relative to the start of each trace. The elapsed duration on each line identifies work that ran in parallel.
+
+Generate a timeline for an existing export from the repository root:
+
+```bash
+python3 uat/scripts/phoenix_timeline.py <run-directory>/artifacts/phoenix-spans.json
+```
+
+Use `--trace-id <id>` to focus on one trace and `--show-content` to include previews of tool arguments, judge comments, and model outputs for synthetic runs. Check the full LLM input span when reporting exactly what the model saw. Use browser screenshots, video, and the report to establish what appeared in the UI. Phoenix spans describe server operations.
 
 The runner cleans up isolated services automatically. Leave any debug stack running unless the user asks to stop it. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.

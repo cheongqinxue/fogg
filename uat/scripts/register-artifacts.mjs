@@ -23,6 +23,12 @@ function captionFor(path) {
   if (path.endsWith(".png")) return `Screenshot evidence: ${path.split(sep).at(-1)}.`;
   if (path.endsWith(".webm")) return "Browser video recording of the scenario attempt.";
   if (path.endsWith(".zip")) return "Playwright trace for diagnosing the browser run.";
+  if (path.endsWith("phoenix-spans.json")) {
+    return "Arize Phoenix spans for this UAT run, including LLM inputs and outputs.";
+  }
+  if (path.endsWith("phoenix-timeline.txt")) {
+    return "Chronological application events grouped by Phoenix trace.";
+  }
   if (path.endsWith("error-context.md")) return "Playwright browser and assertion context at failure.";
   if (path.endsWith(".last-run.json")) return "Playwright runner status metadata.";
   if (path.endsWith("auth-http-events.jsonl")) {
