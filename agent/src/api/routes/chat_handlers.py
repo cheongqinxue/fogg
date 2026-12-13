@@ -10,6 +10,7 @@ from backend.messages import append_messages
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.messages.base import message_to_dict, messages_to_dict
+from langchain_core.runnables import RunnableConfig
 from layout import (
     ClientContextPayload,
     client_command_from_tool_output,
@@ -17,7 +18,8 @@ from layout import (
     get_layout_head,
     get_or_create_user_layout,
 )
-from master.agent import get_graph
+from master.agent import DEFAULT_RECURSION_LIMIT, get_graph
+from master.intent import turn_intent_scope
 from pydantic import BaseModel, Field
 from utils.checkpointing import checkpoint_thread_id
 from utils.model_context import turn_client_digest
@@ -179,7 +181,10 @@ def _map_astream_events(raw_event: dict[str, Any]) -> list[dict[str, Any]]:
         events.append(tool_end_event)
         return events
 
-    if kind == "on_chat_model_stream":
+    if (
+        kind == "on_chat_model_stream"
+        and (raw_event.get("metadata") or {}).get("langgraph_node") == "agent"
+    ):
         chunk = data.get("chunk")
         if chunk is None or not hasattr(chunk, "content"):
             return []
@@ -191,9 +196,11 @@ def _map_astream_events(raw_event: dict[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
-async def _langgraph_config() -> dict[str, Any]:
-    """LangGraph configurable (checkpoint partition key)."""
+async def _langgraph_config() -> RunnableConfig:
+    """Set the step budget and checkpoint partition for a streamed turn."""
     return {
+        # astream_events(v2) applies its own default unless the caller supplies the limit.
+        "recursion_limit": DEFAULT_RECURSION_LIMIT,
         "configurable": {"thread_id": await checkpoint_thread_id()},
         "callbacks": [MessagePersistenceHandler()],
     }
@@ -229,13 +236,14 @@ async def stream_chat_events(request: ChatRequest) -> AsyncIterator[str]:
     await append_messages(messages)
     digest_token = turn_client_digest.set(digest)
     try:
-        async for raw_event in graph.astream_events(
-            {"messages": messages},
-            config=await _langgraph_config(),
-            version="v2",
-        ):
-            for payload_obj in _map_astream_events(raw_event):
-                yield _sse_data(payload_obj)
+        async with turn_intent_scope():
+            async for raw_event in graph.astream_events(
+                {"messages": messages},
+                config=await _langgraph_config(),
+                version="v2",
+            ):
+                for payload_obj in _map_astream_events(raw_event):
+                    yield _sse_data(payload_obj)
     finally:
         turn_client_digest.reset(digest_token)
     yield _sse_data(await _assistant_done_payload())

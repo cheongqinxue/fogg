@@ -9,12 +9,14 @@ from langgraph.prebuilt import tools_condition
 from utils.checkpointing import get_checkpointer
 from utils.model import create_chat_model, estimate_tokens
 
-from master.nodes import build_model_node, build_tool_node, recall_memory
+from master.nodes import build_model_node, build_tool_node, start_turn
 from master.state import AgentState
 from master.tools import get_tools
 
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
+
+DEFAULT_RECURSION_LIMIT = 5
 
 SYSTEM_PROMPT = """You are a travel assistant. Help users plan trips. Keep answers concise.
 
@@ -51,11 +53,15 @@ search are separate decisions. Use Routes tools to compute or compare travel rou
 
 ### Tool-call priority
 
-Include a positive integer `priority` in every tool call, including single calls. When
-requesting multiple tools in one assistant response, values must also be unique; `1` is
-highest priority, and the tool executor runs calls in ascending priority order. For a place
-search, give Google's Places tool a higher priority (smaller number) than any web research
-call.
+When a place lookup needs both identification and supporting context about a
+named landmark, use Places text search and web search in the same batch.
+Number the calls in that batch from 1 across all tools. For example:
+- places_text_search: {"text_query": "place and region", "priority": 1}
+- web_search: {"query": "landmark and region", "priority": 2}
+
+For each additional call, increase the priority by one. Use integer values.
+Before returning a batch, check that the first two priorities are 1 and 2,
+and that every later call has its own unique number.
 
 When internal tool-judge feedback appears, use its results and recommendation to guide the
 next step. If it recommends replanning, change the query or search approach instead of
@@ -80,7 +86,7 @@ def build_graph() -> CompiledStateGraph:
         tools = simulated_tools(tools)
     model = create_chat_model(extra_body={"think": True})
     builder = StateGraph(AgentState)
-    builder.add_node("recall", recall_memory)
+    builder.add_node("recall", start_turn)
     builder.add_node(
         "agent",
         build_model_node(
@@ -100,7 +106,9 @@ def build_graph() -> CompiledStateGraph:
     builder.add_edge("recall", "agent")
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")
-    return builder.compile(checkpointer=get_checkpointer()).with_config(recursion_limit=5)
+    return builder.compile(checkpointer=get_checkpointer()).with_config(
+        recursion_limit=DEFAULT_RECURSION_LIMIT
+    )
 
 
 def get_graph() -> CompiledStateGraph:

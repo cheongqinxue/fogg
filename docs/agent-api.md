@@ -661,20 +661,23 @@ Future commands reuse the same envelope (`map.show_route`, `ui.show_toast`, `wor
 ### `evaluation_progress` and `evaluation_comment`
 
 These events are emitted only when a batch contains more limited-concurrency tool calls
-than the configured limit. `evaluation_progress` tracks criteria generation (concurrent
-with the first tool wave) and judging (after a wave completes). `wave_id` correlates phases
-and comments for each wave. Failed phases preserve tool results and fail open to the next
-queued tool call.
+than the configured limit. The `criteria_generation` phase indicates that turn intent is
+still pending when the first wave starts. If intent is ready, the first reported phase is
+`judging` after the wave completes. `wave_id` correlates phases and comments for each wave.
+Failed phases preserve tool results and allow the queued tool calls to run.
 
 The limited group is `places_text_search`, `places_search_nearby`, and `web_search`.
 `AGENT_LIMITED_TOOL_MAX_CONCURRENCY` controls how many of these run in one wave (default
 `1`). Tool-call priorities are positive, unique within a model response, and execute in
-ascending order. For an overflowing batch, the local configured chat model creates criteria
-once, then grades results after each wave. Grade A stops the queue; otherwise the judge
-chooses whether to continue through queued calls or return feedback asking the master to
-replan. Criteria-generation or evaluation failures preserve completed results and fail open
-to queued calls. `AGENT_TOOL_JUDGE_MAX_ATTEMPTS` defaults to three attempts per judge
-operation.
+ascending order. Intent analysis starts once per chat turn, alongside recall, using the
+current user message and preceding dialogue. The tool node waits for intent only before
+grading an overflowing batch. Each verdict in that turn reuses the same intent. The judge
+sees it as an internal message immediately after the originating user message. Grade A
+stops the queue. Other grades let the judge continue through queued calls or ask the master
+to replan. The graph clears checkpointed judge feedback at the start of each new turn.
+Intent analysis has a 15-second deadline, and any outstanding analysis is
+cancelled when the turn closes. `AGENT_TOOL_JUDGE_MAX_ATTEMPTS` defaults to three attempts
+per operation.
 
 ```json
 {"type":"evaluation_progress","wave_id":"wave-1","phase":"criteria_generation","status":"started"}
@@ -695,7 +698,8 @@ are not part of the UI event payload.
 }
 ```
 
-Only non-empty string chunks are sent. Empty model chunks and non-text graph events are omitted.
+Only non-empty string chunks from the master model node are sent. Intent and tool judge
+model output stays internal.
 
 ### `assistant_done`
 

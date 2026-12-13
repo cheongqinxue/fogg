@@ -269,7 +269,10 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
                         }
                     ],
                 )
-            assert any(isinstance(m, ToolMessage) and "sim-nagano" in m.content for m in messages)
+            assert any(
+                m.additional_kwargs.get("lc_source") == "tool_evidence" and "sim-nagano" in m.text
+                for m in messages
+            )
             return AIMessage(content="Here are resorts.")
 
     monkeypatch.setenv("FOGG_ENV", "dev")
@@ -287,5 +290,6 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
             {"configurable": {"thread_id": "sim-test"}},
         )
         assert result["messages"][-1].content == "Here are resorts."
+        assert any(isinstance(message, ToolMessage) for message in result["messages"])
     finally:
         reset_usage_store_for_tests()

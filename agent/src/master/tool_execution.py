@@ -15,12 +15,12 @@ from langchain_core.tools import BaseTool
 from langgraph.prebuilt import ToolNode
 from langgraph.prebuilt.tool_node import ToolInvocationError
 
-from master.tools import LIMITED_CONCURRENCY_TOOL_NAMES
+from master.intent import turn_intent
 from master.tool_judge import (
-    EvaluationCriteria,
     ToolJudge,
     ToolJudgeVerdict,
 )
+from master.tools import LIMITED_CONCURRENCY_TOOL_NAMES
 from utils.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -119,7 +119,6 @@ class PriorityToolExecutor(ToolNode):
         judge: Any,
         wave_id: str,
         messages: list[BaseMessage],
-        criteria: EvaluationCriteria,
         pending_calls: list[dict[str, Any]],
         *,
         config: RunnableConfig,
@@ -130,11 +129,7 @@ class PriorityToolExecutor(ToolNode):
             config,
         )
         try:
-            verdict = await judge.evaluate(
-                messages,
-                criteria,
-                pending_calls,
-            )
+            verdict = await judge.evaluate(messages, pending_calls)
         except Exception:
             await _dispatch_event(
                 "evaluation_progress",
@@ -161,7 +156,7 @@ class PriorityToolExecutor(ToolNode):
         last_message = messages[-1] if messages else None
         calls: list[dict[str, Any]] = getattr(last_message, "tool_calls", None) or []
         if not calls or last_message is None:
-            return {"messages": []}
+            return {"messages": [], "tool_judge_feedback": None}
 
         priorities = [_priority(call) for call in calls]
         if any(priority is None for priority in priorities) or len(set(priorities)) != len(calls):
@@ -179,7 +174,8 @@ class PriorityToolExecutor(ToolNode):
                         status="error",
                     )
                     for call in calls
-                ]
+                ],
+                "tool_judge_feedback": None,
             }
 
         active_tools = await self._active_tools()
@@ -205,48 +201,47 @@ class PriorityToolExecutor(ToolNode):
             results.update(
                 await self._execute_calls(state, active_calls, config=config, runtime=runtime)
             )
-            return {"messages": [results[call["id"]] for call in calls]}
+            return {
+                "messages": [results[call["id"]] for call in calls],
+                "tool_judge_feedback": None,
+            }
 
-        judge = self._judge()
         feedback: list[str] = []
         first_wave_id = uuid4().hex
-        await _dispatch_event(
-            "evaluation_progress",
-            {
-                "wave_id": first_wave_id,
-                "phase": "criteria_generation",
-                "status": "started",
-            },
-            config,
-        )
-        criteria_task = asyncio.create_task(judge.create_criteria(messages, ordered_calls))
-        first_limited = limited_calls[: self.max_concurrency]
-        first_wave = sorted(
-            [*unlimited_calls, *first_limited], key=lambda call: _priority(call) or 1
-        )
-        try:
-            first_wave_results = await self._execute_calls(
-                state, first_wave, config=config, runtime=runtime
-            )
-        except BaseException:
-            await asyncio.gather(criteria_task, return_exceptions=True)
-            raise
-        results.update(first_wave_results)
-
-        try:
-            criteria = await criteria_task
-        except Exception:
+        scope = turn_intent.get()
+        intent_task = scope.task if scope else None
+        waiting_for_intent = intent_task is not None and not intent_task.done()
+        if waiting_for_intent:
             await _dispatch_event(
                 "evaluation_progress",
                 {
                     "wave_id": first_wave_id,
                     "phase": "criteria_generation",
-                    "status": "failed",
+                    "status": "started",
                 },
                 config,
             )
+        first_limited = limited_calls[: self.max_concurrency]
+        first_wave = sorted(
+            [*unlimited_calls, *first_limited], key=lambda call: _priority(call) or 1
+        )
+        results.update(await self._execute_calls(state, first_wave, config=config, runtime=runtime))
+
+        intent = await asyncio.shield(intent_task) if intent_task is not None else None
+        judge_messages = scope.attach(messages, intent) if scope and intent is not None else None
+        if waiting_for_intent:
+            await _dispatch_event(
+                "evaluation_progress",
+                {
+                    "wave_id": first_wave_id,
+                    "phase": "criteria_generation",
+                    "status": "completed" if judge_messages is not None else "failed",
+                },
+                config,
+            )
+        if judge_messages is None:
             feedback.append(
-                "Evaluation criteria could not be generated after retries. Tool results are "
+                "Turn intent analysis was unavailable. Tool results are "
                 "preserved and the queued limited-concurrency calls were executed in priority "
                 "order. Use the observed outputs to decide whether further research is needed."
             )
@@ -256,17 +251,9 @@ class PriorityToolExecutor(ToolNode):
                     await self._execute_calls(state, wave, config=config, runtime=runtime)
                 )
         else:
-            await _dispatch_event(
-                "evaluation_progress",
-                {
-                    "wave_id": first_wave_id,
-                    "phase": "criteria_generation",
-                    "status": "completed",
-                },
-                config,
-            )
+            judge = self._judge()
             executed_limited = len(first_limited)
-            working_messages = self._messages_with_results(messages, calls, results)
+            working_messages = self._messages_with_results(judge_messages, calls, results)
             verdict_history: list[str] = []
             wave_id = first_wave_id
 
@@ -277,7 +264,6 @@ class PriorityToolExecutor(ToolNode):
                         judge,
                         wave_id,
                         working_messages,
-                        criteria,
                         pending,
                         config=config,
                     )
@@ -293,7 +279,6 @@ class PriorityToolExecutor(ToolNode):
                             await self._execute_calls(state, wave, config=config, runtime=runtime)
                         )
                         executed_limited += len(wave)
-                        working_messages = self._messages_with_results(messages, calls, results)
                     break
 
                 decision = "stop" if verdict.grade == "A" else verdict.decision
@@ -326,16 +311,16 @@ class PriorityToolExecutor(ToolNode):
                     await self._execute_calls(state, wave, config=config, runtime=runtime)
                 )
                 executed_limited += len(wave)
-                working_messages = self._messages_with_results(messages, calls, results)
+                working_messages = self._messages_with_results(judge_messages, calls, results)
                 wave_id = uuid4().hex
 
             if verdict_history:
                 feedback.append(self._format_verdict_history(verdict_history))
 
-        update: dict[str, Any] = {"messages": [results[call["id"]] for call in calls]}
-        if feedback:
-            update["tool_judge_feedback"] = "\n\n".join(feedback)
-        return update
+        return {
+            "messages": [results[call["id"]] for call in calls],
+            "tool_judge_feedback": "\n\n".join(feedback) if feedback else None,
+        }
 
     async def _active_tools(self) -> list[BaseTool]:
         """Override point for request-scoped activation in the master node builder."""

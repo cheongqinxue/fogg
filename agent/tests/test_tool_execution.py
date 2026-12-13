@@ -10,8 +10,9 @@ from langchain_core.tools import tool
 from langgraph.graph import END, START, StateGraph
 from pydantic import Field
 
+from master.intent import turn_intent, turn_intent_scope
 from master.tool_execution import PriorityToolExecutor
-from master.tool_judge import EvaluationCriteria, ToolJudgeVerdict
+from master.tool_judge import ToolJudge, ToolJudgeUnavailable, ToolJudgeVerdict, UserIntent
 from master.state import AgentState
 from utils.tools import PrioritizedToolInput, capture_tool_io
 
@@ -43,19 +44,37 @@ def _call(name: str, call_id: str, priority: int, query: str = "search") -> dict
 class FakeJudge:
     def __init__(self, verdicts: list[ToolJudgeVerdict]) -> None:
         self.verdicts = iter(verdicts)
-        self.criteria_calls = 0
-        self.evaluations: list[tuple[list, EvaluationCriteria, list[dict]]] = []
+        self.evaluations: list[tuple[list, list[dict]]] = []
 
-    async def create_criteria(self, messages, initial_calls):
-        self.criteria_calls += 1
-        return EvaluationCriteria(objectives=["Find useful results"])
-
-    async def evaluate(self, messages, criteria, pending_calls):
-        self.evaluations.append((messages, criteria, pending_calls))
+    async def evaluate(self, messages, pending_calls):
+        self.evaluations.append((messages, pending_calls))
         return next(self.verdicts)
 
 
+@pytest.fixture(autouse=True)
+async def intent_scope(monkeypatch):
+    async def analyze(self, history, user_message):
+        return UserIntent(
+            objective=user_message.text, explicit_requirements=[], research_requested=True
+        )
+
+    monkeypatch.setattr(ToolJudge, "analyze_intent", analyze)
+    async with turn_intent_scope():
+        yield
+
+
+def _start_intent(messages):
+    scope = turn_intent.get()
+    assert scope is not None
+    for message in messages:
+        if isinstance(message, HumanMessage) and message.id is None:
+            message.id = "request"
+    scope.start(messages)
+    return scope
+
+
 async def _run_executor(executor, messages):
+    _start_intent(messages)
     builder = StateGraph(AgentState)
     builder.add_node("tools", executor)
     builder.add_edge(START, "tools")
@@ -64,6 +83,7 @@ async def _run_executor(executor, messages):
 
 
 async def _stream_executor_events(executor, messages):
+    _start_intent(messages)
     builder = StateGraph(AgentState)
     builder.add_node("tools", executor)
     builder.add_edge(START, "tools")
@@ -104,7 +124,6 @@ async def test_limited_overflow_runs_top_priority_then_continues_on_judge() -> N
     )
 
     assert seen == ["first", "second"]
-    assert judge.criteria_calls == 1
     assert len(judge.evaluations) == 2
     first_evaluation, second_evaluation = judge.evaluations
     first_tool_requests = next(
@@ -127,48 +146,79 @@ async def test_limited_overflow_runs_top_priority_then_continues_on_judge() -> N
 
 
 @pytest.mark.asyncio
-async def test_criteria_generation_runs_concurrently_and_grade_a_skips_queue() -> None:
+async def test_intent_runs_concurrently_and_is_reused_on_replan(monkeypatch) -> None:
     seen: list[str] = []
     criteria_started = asyncio.Event()
-    tool_started = asyncio.Event()
+    first_result_ready = asyncio.Event()
+    release_intent = asyncio.Event()
 
-    class ConcurrentJudge(FakeJudge):
-        async def create_criteria(self, messages, initial_calls):
-            criteria_started.set()
-            await tool_started.wait()
-            return await super().create_criteria(messages, initial_calls)
+    analyses = []
+
+    async def analyze(self, history, user_message):
+        analyses.append(user_message.text)
+        criteria_started.set()
+        await release_intent.wait()
+        return UserIntent(
+            objective=user_message.text, explicit_requirements=[], research_requested=True
+        )
+
+    monkeypatch.setattr(ToolJudge, "analyze_intent", analyze)
 
     class SearchInput(PrioritizedToolInput):
         query: str = Field(description="Search query for this offline test tool.")
 
     async def delayed_invoke(query: str, priority: int) -> str:
-        tool_started.set()
         await criteria_started.wait()
         seen.append(query)
+        first_result_ready.set()
         return "found it"
 
     delayed_invoke.__name__ = "places_search_nearby"
     delayed_invoke.__doc__ = "Offline fake search tool."
     search = tool(args_schema=SearchInput)(capture_tool_io(delayed_invoke))
-    judge = ConcurrentJudge(
-        [ToolJudgeVerdict(grade="A", decision="continue", comment="Enough results.")]
+    judge = FakeJudge(
+        [
+            ToolJudgeVerdict(grade="C", decision="replan", comment="Try a different source."),
+            ToolJudgeVerdict(grade="A", decision="continue", comment="Enough results."),
+        ]
     )
     calls = [
         _call(search.name, "c1", 1, "first"),
         _call(search.name, "c2", 2, "second"),
     ]
 
-    result = await asyncio.wait_for(
-        _run_executor(
-            PriorityToolExecutor([search], judge=judge, max_concurrency=1),
-            [HumanMessage(content="Search"), AIMessage(content="", tool_calls=calls)],
-        ),
-        timeout=1,
+    executor = PriorityToolExecutor([search], judge=judge, max_concurrency=1)
+    request = HumanMessage(content="Search")
+    execution = asyncio.create_task(
+        _run_executor(executor, [request, AIMessage(content="", tool_calls=calls)])
+    )
+    try:
+        await asyncio.wait_for(first_result_ready.wait(), timeout=1)
+        assert seen == ["first"]
+        assert judge.evaluations == []
+    finally:
+        release_intent.set()
+        result = await asyncio.wait_for(execution, timeout=1)
+    assert "replan" in result["tool_judge_feedback"]
+    assert all(
+        message.additional_kwargs.get("lc_source") != "turn_intent"
+        for message in result["messages"]
     )
 
-    assert seen == ["first"]
-    assert "not executed" in str(_tool_messages(result)[1].content)
-    assert judge.criteria_calls == 1
+    next_calls = [_call(search.name, "c3", 1, "replanned"), _call(search.name, "c4", 2, "skip")]
+    result = await _run_executor(
+        executor, [*result["messages"], AIMessage(content="", tool_calls=next_calls)]
+    )
+    assert seen == ["first", "replanned"]
+    assert analyses == ["Search"]
+    assert "not executed" in _tool_messages(result)[-1].text
+    for messages, _ in judge.evaluations:
+        notification_index = next(
+            index
+            for index, message in enumerate(messages)
+            if message.additional_kwargs.get("lc_source") == "turn_intent"
+        )
+        assert messages[notification_index - 1].id == request.id
 
 
 @pytest.mark.asyncio
@@ -177,7 +227,7 @@ async def test_judge_failure_preserves_results_and_fails_open() -> None:
     search = _limited_tool("places_search_nearby", seen)
 
     class FailingJudge(FakeJudge):
-        async def evaluate(self, messages, criteria, pending_calls):
+        async def evaluate(self, messages, pending_calls):
             raise RuntimeError("local judge unavailable")
 
     calls = [
@@ -194,6 +244,29 @@ async def test_judge_failure_preserves_results_and_fails_open() -> None:
     assert "evaluation failed" in result["tool_judge_feedback"].lower()
 
 
+@pytest.mark.parametrize("failure", [ToolJudgeUnavailable, TimeoutError])
+async def test_unavailable_intent_preserves_results_without_judging(monkeypatch, failure):
+    async def analyze(self, history, user_message):
+        raise failure()
+
+    monkeypatch.setattr(ToolJudge, "analyze_intent", analyze)
+    seen: list[str] = []
+    search = _limited_tool("web_search", seen)
+    judge = FakeJudge([])
+    executor = PriorityToolExecutor([search], judge=judge, max_concurrency=1)
+    calls = [_call(search.name, "c1", 1, "first"), _call(search.name, "c2", 2, "second")]
+    result = await _run_executor(
+        executor, [HumanMessage("Search"), AIMessage("", tool_calls=calls)]
+    )
+    assert seen == ["first", "second"]
+    assert [message.text for message in _tool_messages(result)] == [
+        "result: first",
+        "result: second",
+    ]
+    assert "intent analysis was unavailable" in result["tool_judge_feedback"]
+    assert judge.evaluations == []
+
+
 @pytest.mark.asyncio
 async def test_invalid_or_duplicate_priorities_block_entire_batch() -> None:
     seen: list[str] = []
@@ -205,6 +278,7 @@ async def test_invalid_or_duplicate_priorities_block_entire_batch() -> None:
     )
 
     assert seen == []
+    assert result["tool_judge_feedback"] is None
     assert all(message.status == "error" for message in _tool_messages(result))
     assert all("unique" in str(message.content) for message in _tool_messages(result))
 
@@ -222,7 +296,7 @@ async def test_non_overflow_batch_does_not_invoke_judge() -> None:
     )
 
     assert seen == ["search"]
-    assert judge.criteria_calls == 0
+    assert result["tool_judge_feedback"] is None
     assert judge.evaluations == []
     assert isinstance(_tool_messages(result)[0], ToolMessage)
 
@@ -248,13 +322,11 @@ async def test_overflow_emits_safe_evaluation_progress_and_comment_events() -> N
         ],
     )
 
-    assert [(name, data.get("phase"), data.get("status")) for name, data in events[:4]] == [
-        ("evaluation_progress", "criteria_generation", "started"),
-        ("evaluation_progress", "criteria_generation", "completed"),
+    assert [(name, data.get("phase"), data.get("status")) for name, data in events[:2]] == [
         ("evaluation_progress", "judging", "started"),
         ("evaluation_progress", "judging", "completed"),
     ]
-    assert len(events) == 5
+    assert len(events) == 3
     wave_ids = {data["wave_id"] for _, data in events}
     assert len(wave_ids) == 1
     assert events[-1] == (

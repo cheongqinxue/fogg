@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
-from master.tool_judge import EvaluationCriteria, ToolJudge, ToolJudgeVerdict
+from master.tool_judge import ToolJudge, ToolJudgeVerdict, UserIntent
 from pydantic import BaseModel
 
 
@@ -27,34 +27,29 @@ class ResponsesModel:
 
 
 @pytest.mark.asyncio
-async def test_criteria_uses_conversation_messages_then_final_task_message():
-    model = ResponsesModel([EvaluationCriteria(objectives=["Find two requested facts"])])
-    judge = ToolJudge(model, max_attempts=1)
-    conversation = [
-        HumanMessage(content="Find the latest index value and a local supper spot."),
-        AIMessage(content="", tool_calls=[]),
-    ]
-
-    criteria = await judge.create_criteria(
-        conversation,
-        [{"name": "web_search", "args": {"query": "index", "priority": 1}}],
+async def test_analysis_pins_the_current_user_message():
+    intent = UserIntent(
+        objective="Respond to interest in Japan", explicit_requirements=[], research_requested=False
     )
+    model = ResponsesModel([intent])
+    judge = ToolJudge(model, max_attempts=1)
+    history = [
+        HumanMessage(content="What is the latest index value?"),
+        AIMessage(content="I found the latest figure."),
+    ]
+    user_message = HumanMessage(content="Hey, Japan is interesting.")
 
+    assert await judge.analyze_intent(history, user_message) == intent
     sent = model.inputs[0]
     assert isinstance(sent[0], SystemMessage)
-    assert sent[1:-1] == conversation
-    assert isinstance(sent[-1], HumanMessage)
-    assert "initial tool calls" in sent[-1].content
-    assert '"query": "index"' in sent[-1].content
-    assert "Find the latest index value" not in sent[-1].content
-    assert criteria == EvaluationCriteria(objectives=["Find two requested facts"])
+    assert sent[1:-1] == [*history, user_message]
+    assert "user message immediately above" in sent[-1].text
 
 
 @pytest.mark.asyncio
-async def test_evaluation_receives_normal_tool_messages_and_final_criteria():
+async def test_evaluation_receives_normal_tool_messages_and_attached_intent():
     model = ResponsesModel(
         [
-            EvaluationCriteria(objectives=["Find the answer"]),
             ToolJudgeVerdict(
                 grade="A", decision="continue", comment="The results answer the request."
             ),
@@ -63,17 +58,16 @@ async def test_evaluation_receives_normal_tool_messages_and_final_criteria():
     judge = ToolJudge(model, max_attempts=1)
     conversation = [
         HumanMessage(content="Find the answer."),
+        HumanMessage(content="Internal turn intent: find the requested fact."),
         AIMessage(content="", tool_calls=[]),
         ToolMessage(content="The requested result.", tool_call_id="call-1"),
     ]
-    criteria = await judge.create_criteria(conversation[:1], [])
-    verdict = await judge.evaluate(conversation, criteria, [])
+    verdict = await judge.evaluate(conversation, [])
 
-    sent = model.inputs[1]
+    sent = model.inputs[0]
     assert sent[1:-1] == conversation
     assert isinstance(sent[-1], HumanMessage)
-    assert "Remaining queued tool calls" in sent[-1].content
-    assert "The requested result" not in sent[-1].content
-    assert model.schemas == [EvaluationCriteria, ToolJudgeVerdict]
+    assert "Remaining queued tool calls" in sent[-1].text
+    assert "The requested result" not in sent[-1].text
+    assert model.schemas == [ToolJudgeVerdict]
     assert verdict.grade == "A"
-    assert verdict.comment == "The results answer the request."

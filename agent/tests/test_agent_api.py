@@ -62,6 +62,30 @@ class TestAgentApi:
         assert response.layout_preserved is True
 
     @pytest.mark.unit
+    def test_assistant_delta_only_streams_the_master_model(self) -> None:
+        from api.routes.chat_handlers import _map_astream_events
+        from langchain_core.messages import AIMessageChunk
+
+        for node in ("recall", "tools", None):
+            assert (
+                _map_astream_events(
+                    {
+                        "event": "on_chat_model_stream",
+                        "metadata": {"langgraph_node": node},
+                        "data": {"chunk": AIMessageChunk(content='{"internal":true}')},
+                    }
+                )
+                == []
+            )
+        assert _map_astream_events(
+            {
+                "event": "on_chat_model_stream",
+                "metadata": {"langgraph_node": "agent"},
+                "data": {"chunk": AIMessageChunk(content="Hello")},
+            }
+        ) == [{"type": "assistant_delta", "delta": "Hello"}]
+
+    @pytest.mark.unit
     def test_evaluation_sse_events_expose_only_display_contract(self) -> None:
         from api.routes.chat_handlers import _map_astream_events
 

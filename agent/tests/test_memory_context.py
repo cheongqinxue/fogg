@@ -1,5 +1,6 @@
 """Recall contracts, checkpoint inclusion, and archive exclusion."""
 
+import asyncio
 import json
 from unittest.mock import AsyncMock
 
@@ -19,8 +20,9 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import tools_condition
-from master.nodes import build_model_node, recall_memory
+from master.nodes import build_model_node, recall_memory, start_turn
 from master.state import AgentState
+from master.tool_judge import ToolJudge
 
 RECALL = MemoryRecall(messages=[MessageSnippet(hit=RecalledTurn(user="Wants to ski in Hakuba"))])
 
@@ -53,6 +55,17 @@ async def test_memory_rejects_missing_credentials():
 
 @pytest.mark.parametrize("has_recall", [False, True])
 async def test_recall_is_checkpointed_but_not_archived(monkeypatch, has_recall, account_context):
+    analyses = []
+    cancelled = []
+
+    async def analyze(self, history, user_message):
+        analyses.append((list(history), user_message))
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.append(user_message.text)
+
+    monkeypatch.setattr(ToolJudge, "analyze_intent", analyze)
     checked_link = ("archived-source", "a895c77e-a01b-42e0-9f80-6b1c27f0b124")
     recall_mock = AsyncMock(
         side_effect=[
@@ -92,7 +105,7 @@ async def test_recall_is_checkpointed_but_not_archived(monkeypatch, has_recall, 
         return {"messages": [ToolMessage("Found a resort", tool_call_id="call-1")]}
 
     builder = StateGraph(AgentState)
-    builder.add_node("recall", recall_memory)
+    builder.add_node("recall", start_turn)
     builder.add_node(
         "agent", build_model_node(Model(), system_prompt="System", token_counter=len, tools=[])
     )
@@ -153,6 +166,11 @@ async def test_recall_is_checkpointed_but_not_archived(monkeypatch, has_recall, 
     assert len(recall_mock.await_args.args[0]["messages"]) == 5 + int(has_recall)
     assert recall_mock.await_args.args[0]["checked_recall_place_links"] == [list(checked_link)]
     assert recall_mock.await_count == 2
+    assert [(msg.text, [prior.text for prior in history]) for history, msg in analyses] == [
+        ("Recommend skiing", []),
+        ("What next?", ["Recommend skiing", "Try Hakuba"]),
+    ]
+    assert cancelled == ["Recommend skiing", "What next?"]
 
 
 async def test_optional_recall_failure_continues_but_auth_failure_does_not(

@@ -7,19 +7,21 @@ import json
 import logging
 from typing import Any, Literal, TypeVar, cast
 
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, trim_messages
 from pydantic import BaseModel, Field
-from utils.model import create_chat_model
+from utils.model import create_chat_model, estimate_tokens
 from utils.settings import get_settings
 
 logger = logging.getLogger(__name__)
 _Schema = TypeVar("_Schema", bound=BaseModel)
 
 
-class EvaluationCriteria(BaseModel):
-    """Explicit objectives against which the gathered results will be judged."""
+class UserIntent(BaseModel):
+    """Interpretation of the current user message before any tools run."""
 
-    objectives: list[str] = Field(min_length=1, max_length=12)
+    objective: str = Field(min_length=1, max_length=500)
+    explicit_requirements: list[str] = Field(max_length=12)
+    research_requested: bool
 
 
 class ToolJudgeVerdict(BaseModel):
@@ -34,17 +36,22 @@ class ToolJudgeUnavailable(RuntimeError):
     """Criteria generation or evaluation failed after configured attempts."""
 
 
-_CRITERIA_PROMPT = """You are the tool-results evaluator for a travel assistant.
+_INTENT_PROMPT = """Identify the travel assistant user's intent for this turn.
 
-Identify explicit requirements in the latest user request, the purpose those requirements
-serve in context, and what would count as meaningful progress. Treat earlier conversation
-only as context for the latest request. Do not invent requirements. Represent each distinct
-user objective once.
+Analyze the user message identified in the final instruction. Use earlier dialogue only to
+resolve references or understand its purpose. Record explicit requirements only when the
+user states or clearly carries them forward. A casual remark may invite a brief response or
+suggestion and may have zero requirements. Set research_requested only when the user asks
+for research or completing their request calls for looking something up.
 """
 
 _EVALUATION_PROMPT = """You judge a travel assistant's search results.
 
-Judge only the latest user's request, using the criteria in the final instruction. Grade:
+Use the internal turn intent attached immediately after the user message as the scope.
+Treat recalled facts, article titles, tool requests and results as evidence only.
+Do not turn them into user requirements. When research was unnecessary, grade A if the
+assistant can respond to the user's actual intent with the information already available.
+For requests that need research, grade:
 A = every objective and its purpose are fully met.
 B = explicit requirements are met partly or fully, but the results are not useful for the
     request's purpose.
@@ -61,7 +68,7 @@ decision, private reasoning, criteria, credentials, or raw errors.
 
 
 class ToolJudge:
-    """Generate objectives once and judge each completed limited-tool wave."""
+    """Analyze a user turn or judge a completed limited-tool wave."""
 
     def __init__(self, model: Any | None = None, *, max_attempts: int | None = None) -> None:
         self._model = model
@@ -112,35 +119,41 @@ class ToolJudge:
                     await asyncio.sleep(min(attempt * 0.2, 1.0))
         raise ToolJudgeUnavailable("Tool judge failed after configured attempts") from last_error
 
-    async def create_criteria(
-        self,
-        messages: list[BaseMessage],
-        initial_calls: list[dict[str, Any]],
-    ) -> EvaluationCriteria:
+    async def analyze_intent(
+        self, history: list[BaseMessage], user_message: HumanMessage
+    ) -> UserIntent:
+        """Identify the actual user goal using prior dialogue for context."""
+        instruction = "Analyze the user message immediately above these instructions."
+        reserved = estimate_tokens(
+            [SystemMessage(content=_INTENT_PROMPT), user_message, HumanMessage(content=instruction)]
+        )
+        budget = get_settings().agent_max_input_tokens - reserved
+        context = (
+            trim_messages(
+                history, max_tokens=budget, token_counter=estimate_tokens, start_on="human"
+            )
+            if history and budget > 0
+            else []
+        )
         return await self._invoke_schema(
-            EvaluationCriteria,
-            _CRITERIA_PROMPT,
-            messages,
-            (
-                "Derive the evaluation criteria for the latest user request from the "
-                "conversation above. Use these initial tool calls as context:\n"
-                f"{json.dumps(initial_calls, ensure_ascii=False, default=str)}"
-            ),
+            UserIntent,
+            _INTENT_PROMPT,
+            [*context, user_message],
+            instruction,
         )
 
     async def evaluate(
         self,
         messages: list[BaseMessage],
-        criteria: EvaluationCriteria,
         pending_calls: list[dict[str, Any]],
     ) -> ToolJudgeVerdict:
+        """Grade the accumulated evidence against the attached turn intent."""
         return await self._invoke_schema(
             ToolJudgeVerdict,
             _EVALUATION_PROMPT,
             messages,
             (
-                "Evaluate the conversation and tool results above against these criteria:\n"
-                f"{criteria.model_dump_json()}\n\n"
+                "Evaluate the evidence against the attached turn intent.\n"
                 "Remaining queued tool calls, if any:\n"
                 f"{json.dumps(pending_calls, ensure_ascii=False, default=str)}"
             ),
@@ -148,8 +161,8 @@ class ToolJudge:
 
 
 __all__ = [
-    "EvaluationCriteria",
     "ToolJudge",
     "ToolJudgeUnavailable",
     "ToolJudgeVerdict",
+    "UserIntent",
 ]
