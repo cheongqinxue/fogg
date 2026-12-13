@@ -210,6 +210,30 @@ SCENARIOS = {
             },
         ],
     },
+    "zenkoji_temple": {
+        "web_search": [
+            {
+                "expected": {
+                    "query": re.compile(
+                        r"\AZenk(?:o|ō|ou)ji Temple(?: Nagano)?(?: Japan)?\Z", re.IGNORECASE
+                    )
+                },
+                "response": {
+                    "provider": "simulation",
+                    "results": [
+                        {
+                            "title": "Zenkōji Temple in Nagano (simulated)",
+                            "url": "https://example.com/simulated/zenkoji-temple",
+                            "snippet": (
+                                "SIMULATED TEST DATA: Zenkōji Temple is in Nagano, Japan. "
+                                "The Sanmon Gate is a feature of the temple grounds."
+                            ),
+                        },
+                    ],
+                },
+            },
+        ],
+    },
     "nagano_ski_resorts": {
         "places_text_search": [
             {

@@ -26,6 +26,11 @@ def test_original_schemas_and_local_tools_are_preserved():
     [
         ("S&P 500 latest close and weekly gain or loss", "S&P 500 weekly performance"),
         ("Where do local residents in Busan go for supper?", "Late-night pork and rice soup"),
+        *(
+            (f"{name} Temple{location}", "Zenkōji Temple in Nagano")
+            for name in ("Zenkoji", "Zenkōji", "Zenkouji")
+            for location in ("", " Nagano", " Japan", " Nagano Japan")
+        ),
     ],
 )
 async def test_web_search_scenarios_are_simulated(query, expected_title):
@@ -52,8 +57,9 @@ async def test_web_extract_scenarios_and_unknown_searches_never_call_provider():
     search = next(
         tool for tool in simulated_tools(get_tools(), delay_seconds=0) if tool.name == "web_search"
     )
-    with pytest.raises(SimulationError, match="No simulation matches web_search"):
-        await search.ainvoke({"query": "unrecognized search query", "priority": 1})
+    for query in ("unrecognized search query", "Zenkoji"):
+        with pytest.raises(SimulationError, match="No simulation matches web_search"):
+            await search.ainvoke({"query": query, "priority": 1})
 
 
 @pytest.mark.asyncio
