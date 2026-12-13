@@ -10,7 +10,7 @@ from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
 from backend.memory._models import MemoryRecall
-from backend.memory.protocol import Memory, MemoryUnavailable
+from backend.memory.protocol import MemoryProtocol, MemoryUnavailable
 from backend.memory.retrieval import RetrievalQuery, create_retrieval, fuse_rankings
 from backend.memory.retrieval.geo import GeoQuery, PostgresGeoIndex
 from backend.memory.store import read_ideas, read_places, read_snippets
@@ -96,7 +96,7 @@ class _IndexedMemory:
         return MemoryRecall(messages=snippets, ideas=ideas, places=recalled_places)
 
 
-def get_memory() -> Memory:
+def get_memory() -> MemoryProtocol:
     """Construct the configured recall engine."""
     return _IndexedMemory()
 

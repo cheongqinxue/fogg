@@ -11,7 +11,7 @@ from psycopg import AsyncConnection
 from backend.memory.retrieval._models import SearchHit
 
 
-class EmbeddingModel(Protocol):
+class EmbeddingModelProtocol(Protocol):
     """Model adapter; provider and model ID stay behind this boundary."""
 
     @abstractmethod
@@ -25,7 +25,7 @@ class EmbeddingModel(Protocol):
         ...
 
 
-class VectorIndex(Protocol):
+class VectorIndexProtocol(Protocol):
     """Storage adapter for vectors, independent of the embedding model."""
 
     @abstractmethod

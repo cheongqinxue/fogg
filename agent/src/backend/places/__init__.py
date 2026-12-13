@@ -10,7 +10,7 @@ from backend.places._models import (
     Point,
     Polygon,
 )
-from backend.places.protocol import Geocoder, GeocoderUnavailable
+from backend.places.protocol import GeocoderProtocol, GeocoderUnavailable
 from backend.places.providers.google_maps import GOOGLE_MAPS_GEOCODING
 from backend.places.providers.nominatim import LocalNominatimGeocoder, PublicNominatimGeocoder
 from backend.places.providers.photon import LocalPhotonGeocoder
@@ -20,7 +20,7 @@ from backend.places.store import find_saved_places, save_place
 __all__ = [
     "GOOGLE_MAPS_GEOCODING",
     "Boundary",
-    "Geocoder",
+    "GeocoderProtocol",
     "GeocoderUnavailable",
     "LocalNominatimGeocoder",
     "LocalPhotonGeocoder",

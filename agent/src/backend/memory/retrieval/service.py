@@ -19,13 +19,17 @@ from backend.memory.retrieval.embeddings import (
     PostgresVectorIndex,
     SemanticTextIndex,
 )
-from backend.memory.retrieval.protocol import PreparedIndexWrite, Retrieval, TextIndex
+from backend.memory.retrieval.protocol import (
+    PreparedIndexWrite,
+    RetrievalProtocol,
+    TextIndexProtocol,
+)
 
 
-class HybridRetrieval(Retrieval):
+class HybridRetrieval(RetrievalProtocol):
     """Write to BM25 and vector indexes and combine results with reciprocal rank fusion."""
 
-    def __init__(self, bm25: TextIndex, semantic: TextIndex) -> None:
+    def __init__(self, bm25: TextIndexProtocol, semantic: TextIndexProtocol) -> None:
         self._indexes = (bm25, semantic)
 
     async def add_point(self, point: RetrievalPoint) -> None:

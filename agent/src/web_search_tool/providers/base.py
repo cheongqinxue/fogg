@@ -16,7 +16,7 @@ class SearchResult:
         return {"title": self.title, "url": self.url, "snippet": self.snippet}
 
 
-class SearchProvider(Protocol):
+class SearchProviderProtocol(Protocol):
     name: str
 
     async def search(

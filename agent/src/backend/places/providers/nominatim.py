@@ -11,7 +11,7 @@ from utils.redis_client import get_async_redis_client
 from utils.settings import get_settings
 
 from backend.places._models import Boundary, PlaceCandidate, PlaceMention, Point
-from backend.places.protocol import Geocoder, GeocoderUnavailable
+from backend.places.protocol import GeocoderProtocol, GeocoderUnavailable
 
 _BOUNDARY = TypeAdapter(Boundary)
 _CANDIDATES = TypeAdapter(tuple[PlaceCandidate, ...])
@@ -19,7 +19,7 @@ _RATE_KEY = "geocoding:nominatim-public:request-slot"
 _CACHE_SECONDS = 7 * 24 * 60 * 60
 
 
-class PublicNominatimGeocoder(Geocoder):
+class PublicNominatimGeocoder(GeocoderProtocol):
     """Look up public place names with a shared cache and application-wide limit."""
 
     async def find_candidates(self, mention: PlaceMention) -> tuple[PlaceCandidate, ...]:
@@ -74,7 +74,7 @@ class PublicNominatimGeocoder(Geocoder):
         return matches
 
 
-class LocalNominatimGeocoder(Geocoder):
+class LocalNominatimGeocoder(GeocoderProtocol):
     """Reserved adapter for a future self-hosted Nominatim instance."""
 
     async def find_candidates(self, mention: PlaceMention) -> tuple[PlaceCandidate, ...]:

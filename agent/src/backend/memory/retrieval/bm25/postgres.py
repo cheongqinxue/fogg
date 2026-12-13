@@ -13,10 +13,10 @@ from utils.authorization import authorized_account_id
 from backend.database import get_pool
 from backend.memory.retrieval._models import SearchHit, TextPoint
 from backend.memory.retrieval._text import tokenize
-from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndex
+from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndexProtocol
 
 
-class PostgresBM25Index(TextIndex):
+class PostgresBM25Index(TextIndexProtocol):
     """Persist terms as an inverted index and score matches with Okapi BM25."""
 
     def __init__(self, *, k1: float = 1.2, b: float = 0.75) -> None:

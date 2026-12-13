@@ -11,7 +11,7 @@ class MemoryUnavailable(RuntimeError):
     """An adapter cannot recall because its storage or inference service is unavailable."""
 
 
-class Memory(Protocol):
+class MemoryProtocol(Protocol):
     async def recall(self, state: AgentState) -> MemoryRecall | None:
         """Recall relevant facts from current agent state, or return None.
 

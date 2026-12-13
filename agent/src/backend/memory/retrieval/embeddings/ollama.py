@@ -7,14 +7,14 @@ import httpx
 from pydantic import BaseModel
 from utils.settings import AppSettings
 
-from backend.memory.retrieval.embeddings.protocol import EmbeddingModel
+from backend.memory.retrieval.embeddings.protocol import EmbeddingModelProtocol
 
 
 class _EmbeddingResponse(BaseModel):
     embeddings: list[list[float]]
 
 
-class OllamaEmbeddingModel(EmbeddingModel):
+class OllamaEmbeddingModel(EmbeddingModelProtocol):
     """Generate embeddings using the configured Ollama host and vector space."""
 
     def __init__(self, settings: AppSettings) -> None:

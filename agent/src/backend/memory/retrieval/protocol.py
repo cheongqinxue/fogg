@@ -11,7 +11,7 @@ from psycopg import AsyncConnection
 from backend.memory.retrieval._models import RetrievalPoint, RetrievalQuery, SearchHit, TextPoint
 
 
-class Retrieval(Protocol):
+class RetrievalProtocol(Protocol):
     """The only retrieval operations feature modules should depend on."""
 
     @abstractmethod
@@ -38,7 +38,7 @@ class Retrieval(Protocol):
 PreparedIndexWrite: TypeAlias = Callable[[AsyncConnection[Any]], Awaitable[None]]
 
 
-class TextIndex(Protocol):
+class TextIndexProtocol(Protocol):
     """Prepare writes off-transaction and return ranked hits for normalized text."""
 
     @abstractmethod

@@ -11,10 +11,10 @@ from utils.authorization import authorized_account_id
 from backend.database import get_pool
 from backend.memory.retrieval._models import SearchHit, message_point_id
 from backend.memory.retrieval.geo._models import GeoQuery
-from backend.memory.retrieval.geo.protocol import GeoIndex
+from backend.memory.retrieval.geo.protocol import GeoIndexProtocol
 
 
-class PostgresGeoIndex(GeoIndex):
+class PostgresGeoIndex(GeoIndexProtocol):
     """Store links to Places and rank messages by their best geographic match."""
 
     async def replace_message_places(

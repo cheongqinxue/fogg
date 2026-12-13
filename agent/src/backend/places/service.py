@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 
 from backend.places._models import PlaceMention, PlaceResolution
-from backend.places.protocol import Geocoder, GeocoderUnavailable
+from backend.places.protocol import GeocoderProtocol, GeocoderUnavailable
 from backend.places.providers.google_maps import GoogleMapsGeocoder
 from backend.places.providers.nominatim import PublicNominatimGeocoder
 from backend.places.store import find_saved_places
@@ -11,7 +11,7 @@ from backend.places.store import find_saved_places
 
 async def resolve_place(
     mention: PlaceMention,
-    providers: Sequence[Geocoder] | None = None,
+    providers: Sequence[GeocoderProtocol] | None = None,
     *,
     allow_public_nominatim: bool = False,
     require_country_match: bool = False,

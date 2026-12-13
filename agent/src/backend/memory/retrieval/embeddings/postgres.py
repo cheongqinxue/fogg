@@ -12,7 +12,7 @@ from utils.settings import AppSettings, get_settings
 
 from backend.database import get_pool
 from backend.memory.retrieval._models import SearchHit
-from backend.memory.retrieval.embeddings.protocol import VectorIndex
+from backend.memory.retrieval.embeddings.protocol import VectorIndexProtocol
 
 
 def _pgvector_literal(vector: Sequence[float]) -> str:
@@ -21,7 +21,7 @@ def _pgvector_literal(vector: Sequence[float]) -> str:
     return "[" + ",".join(format(float(value), ".9g") for value in vector) + "]"
 
 
-class PostgresVectorIndex(VectorIndex):
+class PostgresVectorIndex(VectorIndexProtocol):
     """Persist one active model/dimension vector per account-owned point."""
 
     def __init__(self, settings: AppSettings | None = None, *, namespace: str = "") -> None:

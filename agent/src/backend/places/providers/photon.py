@@ -1,10 +1,10 @@
 """Reserved adapter for self-hosted Photon."""
 
 from backend.places._models import PlaceCandidate, PlaceMention
-from backend.places.protocol import Geocoder
+from backend.places.protocol import GeocoderProtocol
 
 
-class LocalPhotonGeocoder(Geocoder):
+class LocalPhotonGeocoder(GeocoderProtocol):
     """Reserved adapter for a future self-hosted Photon instance."""
 
     async def find_candidates(self, mention: PlaceMention) -> tuple[PlaceCandidate, ...]:

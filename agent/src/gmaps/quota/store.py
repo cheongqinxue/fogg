@@ -59,7 +59,7 @@ def _validate_events(events: list[BillableEvent]) -> None:
         _cap_for_event(event.sku)
 
 
-class UsageStore(Protocol):
+class UsageStoreProtocol(Protocol):
     """Async usage persistence."""
 
     async def record(
@@ -547,7 +547,9 @@ def quota_summary_row(sku: str, used: int) -> dict[str, int | str | None]:
     return {"sku": sku, "used": used, "free_cap": cap, "remaining": remaining}
 
 
-async def build_quota_summary(store: UsageStore, period: str | None = None) -> dict[str, object]:
+async def build_quota_summary(
+    store: UsageStoreProtocol, period: str | None = None
+) -> dict[str, object]:
     """Full quota snapshot for dashboards or CLI."""
     bucket = period or current_period()
     used = await store.totals(bucket)
@@ -561,7 +563,9 @@ async def build_quota_summary(store: UsageStore, period: str | None = None) -> d
     }
 
 
-async def build_daily_quota_summary(store: UsageStore, day: str | None = None) -> dict[str, object]:
+async def build_daily_quota_summary(
+    store: UsageStoreProtocol, day: str | None = None
+) -> dict[str, object]:
     """Daily counters for comparison with delayed Google Cloud Billing export."""
     bucket = day or current_day()
     used = await store.daily_totals(bucket)
@@ -575,10 +579,10 @@ async def build_daily_quota_summary(store: UsageStore, day: str | None = None) -
     }
 
 
-_usage_store: UsageStore | None = None
+_usage_store: UsageStoreProtocol | None = None
 
 
-def get_usage_store() -> UsageStore:
+def get_usage_store() -> UsageStoreProtocol:
     """Return the configured singleton store for Google Maps usage counters."""
     global _usage_store
     if _usage_store is not None:

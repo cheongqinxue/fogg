@@ -19,7 +19,7 @@ from utils.user_tool_config import get_deployment_api_key, get_user_api_key
 
 from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError, QuotaReservationUnavailable
 from gmaps.quota.caps import SKU_FREE_CAP
-from gmaps.quota.store import UsageStore, current_day, current_period, get_usage_store
+from gmaps.quota.store import UsageStoreProtocol, current_day, current_period, get_usage_store
 from gmaps.quota.types import BillableEvent
 from gmaps.requests.quota_balance import QuotaBalance
 from gmaps.requests.sku import BillableSKU
@@ -217,7 +217,7 @@ class GoogleMapRequest(BaseModel, ABC, Generic[TResponse]):
 
     async def _log_quota_warnings(
         self,
-        store: UsageStore,
+        store: UsageStoreProtocol,
         events: list[BillableEvent],
         settings: AppSettings,
         new_totals: dict[str, int],

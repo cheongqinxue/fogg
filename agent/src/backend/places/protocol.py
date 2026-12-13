@@ -10,7 +10,7 @@ class GeocoderUnavailable(RuntimeError):
     """A provider cannot complete the lookup because of a transient failure."""
 
 
-class Geocoder(Protocol):
+class GeocoderProtocol(Protocol):
     """Return candidates from one provider for a structured place mention."""
 
     @abstractmethod

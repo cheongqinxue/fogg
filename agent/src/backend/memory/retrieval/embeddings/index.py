@@ -6,14 +6,14 @@ from typing import Any
 from psycopg import AsyncConnection
 
 from backend.memory.retrieval._models import SearchHit, TextPoint
-from backend.memory.retrieval.embeddings.protocol import EmbeddingModel, VectorIndex
-from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndex
+from backend.memory.retrieval.embeddings.protocol import EmbeddingModelProtocol, VectorIndexProtocol
+from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndexProtocol
 
 
-class SemanticTextIndex(TextIndex):
+class SemanticTextIndex(TextIndexProtocol):
     """Translate normalized text into vectors for indexing and search."""
 
-    def __init__(self, model: EmbeddingModel, vectors: VectorIndex) -> None:
+    def __init__(self, model: EmbeddingModelProtocol, vectors: VectorIndexProtocol) -> None:
         self._model = model
         self._vectors = vectors
 

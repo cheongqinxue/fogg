@@ -68,13 +68,13 @@ class FetchedResource:
     final_url: str
 
 
-class ResourceFetcher(Protocol):
+class ResourceFetcherProtocol(Protocol):
     async def fetch(
         self, url: str, *, max_bytes: int, byte_range: bool = False
     ) -> FetchedResource: ...
 
 
-class PromptInjectionJudge(Protocol):
+class PromptInjectionJudgeProtocol(Protocol):
     async def is_injection(self, text: str, matches: list[str]) -> bool | None: ...
 
 
@@ -313,8 +313,8 @@ class CheckResult:
 async def check_capture(
     capture: IdeaCapture,
     *,
-    fetcher: ResourceFetcher | None = None,
-    judge: PromptInjectionJudge | None = None,
+    fetcher: ResourceFetcherProtocol | None = None,
+    judge: PromptInjectionJudgeProtocol | None = None,
 ) -> CheckResult:
     """Check all source resources and suspicious text before enrichment."""
     fetcher = fetcher or SafeHttpFetcher()

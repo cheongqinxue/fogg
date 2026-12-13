@@ -15,7 +15,7 @@ from utils.tools import PrioritizedToolInput, capture_tool_io, serialize_tool_ou
 from utils.user_tool_config import get_user_api_key
 
 from web_search_tool.cache import get_web_search_cache, web_search_cache_enabled
-from web_search_tool.providers.base import SearchProvider
+from web_search_tool.providers.base import SearchProviderProtocol
 from web_search_tool.providers.exa import ExaProvider
 from web_search_tool.providers.firecrawl import FirecrawlProvider
 from web_search_tool.providers.tavily import TavilyProvider
@@ -52,9 +52,9 @@ def _provider_order() -> list[str]:
     return [name for name in get_settings().web_search_providers if name in _PROVIDER_CLASSES]
 
 
-async def _configured_providers() -> list[SearchProvider]:
+async def _configured_providers() -> list[SearchProviderProtocol]:
     require_credentials()
-    providers: list[SearchProvider] = []
+    providers: list[SearchProviderProtocol] = []
     for name in _provider_order():
         api_key = await get_user_api_key(name)
         if api_key:

@@ -9,12 +9,12 @@ from urllib.parse import urlsplit
 
 from utils.settings import AppSettings, get_settings
 
-from backend.memory.retrieval.embeddings.protocol import EmbeddingModel
+from backend.memory.retrieval.embeddings.protocol import EmbeddingModelProtocol
 
 ModelFactory = Callable[..., Any]
 
 
-class SentenceTransformerEmbeddingModel(EmbeddingModel):
+class SentenceTransformerEmbeddingModel(EmbeddingModelProtocol):
     """Generate normalized embeddings without blocking the asyncio event loop.
 
     The model is loaded on first use and held for this adapter's lifetime. Content payloads may

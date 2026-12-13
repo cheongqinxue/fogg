@@ -9,7 +9,7 @@ from backend.memory.retrieval._models import SearchHit
 from backend.memory.retrieval.geo._models import GeoQuery
 
 
-class GeoIndex(Protocol):
+class GeoIndexProtocol(Protocol):
     """Index resolved message links and return ranked message references."""
 
     @abstractmethod

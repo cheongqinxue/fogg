@@ -11,12 +11,12 @@ from gmaps import (
 from utils.user_tool_config import get_tool_active_overrides
 
 from backend.places._models import PlaceCandidate, PlaceMention, Point
-from backend.places.protocol import Geocoder, GeocoderUnavailable
+from backend.places.protocol import GeocoderProtocol, GeocoderUnavailable
 
 GOOGLE_MAPS_GEOCODING = "google_maps_geocoding"
 
 
-class GoogleMapsGeocoder(Geocoder):
+class GoogleMapsGeocoder(GeocoderProtocol):
     """Use Google's Geocoding API only when the account has opted in."""
 
     async def find_candidates(self, mention: PlaceMention) -> tuple[PlaceCandidate, ...]:
