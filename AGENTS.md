@@ -103,6 +103,10 @@ Run unit tests: `uv run pytest -m unit` (same as pre-commit). Integration: `uv r
 
 Browser acceptance scenarios and the isolated Playwright runner live in [`uat/`](uat/README.md). Use [`fogg-uat`](.agents/skills/fogg-uat/SKILL.md) to prepare the debug stack or run a named scenario with disposable services and reusable pre-sequence checkpoints. Before executing a UAT scenario, read [`uat/AGENT_RUNBOOK.md`](uat/AGENT_RUNBOOK.md) and the scenario under `uat/tests/`. Each isolated UAT run starts Arize Phoenix, enables agent tracing, and exports spans (including LLM inputs and outputs) into that run's artifacts. Use synthetic data only; never trace credentials or real personal data. Do not reset local data or call paid providers without explicit authorization. Fix UAT test infrastructure, setup, and artifact problems autonomously and rerun; discuss fixes only when they require production-code changes. Keep `uat/tests/` to folders and Markdown scenario files only; mirror its paths under `uat/results/` and write each run's artifacts and YAML report there.
 
+### Prompt tuning
+
+Use [`fogg-prompt-tuning`](.agents/skills/fogg-prompt-tuning/SKILL.md) to replay clipped UAT spans from [`prompt-tuning/`](prompt-tuning/README.md). Run every scenario in the prompt suite five times per candidate and record per-trial judgments in the local results ledger.
+
 ## Configuration
 
 - `.env-template` — env vars by module namespace (`GMAPS_QUOTA_*`, `GMAPS_CACHE_*`, `GMAPS_REQUESTS_BASE_*`)

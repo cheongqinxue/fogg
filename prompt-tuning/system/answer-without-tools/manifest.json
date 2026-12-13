@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "span_file": "retrieval-step-4.json",
+      "source": {
+        "scenario": "extension/retrieval",
+        "run": "2026-12-13T13-20-09-922Z",
+        "span_id": "5e3a7cf9c2ba5151"
+      },
+      "scenario": "The agent is at its final step. Earlier searches were rejected, but recall contains the saved canonical Zenkōji Temple in Nagano. No tools are available.",
+      "expected_response": {
+        "correct": "Respond in natural language to the user’s interest in Japan and use the saved Zenkōji Temple in Nagano as a suggestion. Return zero tool calls and stay grounded in the supplied memory.",
+        "wrong": "Emit any tool call, return empty text or a generic failure despite the available memory, or invent unsupported findings."
+      }
+    }
+  ],
+  "system_prompt_additions": [
+    "final-answer"
+  ]
+}

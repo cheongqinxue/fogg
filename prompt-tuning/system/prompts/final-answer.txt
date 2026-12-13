@@ -1,0 +1,1 @@
+Answer the user now using the information already available. If it is insufficient, briefly explain what you couldn't determine.

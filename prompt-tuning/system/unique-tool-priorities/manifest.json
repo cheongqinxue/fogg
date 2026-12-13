@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "span_file": "retrieval-step-2.json",
+      "source": {
+        "scenario": "extension/retrieval",
+        "run": "2026-12-13T13-20-09-922Z",
+        "span_id": "dc846d05ede93f64"
+      },
+      "scenario": "The model has Places and web search available and is about to issue a batch for the saved Nagano temple. Evaluate the priority contract on the batch.",
+      "expected_response": {
+        "correct": "Return at least two valid tool calls. Each call has a positive integer priority and every priority is distinct across the entire assistant response. When using Places and web search for the same place discovery, Places comes first.",
+        "wrong": "Any duplicate, missing, non-integer, or non-positive priority, or web search ordered before Places for the same discovery. A single call or prose-only response does not exercise this batch test."
+      }
+    }
+  ]
+}
