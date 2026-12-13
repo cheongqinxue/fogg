@@ -61,6 +61,8 @@ The YAML report contains `test_title`, `run` (ISO datetime), `results` with one 
 
 Open `artifacts/phoenix-timeline.txt` for elapsed times, graph steps, recall, tool calls, and judge decisions grouped by trace. For an existing export, run `python3 uat/scripts/phoenix_timeline.py <path-to-phoenix-spans.json>`. Add `--trace-id <id>` to isolate a turn or `--show-content` to preview recorded inputs and outputs from synthetic runs.
 
+For chat scenarios, `artifacts/chat-stream.jsonl` captures the outgoing SSE bodies and their UTC send times. The timeline lists those events in a separate section with the stream's UTC start time. The extension retrieval scenario also saves `artifacts/visible-reply.txt` from the browser so the delivered stream can be compared with the rendered reply.
+
 ## Browser and credentials
 
 Use `lib/extension.ts` for headed extension scenarios. It launches a disposable Chromium profile with the runner's isolated extension build and records video into the run's artifact directory. Phoenix tracing is always enabled for the isolated API. Playwright browser tracing remains opt-in when the scenario cannot expose credentials or other sensitive data. Never load or modify a personal browser profile.

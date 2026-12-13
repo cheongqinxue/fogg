@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from nominatim_fixture import nominatim_fixture
-from phoenix_timeline import render_timeline
+from phoenix_timeline import read_chat_streams, render_chat_streams, render_timeline
 
 UAT = Path(__file__).resolve().parents[1]
 ROOT = UAT.parent
@@ -340,7 +340,9 @@ def execute(path, options, source, target, image, extension, report, *, login_en
                     str(ROOT / ".venv/bin/python"),
                     "-m",
                     "uvicorn",
-                    "api.app:app",
+                    "record_chat_stream:app",
+                    "--app-dir",
+                    str(UAT / "scripts"),
                     "--host",
                     "127.0.0.1",
                     "--port",
@@ -375,8 +377,10 @@ def execute(path, options, source, target, image, extension, report, *, login_en
             stop(api)
             trace_path = report / "artifacts/phoenix-spans.json"
             export_phoenix_spans(phoenix_url, phoenix_project, trace_path)
+            streams = read_chat_streams(trace_path.with_name("chat-stream.jsonl"))
             (report / "artifacts/phoenix-timeline.txt").write_text(
-                render_timeline(json.loads(trace_path.read_text(encoding="utf-8"))),
+                render_timeline(json.loads(trace_path.read_text(encoding="utf-8")))
+                + render_chat_streams(streams),
                 encoding="utf-8",
             )
         if target:

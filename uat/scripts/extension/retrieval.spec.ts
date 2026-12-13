@@ -66,25 +66,26 @@ test("recall the saved Japan idea from a casual chat", async () => {
 
     let answer = "";
     let replyError = "";
-    let displayedJudgeOutput = false;
+    let displayedInternalOutput = false;
     await expect.poll(async () => {
       const messages = await extension.readShadowTexts(page, ".messages", ".ta-message.assistant");
       const newAnswers = messages.slice(priorAnswers.length);
       answer = newAnswers.at(-1) ?? "";
-      if (!displayedJudgeOutput && newAnswers.some((message) =>
-        /\{\s*"(?:objectives|grade|decision|comment)"\s*:/.test(message),
+      if (!displayedInternalOutput && newAnswers.some((message) =>
+        /\{\s*"(?:objectives?|explicit_requirements|research_requested|grade|decision|comment)"\s*:/.test(message),
       )) {
-        displayedJudgeOutput = true;
-        await page.screenshot({ path: resolve(artifacts, "visible-judge-output.png") });
+        displayedInternalOutput = true;
+        await page.screenshot({ path: resolve(artifacts, "visible-internal-output.png") });
       }
       [replyError = ""] = await extension.readShadowTexts(page, ".chat-content form", ".status.error");
       const submit = await extension.readShadowElement(page, 'form button[type="submit"]');
       return !submit.disabled && Boolean(answer || replyError);
     }, { timeout: 120_000, intervals: [500] }).toBe(true);
+    await writeFile(resolve(artifacts, "visible-reply.txt"), answer + "\n");
     const recalledTemple = /zenk(?:o|ō|ou)[ -]?ji|善光寺/i.test(answer) && /nagano|長野/i.test(answer);
     const replyFailure = [
       replyError,
-      displayedJudgeOutput ? "Chat displayed internal tool evaluation JSON." : "",
+      displayedInternalOutput ? "Chat displayed internal intent or tool evaluation JSON." : "",
       recalledTemple ? "" : "The visible reply did not mention Zenkōji in Nagano.",
     ].filter(Boolean).join(" ");
     if (!replyFailure) {

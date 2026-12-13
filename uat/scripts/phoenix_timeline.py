@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 from textwrap import shorten
 
@@ -72,6 +73,9 @@ def describe(span, show_content):
     if name == "RunnableSequence" and isinstance(output.get("places"), list):
         label = f"Place extraction returned {len(output['places'])} mentions"
         return f"{label}: {preview(output['places'])}" if show_content else label
+    if name == "RunnableSequence" and isinstance(output.get("research_requested"), bool):
+        label = f"Turn intent analyzed (research requested: {output['research_requested']})"
+        return f"{label}: {preview(output)}" if show_content else label
     if kind == "LLM" and node == "agent":
         recall_in_context = any(
             key.startswith("llm.input_messages.")
@@ -145,6 +149,57 @@ def render_timeline(export, *, trace_id=None, show_content=False):
     return "\n".join(lines).rstrip() + "\n"
 
 
+def read_chat_streams(path):
+    """Read recorded chat response chunks when the run emitted a chat stream."""
+    return (
+        [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        if path.is_file()
+        else []
+    )
+
+
+def render_chat_streams(records, *, show_content=False):
+    """List outgoing SSE events and group consecutive assistant text chunks."""
+    streams = {}
+    for row in records:
+        streams.setdefault(row["stream_id"], []).append(row)
+    lines = []
+    for stream_id, rows in streams.items():
+        initial = rows[0]
+        origin = datetime.fromisoformat(initial["time"])
+        lines.append(f"\nChat stream {stream_id} ({initial['target']}, start {origin.isoformat()})")
+        lines.append(f"  +   0.00s  HTTP {initial['status']}")
+        events = (
+            (row["time"], json.loads(line.removeprefix("data: ")))
+            for row in rows[1:]
+            for line in row["body"].splitlines()
+            if line.startswith("data: ")
+        )
+        for is_delta, group in groupby(
+            events, key=lambda event: event[1]["type"] == "assistant_delta"
+        ):
+            if is_delta:
+                chunks = list(group)
+                text = "".join(payload["delta"] for _, payload in chunks)
+                label = f"assistant_delta × {len(chunks)}"
+                timestamp = chunks[0][0]
+                offset = (datetime.fromisoformat(timestamp) - origin).total_seconds()
+                lines.append(
+                    f"  +{offset:7.2f}s  {label}" + (f": {preview(text)}" if show_content else "")
+                )
+            else:
+                for timestamp, payload in group:
+                    offset = (datetime.fromisoformat(timestamp) - origin).total_seconds()
+                    detail = f": {preview(payload)}" if show_content else ""
+                    lines.append(f"  +{offset:7.2f}s  {payload['type']}{detail}")
+        lines.append(
+            "  Stream closed."
+            if rows[-1].get("more_body") is False
+            else "  No stream close was recorded."
+        )
+    return "\n".join(lines) + "\n" if lines else ""
+
+
 def main():
     """Read an exported trace file and write the timeline to stdout."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -156,9 +211,11 @@ def main():
     args = parser.parse_args()
     try:
         export = json.loads(args.export.read_text(encoding="utf-8"))
-        print(
-            render_timeline(export, trace_id=args.trace_id, show_content=args.show_content), end=""
-        )
+        timeline = render_timeline(export, trace_id=args.trace_id, show_content=args.show_content)
+        if args.trace_id is None:
+            records = read_chat_streams(args.export.with_name("chat-stream.jsonl"))
+            timeline += render_chat_streams(records, show_content=args.show_content)
+        print(timeline, end="")
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

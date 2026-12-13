@@ -42,7 +42,7 @@ Classify each failure as UAT driver/infrastructure, unavailable or misconfigured
 
 ## Reconstruct the sequence of events
 
-Open `artifacts/phoenix-timeline.txt` for each run. The runner generates it from the exported spans even when Playwright fails. Use the graph trace for the main turn and separate trace IDs for concurrent background work. Event timestamps are relative to the start of each trace. The elapsed duration on each line identifies work that ran in parallel.
+Open `artifacts/phoenix-timeline.txt` for each run. The runner generates it from the exported spans and outgoing chat SSE even when Playwright fails. Use the graph trace for the main turn and separate trace IDs for concurrent background work. Timestamps are relative to the start of each matching trace or chat stream, and the section headings show their UTC start times.
 
 Generate a timeline for an existing export from the repository root:
 
@@ -50,6 +50,6 @@ Generate a timeline for an existing export from the repository root:
 python3 uat/scripts/phoenix_timeline.py <run-directory>/artifacts/phoenix-spans.json
 ```
 
-Use `--trace-id <id>` to focus on one trace and `--show-content` to include previews of tool arguments, judge comments, and model outputs for synthetic runs. Check the full LLM input span when reporting exactly what the model saw. Use browser screenshots, video, and the report to establish what appeared in the UI. Phoenix spans describe server operations.
+Use `--trace-id <id>` to focus on one graph trace and `--show-content` to include previews from synthetic runs. Check the full LLM span when reporting exactly what the model saw. Use `artifacts/chat-stream.jsonl` for the exact SSE bodies emitted by the API. This file records only chat responses and excludes HTTP headers and incoming request bodies. Use the UI's screenshot, video, or captured visible reply to confirm what actually rendered.
 
 The runner cleans up isolated services automatically. Leave any debug stack running unless the user asks to stop it. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.

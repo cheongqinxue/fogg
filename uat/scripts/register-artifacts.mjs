@@ -27,7 +27,13 @@ function captionFor(path) {
     return "Arize Phoenix spans for this UAT run, including LLM inputs and outputs.";
   }
   if (path.endsWith("phoenix-timeline.txt")) {
-    return "Chronological application events grouped by Phoenix trace.";
+    return "Phoenix execution timeline and outgoing chat event timeline, each with timestamps.";
+  }
+  if (path.endsWith("chat-stream.jsonl")) {
+    return "Timestamped chat SSE bodies emitted by the isolated API, without HTTP headers.";
+  }
+  if (path.endsWith("visible-reply.txt")) {
+    return "Reply text read from the browser chat after streaming.";
   }
   if (path.endsWith("error-context.md")) return "Playwright browser and assertion context at failure.";
   if (path.endsWith(".last-run.json")) return "Playwright runner status metadata.";
