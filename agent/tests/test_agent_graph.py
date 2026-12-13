@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from unittest.mock import Mock
 
 import pytest
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langchain_core.tools import tool
 from langgraph.checkpoint.memory import MemorySaver
 from master import agent as agent_module
 
@@ -188,6 +190,48 @@ async def test_graph_ends_when_model_does_not_request_tools(
     )
 
     assert result["messages"][-1].content == "Hello."
+
+
+async def test_graph_reserves_a_tool_free_final_answer_on_each_turn(monkeypatch) -> None:
+    executions = []
+
+    @tool
+    async def lookup(priority: int) -> str:
+        """Return a local fixture result."""
+        executions.append(priority)
+        return "Saved temple in Nagano."
+
+    model = FakeModel(
+        [
+            AIMessage(
+                content=content,
+                tool_calls=[{"name": "lookup", "args": {"priority": 1}, "id": f"call-{index}"}],
+            )
+            for index, content in enumerate(
+                ("", "Try the saved temple.", "", "The temple is in Nagano.")
+            )
+        ]
+    )
+    bind_tools = Mock(wraps=model.bind_tools)
+    monkeypatch.setattr(model, "bind_tools", bind_tools)
+    monkeypatch.setattr(agent_module, "get_tools", lambda: [lookup])
+    monkeypatch.setattr(agent_module, "create_chat_model", lambda **_kwargs: model)
+    monkeypatch.setattr(agent_module, "get_checkpointer", MemorySaver)
+    graph = agent_module.build_graph()
+    config = {"configurable": {"thread_id": "recursion-test"}}
+
+    for prompt, expected in (
+        ("What can I visit?", "Try the saved temple."),
+        ("Where is it?", "The temple is in Nagano."),
+    ):
+        result = await graph.ainvoke({"messages": [HumanMessage(prompt)]}, config)
+        assert result["messages"][-1].content == expected
+        assert not result["messages"][-1].tool_calls
+        assert isinstance(model.received[-1][-1], ToolMessage)
+        assert "Answer the user now" in model.received[-1][0].content
+
+    assert executions == [1, 1]
+    assert bind_tools.call_count == 2
 
 
 async def _run_tool_error_graph(monkeypatch, test_tool, args):

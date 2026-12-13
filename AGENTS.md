@@ -203,6 +203,13 @@ From **repo root**: `./scripts/compose-up.sh full --build` (or **`debug-agent`**
 - Package `__init__.py` files only re-export public names through `__all__`; keep implementation and other logic in regular modules.
 - Configure Python, FastAPI, and Uvicorn logging centrally through `utils/logging_config.py`. Agent log output is one rotated JSONL stream at `.data/logs/agent.jsonl`; do not add module-specific log files or log request bodies/secrets.
 
+### Model memory and token limits
+
+- Keep the Travel Assistant harness at a **32,768-token Ollama context window** for development and UAT. Test near that limit so trimming and turn completion are exercised at the intended operating edge.
+- The default `AGENT_MAX_INPUT_TOKENS=20000` is a separate, estimated message-trimming budget. The runtime window also needs room for tool schemas and generated tokens, including thinking tokens.
+- The master graph defaults to five LangGraph supersteps per turn. The model checks LangGraph's remaining step budget and answers without tools when another tool round would leave too little room to finish.
+- A local smoke test on the **RTX 3090 (24 GiB)** loaded `lfm3:1.7b` fully on the GPU with a **262,144-token** window, one inference slot, and an FP16 KV cache. The cache took about **3.0 GiB**, total GPU usage increased by about **5.6 GiB**, and about **16.9 GiB** remained free. A short generation succeeded. Latency with a nearly full prompt was not measured.
+
 ### Message persistence
 
 - Persist complete LangChain message payloads in `agent_chat_messages`; use `backend.messages` public write/replay functions. Preserve IDs, tool pairs, content blocks, and notification metadata. UI history and notifications share this ordered archive; LangGraph checkpoints additionally store execution state.

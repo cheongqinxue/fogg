@@ -3,6 +3,7 @@
 from typing import NotRequired
 
 from langgraph.graph import MessagesState
+from langgraph.managed import RemainingSteps
 
 
 class AgentState(MessagesState):
@@ -10,3 +11,4 @@ class AgentState(MessagesState):
 
     tool_judge_feedback: str | None
     checked_recall_place_links: NotRequired[list[list[str]]]
+    remaining_steps: NotRequired[RemainingSteps]

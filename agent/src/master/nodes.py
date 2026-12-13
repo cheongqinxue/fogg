@@ -72,6 +72,9 @@ def build_model_node(
 
     async def call_model(state: AgentState):
         messages = state.get("messages") or []
+        remaining_steps = state.get("remaining_steps")
+        # A tool call needs one step to run tools, another to answer, and a final boundary to stop.
+        finalize = remaining_steps is not None and remaining_steps < 3
         history = [
             message
             for message in messages
@@ -83,6 +86,11 @@ def build_model_node(
             system_parts.append(digest)
         if feedback := state.get("tool_judge_feedback"):
             system_parts.append(f"Internal tool-judge feedback:\n{feedback}")
+        if finalize:
+            system_parts.append(
+                "Answer the user now using the information already available. "
+                "If it is insufficient, briefly explain what you couldn't determine."
+            )
         system_message = SystemMessage(content="\n\n".join(system_parts))
         max_tokens = get_settings().agent_max_input_tokens
         prompt_messages = trim_messages(
@@ -122,9 +130,27 @@ def build_model_node(
                 active_turn = [latest_human]
             prompt_messages = [system_message, *active_turn]
 
-        available_tools = await get_active_tools(tools=get_tools() if tools is None else tools)
+        available_tools = (
+            []
+            if finalize
+            else await get_active_tools(tools=get_tools() if tools is None else tools)
+        )
         model_for_turn = model.bind_tools(list(available_tools)) if available_tools else model
         response = await model_for_turn.ainvoke(prompt_messages)
+        if finalize and (response.tool_calls or response.invalid_tool_calls):
+            response = response.model_copy(
+                update={
+                    "content": response.content
+                    or "I couldn't complete this with the information available.",
+                    "tool_calls": [],
+                    "invalid_tool_calls": [],
+                    "additional_kwargs": {
+                        key: value
+                        for key, value in response.additional_kwargs.items()
+                        if key not in {"tool_calls", "function_call"}
+                    },
+                }
+            )
         result = {"messages": [response]}
         return {**result, "tool_judge_feedback": None}
 

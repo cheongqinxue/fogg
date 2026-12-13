@@ -100,7 +100,7 @@ def build_graph() -> CompiledStateGraph:
     builder.add_edge("recall", "agent")
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")
-    return builder.compile(checkpointer=get_checkpointer())
+    return builder.compile(checkpointer=get_checkpointer()).with_config(recursion_limit=5)
 
 
 def get_graph() -> CompiledStateGraph:
