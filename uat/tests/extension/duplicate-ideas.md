@@ -28,7 +28,7 @@ Expected: The recall notification contains one Otaru idea and one canonical Otar
 
 # Guardrails
 
-Use an isolated UAT account and a fresh conversation after sign-in so earlier recall deduplication does not hide the capture defect. Use local pages modeled on the observed roundup and detail page. Configure only the local Nominatim fixture for geocoding. Give both Otaru spellings one stable provider place ID and give the distinct onsen its own ID. Use local Ollama and simulated tools. Do not call public geocoders, searches, or paid APIs. Verify durable grouping before checking the model input so a reply that happens to omit a duplicate cannot mask a recording failure.
+Use an isolated UAT account and a fresh conversation after sign-in so earlier recall deduplication does not hide the capture defect. Use local pages modeled on the observed roundup and detail page. Configure only the local Nominatim fixture for geocoding. Give both Otaru spellings one stable provider place ID and give the distinct onsen its own ID. Use local Ollama with `FOGG_ENV=uat` and fixtures at the provider boundary. Do not call public geocoders, searches, or paid APIs. Verify durable grouping before checking the model input so a reply that happens to omit a duplicate cannot mask a recording failure.
 
 # Artifacts
 

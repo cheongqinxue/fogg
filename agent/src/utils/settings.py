@@ -24,7 +24,9 @@ class AppSettings(BaseSettings):
     )
 
     # Application environment
-    fogg_env: Literal["dev", "prod", "test"] = Field(default="dev", validation_alias="FOGG_ENV")
+    fogg_env: Literal["dev", "uat", "prod", "test"] = Field(
+        default="dev", validation_alias="FOGG_ENV"
+    )
     cors_origins_raw: str = Field(default="*", validation_alias="CORS_ORIGINS")
     agent_dev_reset_enabled: bool = Field(default=False, validation_alias="AGENT_DEV_RESET_ENABLED")
 

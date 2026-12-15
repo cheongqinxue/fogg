@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -29,6 +30,7 @@ WEB = "http://127.0.0.1:28081"
 API = "http://127.0.0.1:28080"
 SIGNIN = TESTS / "extension/signin.md"
 TEMPLE_CAPTURE = TESTS / "extension/add-new-idea.md"
+DUPLICATE_IDEAS = TESTS / "extension/duplicate-ideas.md"
 
 
 def signin_environment(*, standalone: bool) -> dict[str, str]:
@@ -36,10 +38,11 @@ def signin_environment(*, standalone: bool) -> dict[str, str]:
     email = os.environ.get("UAT_LOGIN_EMAIL", "").strip()
     password = os.environ.get("UAT_LOGIN_PASSWORD", "")
     if not standalone and not (email or password):
-        # Public debug fixture seeded by backend.accounts.seed_debug_account.
-        email, password = "user@fogg.com", "password"
+        email, password = "user@fogg.com", secrets.token_urlsafe(24)
     if not email or not password:
         raise SystemExit("Set both UAT_LOGIN_EMAIL and UAT_LOGIN_PASSWORD for isolated sign-in.")
+    if not 15 <= len(password) <= 256:
+        raise SystemExit("The isolated sign-in fixture requires a password of 15–256 characters.")
     return {"UAT_LOGIN_EMAIL": email, "UAT_LOGIN_PASSWORD": password}
 
 
@@ -90,6 +93,30 @@ def healthy():
             return response.status == 200
     except OSError:
         return False
+
+
+def register_signin_fixture(login_env):
+    """Create the sign-in account through the isolated API before the browser opens."""
+    data = {
+        "email": login_env["UAT_LOGIN_EMAIL"],
+        "password": login_env["UAT_LOGIN_PASSWORD"],
+        "name": "UAT Traveller",
+        "home_formatted_address": "Synthetic UAT address",
+        "home_country_code": "SG",
+    }
+    request = Request(
+        f"{API}/v1/auth/register",
+        data=json.dumps(data).encode(),
+        headers={"Content-Type": "application/json", "Origin": WEB},
+    )
+    try:
+        with urlopen(request, timeout=15) as response:
+            if response.status != 201:
+                raise RuntimeError("UAT account registration did not return HTTP 201")
+    except HTTPError as exc:
+        raise RuntimeError(
+            f"Isolated sign-in fixture registration failed (HTTP {exc.code})"
+        ) from None
 
 
 def phoenix_healthy(base_url):
@@ -296,7 +323,7 @@ def execute(path, options, source, target, image, extension, report, *, login_en
             os.environ,
             AGENT_DATABASE_URL=f"postgresql://fogg:fogg-uat@127.0.0.1:{port(postgres, 5432)}/fogg",
             REDIS_URL=f"redis://127.0.0.1:{port(redis, 6379)}/0",
-            FOGG_ENV="dev",
+            FOGG_ENV="uat",
             IDENTITY_BACKEND="password",
             FOGG_TRACING_ENABLED="true",
             FOGG_TRACING_ENDPOINT=f"{phoenix_url}/v1/traces",
@@ -330,9 +357,9 @@ def execute(path, options, source, target, image, extension, report, *, login_en
         env.pop("UAT_BASE_URL", None)
         env.pop("UAT_LOGIN_EMAIL", None)
         env.pop("UAT_LOGIN_PASSWORD", None)
-        if path == TEMPLE_CAPTURE:
+        if path in {TEMPLE_CAPTURE, DUPLICATE_IDEAS}:
             env["IDEAS_PUBLIC_NOMINATIM_ENABLED"] = "true"
-            mode = nominatim_mode()
+            mode = nominatim_mode() if path == TEMPLE_CAPTURE else "fixture"
             if mode == "public":
                 env["PROVIDER_GATEWAY_URL"] = os.environ.get("PROVIDER_GATEWAY_URL") or (
                     "http://127.0.0.1:18084"
@@ -353,7 +380,9 @@ def execute(path, options, source, target, image, extension, report, *, login_en
                 env["GATEWAY_SERVICE_TOKEN"] = token
                 env["NOMINATIM_PUBLIC_USER_AGENT"] = os.environ["UAT_NOMINATIM_LIVE_USER_AGENT"]
             else:
-                env["PROVIDER_GATEWAY_URL"] = stack.enter_context(nominatim_fixture())
+                env["PROVIDER_GATEWAY_URL"] = stack.enter_context(
+                    nominatim_fixture(onsen=path == DUPLICATE_IDEAS)
+                )
                 env["GATEWAY_SERVICE_TOKEN"] = "uat-nominatim-fixture"
                 env["NOMINATIM_PUBLIC_USER_AGENT"] = "Travel Assistant UAT fixture"
             env["NOMINATIM_PUBLIC_BASE_URL"] = "https://nominatim.openstreetmap.org"
@@ -383,6 +412,8 @@ def execute(path, options, source, target, image, extension, report, *, login_en
             wait_for(lambda: api.poll() is not None or healthy(), "isolated API")
             if api.poll() is not None:
                 raise RuntimeError(f"Isolated API failed. See {log.name}")
+        if path == SIGNIN:
+            register_signin_fixture(login_env)
         driver = Path("scripts") / path.relative_to(TESTS).with_suffix(".spec.ts")
         if not (UAT / driver).is_file():
             raise ValueError(f"Missing Playwright driver: {driver}")
@@ -407,6 +438,12 @@ def execute(path, options, source, target, image, extension, report, *, login_en
                 + render_chat_streams(streams),
                 encoding="utf-8",
             )
+            if path == DUPLICATE_IDEAS:
+                run(
+                    sys.executable,
+                    str(UAT / "scripts/extension/duplicate-ideas-trace.py"),
+                    str(report),
+                )
         if target:
             run(
                 "node",
@@ -473,6 +510,10 @@ def main():
                 FOGG_EXTENSION_BUILD_DIR=str(extension),
             ),
         )
+        if DUPLICATE_IDEAS in chain:
+            worker = extension / "background/service-worker.js"
+            menu_fixture = UAT / "lib/context-menu-fixture.js"
+            worker.write_bytes(menu_fixture.read_bytes() + b"\n" + worker.read_bytes())
         source = None
         for index, item in enumerate(chain):
             final = item == path
@@ -492,7 +533,15 @@ def main():
                         image,
                         extension,
                         report,
-                        login_env=login_env if item == SIGNIN else {},
+                        login_env=(
+                            login_env
+                            if item == SIGNIN
+                            else {
+                                key: value
+                                for key, value in login_env.items()
+                                if key == "UAT_LOGIN_EMAIL"
+                            }
+                        ),
                     )
                 finally:
                     run("node", str(UAT / "scripts/register-artifacts.mjs"), str(report))

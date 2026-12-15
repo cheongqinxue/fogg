@@ -4,6 +4,7 @@ import json
 import re
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -243,7 +244,10 @@ async def test_simulated_calls_apply_async_delay_on_success_and_failure(monkeypa
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("account_context")
-async def test_dev_graph_uses_simulated_tool(monkeypatch):
+@pytest.mark.parametrize(
+    ("environment", "place_id"), [("dev", "sim-nagano"), ("uat", "gateway-fixture")]
+)
+async def test_graph_selects_tool_transport_by_environment(monkeypatch, environment, place_id):
     from gmaps.quota.store import reset_usage_store_for_tests
     from master import agent
 
@@ -270,15 +274,22 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
                     ],
                 )
             assert any(
-                m.additional_kwargs.get("lc_source") == "tool_evidence" and "sim-nagano" in m.text
+                m.additional_kwargs.get("lc_source") == "tool_evidence" and place_id in m.text
                 for m in messages
             )
             return AIMessage(content="Here are resorts.")
 
-    monkeypatch.setenv("FOGG_ENV", "dev")
-    # Tool readiness must not depend on a developer's private .env. The dev
-    # graph replaces the provider call with simulation before it can execute.
+    monkeypatch.setenv("FOGG_ENV", environment)
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "unit-test-not-a-real-key")
+    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
+    forward = AsyncMock(
+        return_value=httpx.Response(
+            200,
+            request=httpx.Request("POST", "http://gateway.test/v1/forward"),
+            json={"places": [{"id": "gateway-fixture"}]},
+        )
+    )
+    monkeypatch.setattr("gmaps.requests.places.forward_provider_request", forward)
     reset_usage_store_for_tests()
     try:
         monkeypatch.setattr(agent, "create_chat_model", lambda **_kwargs: Model())
@@ -291,5 +302,9 @@ async def test_dev_graph_uses_simulated_tool(monkeypatch):
         )
         assert result["messages"][-1].content == "Here are resorts."
         assert any(isinstance(message, ToolMessage) for message in result["messages"])
+        if environment == "uat":
+            forward.assert_awaited_once()
+        else:
+            forward.assert_not_awaited()
     finally:
         reset_usage_store_for_tests()

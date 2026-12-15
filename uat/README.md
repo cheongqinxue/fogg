@@ -23,6 +23,13 @@ This does not change the frontend or extension package dependencies.
 
 Run from the repository root with Docker and the project Python, frontend, and extension dependencies installed. The runner builds the Postgres image and isolated extension, starts disposable Postgres, Redis, and Arize Phoenix containers, and uses loopback ports 28080 and 28081 for its API and frontend. Every isolated API run exports LangGraph/OpenInference spans to its own Phoenix project, then saves the spans as `artifacts/phoenix-spans.json` before Phoenix is removed. This includes the LLM input and output needed to inspect assembled context. Runs in the same checkout execute serially. The regular debug stack is independent. Scenarios that use the model need local Ollama.
 
+Before provisioning those services, the runner starts and verifies the
+[standalone provider gateway](../gateway/README.md#start-locally) using its
+existing quota store. It leaves the shared gateway running after cleanup.
+Every isolated API uses `FOGG_ENV=uat`. Offline scenarios use provider
+fixtures at the external boundary. A
+`--prepare-only` invocation creates the report files without starting services.
+
 ```bash
 ./uat/run.sh tests/extension/signin.md --overwrite-last --headed
 ```
@@ -45,7 +52,11 @@ Insert an optional section between Goal and Sequence of Events:
 
 The reference resolves to `uat/tests/extension/signin.md`. On a cache miss the runner executes the prerequisite and saves a checkpoint only if Playwright and every reported step pass. A cache hit restores a copy of Postgres, Redis, captures, and the Chromium profile into fresh services. The dependent driver opens its own page. It should use the runner-provided profile, as the extension helper does.
 
-When sign-in is a prerequisite, the isolated runner supplies the seeded debug login by default. For a standalone sign-in scenario or an explicit override, set both `UAT_LOGIN_EMAIL` and `UAT_LOGIN_PASSWORD`. The runner checks the pair before starting Docker and uses the login email when selecting a sign-in checkpoint.
+When sign-in is a prerequisite, the isolated runner registers a synthetic
+account before launching the browser. For a standalone sign-in scenario or
+an explicit override, set `UAT_LOGIN_EMAIL` and a `UAT_LOGIN_PASSWORD` of
+15–256 characters for the disposable account. The runner checks the pair
+before starting Docker and uses the email when selecting a sign-in checkpoint.
 
 Checkpoints live under the gitignored `.data/uat/` and do not expire. A change to the prerequisite chain, relevant source, or Postgres image produces a different checkpoint key; old checkpoints remain until manually removed. Keep these local because the browser profile contains test session credentials. Remove `.data/uat/` to clear all cached checkpoints. Standalone scenarios always execute their own sequence.
 

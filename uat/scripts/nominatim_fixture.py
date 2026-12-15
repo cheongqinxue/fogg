@@ -50,6 +50,28 @@ class TempleLookup(BaseHTTPRequestHandler):
                     "osm_id": 10001,
                 }
             ]
+        if self.server.onsen and params.get("countrycodes") == ["jp"]:
+            ryokan = None
+            property_name = normalized.removesuffix("onsen").removesuffix("ryokan")
+            if property_name == "otarukourakuen":
+                ryokan = ("Otaru Kourakuen", "Otaru", "43.174", "141.045", 10002)
+            elif property_name == "akantsurugabessohinanoza":
+                ryokan = ("Akan Tsuruga Besso Hinanoza", "Kushiro", "43.434", "144.097", 10003)
+            if ryokan:
+                title, city, latitude, longitude, provider_id = ryokan
+                result = [
+                    {
+                        "name": title,
+                        "display_name": f"{title}, {city}, Hokkaido, Japan",
+                        "namedetails": {"name": title, "alt_name": f"{title} Ryokan"},
+                        "address": {"city": city, "state": "Hokkaido", "country_code": "jp"},
+                        "addresstype": "hotel",
+                        "lat": latitude,
+                        "lon": longitude,
+                        "osm_type": "node",
+                        "osm_id": provider_id,
+                    }
+                ]
         body = json.dumps(result).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -62,9 +84,10 @@ class TempleLookup(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def nominatim_fixture():
+def nominatim_fixture(*, onsen=False):
     """Run the fixture on a disposable loopback port."""
     with ThreadingHTTPServer(("127.0.0.1", 0), TempleLookup) as server:
+        server.onsen = onsen
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

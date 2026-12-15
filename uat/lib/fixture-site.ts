@@ -29,6 +29,30 @@ export async function startFixtureSite(): Promise<{ origin: string; close: () =>
       return;
     }
 
+    const onsenPages: Record<string, { title: string; description: string; link?: string }> = {
+      "/onsen": {
+        title: "Otaru Kourakuen Ryokan onsen roundup",
+        description: "Otaru Kourakuen Ryokan in Otaru, Hokkaido, Japan has private open-air onsen baths.",
+        link: "/onsen/otaru",
+      },
+      "/onsen/otaru": {
+        title: "Otaru Kourakuen onsen",
+        description: "Otaru Kourakuen in Otaru, Hokkaido, Japan has private open-air onsen baths.",
+      },
+      "/onsen/akan": {
+        title: "Akan Tsuruga Besso Hinanoza onsen",
+        description: "Akan Tsuruga Besso Hinanoza in Kushiro, Hokkaido, Japan has private open-air onsen baths.",
+      },
+    };
+    if (Object.hasOwn(onsenPages, path)) {
+      const { title, description, link } = onsenPages[path];
+      sendHtml(response, `<!doctype html><html lang="en"><head><meta charset="utf-8">
+        <title>${title}</title><meta name="description" content="${description}">
+        </head><body><main><h1>${title}</h1><p>${description}</p>
+        ${link ? `<a href="${link}">Otaru Kourakuen Ryokan</a>` : ""}</main></body></html>`);
+      return;
+    }
+
     const match = path.match(/^\/seed\/([a-z-]+)$/);
     const idea = fillerIdeas.find((item) => item.slug === match?.[1]);
     if (!idea) {

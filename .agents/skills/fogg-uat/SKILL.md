@@ -17,7 +17,7 @@ Use this skill when asked to run a browser acceptance scenario or prepare the lo
 
 ## Start and verify the stack
 
-For an invocation without a scenario, follow [`fogg-debug`](../fogg-debug/SKILL.md) and list the available scenarios. For a named scenario, use the isolated runner below. It provisions its own API, frontend, Postgres, and Redis, and resolves any `# Pre-sequence` checkpoints. Never call paid provider APIs or reset the regular development database without explicit authorization.
+For an invocation without a scenario, follow [`fogg-debug`](../fogg-debug/SKILL.md) and list the available scenarios. For a named scenario, use the isolated runner below. It first starts and verifies the standalone provider gateway with its existing quota store. It then provisions its own API with `FOGG_ENV=uat`, frontend, Postgres, and Redis, and resolves any `# Pre-sequence` checkpoints. Offline scenarios use fixtures at external boundaries. Never call paid provider APIs or reset the regular development database without explicit authorization.
 
 ## Execute the scenario
 
@@ -52,4 +52,4 @@ python3 uat/scripts/phoenix_timeline.py <run-directory>/artifacts/phoenix-spans.
 
 Use `--trace-id <id>` to focus on one graph trace and `--show-content` to include previews from synthetic runs. Check the full LLM span when reporting exactly what the model saw. Use `artifacts/chat-stream.jsonl` for the exact SSE bodies emitted by the API. This file records only chat responses and excludes HTTP headers and incoming request bodies. Use the UI's screenshot, video, or captured visible reply to confirm what actually rendered.
 
-The runner cleans up isolated services automatically. Leave any debug stack running unless the user asks to stop it. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.
+The runner cleans up isolated services automatically. It leaves the shared gateway and any existing debug stack running. Report the run path, per-step result, root cause of failures, health state, and any production fix that needs discussion.
