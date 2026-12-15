@@ -6,14 +6,15 @@ from urllib.parse import quote
 import httpx
 from pydantic import Field
 
-from gmaps.requests.base import GoogleMapRequest, get_http_client
+from utils.provider_gateway import forward_provider_request
+
+from gmaps.requests.base import GoogleMapRequest
 from gmaps.requests.sku import BillableSKU
 
 
 class GeocodeAddressRequest(GoogleMapRequest[dict[str, Any]]):
     """Look up coordinates using the Geocoding Essentials quota."""
 
-    _requires_quota_reservation = True
     address: str = Field(min_length=1)
     country_code: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
 
@@ -31,6 +32,8 @@ class GeocodeAddressRequest(GoogleMapRequest[dict[str, Any]]):
     @staticmethod
     def _format_google_error(exc: BaseException) -> str:
         if isinstance(exc, httpx.HTTPStatusError):
+            if exc.response.headers.get("X-Provider-Gateway-Error"):
+                return GoogleMapRequest._format_google_error(exc)
             return f"HTTP {exc.response.status_code} from Google Geocoding"
         return f"Google Geocoding request failed: {type(exc).__name__}"
 
@@ -40,7 +43,7 @@ class GeocodeAddressRequest(GoogleMapRequest[dict[str, Any]]):
             "results.placeId,results.location,results.addressComponents,results.types"
         )
         params = {"regionCode": self.country_code} if self.country_code else {}
-        return await get_http_client().get(
+        return await forward_provider_request(
             f"https://geocode.googleapis.com/v4/geocode/address/{quote(self.address, safe='')}",
             headers=headers,
             params=params,

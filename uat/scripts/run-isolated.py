@@ -301,12 +301,17 @@ def execute(path, options, source, target, image, extension, report, *, login_en
             FOGG_TRACING_ENABLED="true",
             FOGG_TRACING_ENDPOINT=f"{phoenix_url}/v1/traces",
             FOGG_TRACING_PROJECT=phoenix_project,
-            GOOGLE_MAPS_API_KEY="",
-            TAVILY_API_KEY="",
-            EXA_API_KEY="",
-            FIRECRAWL_API_KEY="",
-            NOMINATIM_PUBLIC_USER_AGENT="",
+            GOOGLE_MAPS_API_KEY=" ",
+            TAVILY_API_KEY=" ",
+            EXA_API_KEY=" ",
+            FIRECRAWL_API_KEY=" ",
+            NOMINATIM_PUBLIC_USER_AGENT=" ",
             IDEAS_PUBLIC_NOMINATIM_ENABLED="false",
+            MEMORY_PUBLIC_NOMINATIM_ENABLED="false",
+            MESSAGES_PRIVATE_NOMINATIM_ENABLED="false",
+            NOMINATIM_LOCAL_BASE_URL=" ",
+            PROVIDER_GATEWAY_URL="http://127.0.0.1:1",
+            GATEWAY_SERVICE_TOKEN="uat-disabled",
             OPENAI_BASE_URL="http://127.0.0.1:11434/v1",
             OPENAI_API_KEY="ollama",
             FOGG_WEB_AUTH_ORIGIN=WEB,
@@ -327,13 +332,32 @@ def execute(path, options, source, target, image, extension, report, *, login_en
         env.pop("UAT_LOGIN_PASSWORD", None)
         if path == TEMPLE_CAPTURE:
             env["IDEAS_PUBLIC_NOMINATIM_ENABLED"] = "true"
-            if nominatim_mode() == "public":
-                env["NOMINATIM_PUBLIC_BASE_URL"] = "https://nominatim.openstreetmap.org"
+            mode = nominatim_mode()
+            if mode == "public":
+                env["PROVIDER_GATEWAY_URL"] = os.environ.get("PROVIDER_GATEWAY_URL") or (
+                    "http://127.0.0.1:18084"
+                )
+                token = os.environ.get("GATEWAY_SERVICE_TOKEN")
+                local_settings = ROOT / ".data/gateway/service.env"
+                if not token and local_settings.is_file():
+                    token = next(
+                        (
+                            line.partition("=")[2]
+                            for line in local_settings.read_text().splitlines()
+                            if line.startswith("GATEWAY_SERVICE_TOKEN=")
+                        ),
+                        "",
+                    )
+                if not token:
+                    raise RuntimeError("Live Nominatim UAT needs a configured provider gateway")
+                env["GATEWAY_SERVICE_TOKEN"] = token
                 env["NOMINATIM_PUBLIC_USER_AGENT"] = os.environ["UAT_NOMINATIM_LIVE_USER_AGENT"]
             else:
-                env["NOMINATIM_PUBLIC_BASE_URL"] = stack.enter_context(nominatim_fixture())
+                env["PROVIDER_GATEWAY_URL"] = stack.enter_context(nominatim_fixture())
+                env["GATEWAY_SERVICE_TOKEN"] = "uat-nominatim-fixture"
                 env["NOMINATIM_PUBLIC_USER_AGENT"] = "Travel Assistant UAT fixture"
-            env["UAT_NOMINATIM_MODE"] = nominatim_mode()
+            env["NOMINATIM_PUBLIC_BASE_URL"] = "https://nominatim.openstreetmap.org"
+            env["UAT_NOMINATIM_MODE"] = mode
         with (report / "artifacts/agent-startup.log").open("w") as log:
             api = subprocess.Popen(
                 [
@@ -430,6 +454,8 @@ def main():
             with socket.socket() as probe:
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 probe.bind(("127.0.0.1", int(origin.rsplit(":", 1)[1])))
+        # The quota gateway is shared infrastructure and stays outside UAT cleanup.
+        run(str(ROOT / "gateway/start.sh"), "--no-recreate")
         run("docker", "compose", "build", "postgres")
         image = output("docker", "image", "inspect", "fogg-postgres", "--format", "{{.Id}}")
         extension = STATE / "extension"

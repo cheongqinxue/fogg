@@ -81,8 +81,7 @@ The scripts under `agent/src/gmaps/_examples/` use wildcard field masks to
 show full response shapes. This can put Text Search, Nearby Search, and Place
 Details into their highest applicable Places tier. Their page/result limits
 still limit the amount of data returned, but do not lower a field-mask SKU.
-The examples disable the Redis response cache and local quota tracking; Google
-still bills successful live requests.
+The standalone gateway applies quota reservations even if the response cache is disabled.
 
 The Route Matrix example uses one origin and two destinations, so a successful
 call returns two billable elements. It uses walking mode without traffic-aware

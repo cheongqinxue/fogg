@@ -5,8 +5,7 @@ import logging
 import fakeredis.aioredis
 import httpx
 import pytest
-from gmaps.errors import GmapsQuotaExceededError, GoogleMapsApiError
-from gmaps.quota.caps import SKU_FREE_CAP
+from gmaps.errors import GoogleMapsApiError
 from gmaps.quota.store import RedisUsageStore, reset_usage_store_for_tests
 from gmaps.quota.types import BillableEvent
 from gmaps.requests import (
@@ -14,14 +13,11 @@ from gmaps.requests import (
     PlacesGetRequest,
     PlacesSearchNearbyRequest,
     PlacesTextSearchRequest,
-    QuotaBalance,
     RoutesComputeRouteMatrixRequest,
     RoutesComputeRoutesRequest,
 )
 from gmaps.requests._google_json import LatLng
 from gmaps.requests.base import (
-    close_http_client,
-    get_http_client,
     requests_base_max_attempts,
     requests_base_max_retries,
 )
@@ -32,9 +28,8 @@ from gmaps.requests.sku import BillableSKU
 from gmaps.response_cache import build_cache_key
 from pydantic import ValidationError
 from pytest import LogCaptureFixture
-from redis.exceptions import ConnectionError as RedisConnectionError
-from redis.exceptions import TimeoutError as RedisTimeoutError
 from tenacity import wait_fixed
+from utils import provider_gateway
 from utils.redis_client import set_async_redis_client_for_tests
 from utils.settings import get_settings
 
@@ -208,70 +203,11 @@ def test_maps_cache_and_quota_use_shared_redis_url(monkeypatch):
         reset_usage_store_for_tests()
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("enforce", ["true", "false"])
-@pytest.mark.parametrize("failure", [RedisConnectionError, RedisTimeoutError])
-async def test_redis_quota_outage_allows_mocked_request(monkeypatch, caplog, enforce, failure):
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "true")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", enforce)
-
-    class UnavailableStore:
-        async def try_reserve(self, *_args, **_kwargs):
-            raise failure("offline")
-
-        async def record(self, *_args, **_kwargs):
-            raise failure("offline")
-
-    async def fake_post(*_args, **_kwargs):
-        return httpx.Response(
-            200, request=httpx.Request("POST", "https://example.com"), json={"places": []}
-        )
-
-    monkeypatch.setattr("gmaps.requests.base.get_usage_store", lambda: UnavailableStore())
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    result = await PlacesTextSearchRequest(field_mask="places.id", text_query="coffee").call()
-    assert result == {"places": []}
-    assert "without reliable quota enforcement" in caplog.text
-    reset_usage_store_for_tests()
-
-
-@pytest.mark.asyncio
-async def test_quota_refund_outage_preserves_original_http_failure(monkeypatch, caplog):
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "true")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "false")
-    monkeypatch.setenv("GMAPS_REQUESTS_BASE_MAX_RETRIES", "0")
-
-    class Store:
-        async def record(self, *_args, **_kwargs):
-            pass
-
-        async def refund(self, *_args, **_kwargs):
-            raise RedisConnectionError("redis offline")
-
-    async def fake_post(*_args, **_kwargs):
-        raise httpx.ConnectError("maps connection failed")
-
-    monkeypatch.setattr("gmaps.requests.base.get_usage_store", lambda: Store())
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    with pytest.raises(GoogleMapsApiError, match="maps connection failed"):
-        await PlacesTextSearchRequest(field_mask="places.id", text_query="coffee").call()
-    assert "quota refund failed" in caplog.text
-    reset_usage_store_for_tests()
-
-
 @pytest.fixture
 def env(monkeypatch: pytest.MonkeyPatch) -> None:
     reset_usage_store_for_tests()
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "false")
 
 
 @pytest.fixture
@@ -293,7 +229,7 @@ async def test_places_text_search_returns_json(
         request = httpx.Request("POST", "https://example.com")
         return httpx.Response(200, request=request, json={"places": []})
 
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
+    monkeypatch.setattr(provider_gateway._get_client(), "post", fake_post)
     req = PlacesTextSearchRequest(field_mask="places.id", text_query="coffee")
     result = await req.call()
     assert result == {"places": []}
@@ -305,33 +241,12 @@ def test_validation_rejects_empty_query() -> None:
 
 
 @pytest.mark.asyncio
-async def test_check_quota_returns_two_numbers(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GMAPS_QUOTA_STORE", "redis")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-    store = RedisUsageStore(fake)
-    cap = SKU_FREE_CAP["places_text_search_pro"]
-    assert cap is not None
-    await store.try_reserve([BillableEvent("places_text_search_pro", 100)])
-
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="x")
-    balance = await req.check_quota()
-    assert balance == QuotaBalance(used=100, balance=cap - 100)
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
 async def test_cache_hit_skips_http_and_quota(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     reset_usage_store_for_tests()
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     monkeypatch.setenv("GMAPS_CACHE_ENABLED", "true")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "true")
     fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
     set_async_redis_client_for_tests(fake)
     calls = {"n": 0}
@@ -341,152 +256,13 @@ async def test_cache_hit_skips_http_and_quota(
         request = httpx.Request("POST", "https://example.com")
         return httpx.Response(200, request=request, json={"places": [{"id": "a"}]})
 
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
+    monkeypatch.setattr(provider_gateway._get_client(), "post", fake_post)
     req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
     first = await req.call()
     second = await req.call()
     assert first == second
     assert calls["n"] == 1
-    store = RedisUsageStore(fake)
-    totals = await store.totals()
-    assert totals.get("places_text_search_pro") == 1
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
-async def test_retries_count_each_attempt(
-    monkeypatch: pytest.MonkeyPatch,
-    fast_retry: None,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "true")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-    calls = {"n": 0}
-
-    async def fake_post(*_args, **_kwargs):
-        calls["n"] += 1
-        request = httpx.Request("POST", "https://example.com")
-        if calls["n"] < 3:
-            return httpx.Response(503, request=request, text="busy")
-        return httpx.Response(200, request=request, json={"places": []})
-
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
-    await req.call()
-    assert calls["n"] == 3
-    store = RedisUsageStore(fake)
-    assert store and (await store.totals()).get("places_text_search_pro") == 3
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
-async def test_enforcement_blocks_at_cap(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("FOGG_ENV", "dev")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "true")
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-    store = RedisUsageStore(fake)
-    cap = SKU_FREE_CAP["places_text_search_pro"]
-    assert cap is not None
-    await store.try_reserve([BillableEvent("places_text_search_pro", cap)])
-    calls = {"n": 0}
-
-    async def fake_post(*_args, **_kwargs):
-        calls["n"] += 1
-        return httpx.Response(200, request=httpx.Request("POST", "https://x"), json={})
-
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
-    with pytest.raises(GmapsQuotaExceededError):
-        await req.call()
-    assert calls["n"] == 0
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
-async def test_network_failure_refunds_quota(
-    monkeypatch: pytest.MonkeyPatch,
-    fast_retry: None,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "true")
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-
-    async def fake_post(*_args, **_kwargs):
-        raise httpx.ConnectError("connection refused")
-
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
-    with pytest.raises(GoogleMapsApiError):
-        await req.call()
-    store = RedisUsageStore(fake)
-    assert (await store.totals()).get("places_text_search_pro", 0) == 0
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
-async def test_http_error_after_response_keeps_quota(
-    monkeypatch: pytest.MonkeyPatch,
-    fast_retry: None,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "true")
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-
-    async def fake_post(*_args, **_kwargs):
-        request = httpx.Request("POST", "https://example.com")
-        return httpx.Response(400, request=request, text="bad")
-
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
-    with pytest.raises(GoogleMapsApiError):
-        await req.call()
-    store = RedisUsageStore(fake)
-    assert (await store.totals()).get("places_text_search_pro") == 1
-    reset_usage_store_for_tests()
-    set_async_redis_client_for_tests(None)
-
-
-@pytest.mark.asyncio
-async def test_ambiguous_read_timeout_keeps_quota(
-    monkeypatch: pytest.MonkeyPatch,
-    fast_retry: None,
-) -> None:
-    reset_usage_store_for_tests()
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "true")
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
-    monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    fake = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    set_async_redis_client_for_tests(fake)
-
-    async def fake_post(*_args, **_kwargs):
-        raise httpx.ReadTimeout("response timed out")
-
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
-    req = PlacesTextSearchRequest(field_mask="places.displayName", text_query="coffee")
-    with pytest.raises(GoogleMapsApiError):
-        await req.call()
-    store = RedisUsageStore(fake)
-    # A read timeout can happen after Google processed the request.
-    assert (await store.totals()).get("places_text_search_pro") == requests_base_max_attempts()
+    assert await RedisUsageStore(fake).totals() == {}
     reset_usage_store_for_tests()
     set_async_redis_client_for_tests(None)
 
@@ -522,10 +298,7 @@ async def test_exhausted_retries_log_error(
     monkeypatch.setenv("FOGG_ENV", "test")
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "false")
     reset_usage_store_for_tests()
-    await close_http_client()
     calls = {"n": 0}
 
     async def fake_post(*_args, **_kwargs):
@@ -533,7 +306,7 @@ async def test_exhausted_retries_log_error(
         request = httpx.Request("POST", "https://example.com")
         return httpx.Response(503, request=request, text="out")
 
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
+    monkeypatch.setattr(provider_gateway._get_client(), "post", fake_post)
     req = PlacesTextSearchRequest(field_mask="places.id", text_query="coffee")
     with caplog.at_level(logging.WARNING, logger=BASE_LOGGER):
         with pytest.raises(GoogleMapsApiError, match="503"):
@@ -551,11 +324,8 @@ async def test_max_retries_from_env(
     monkeypatch.setenv("FOGG_ENV", "test")
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     monkeypatch.setenv("GMAPS_CACHE_ENABLED", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "false")
     monkeypatch.setenv("GMAPS_REQUESTS_BASE_MAX_RETRIES", "2")
     reset_usage_store_for_tests()
-    await close_http_client()
     calls = {"n": 0}
 
     async def fake_post(*_args, **_kwargs):
@@ -563,7 +333,7 @@ async def test_max_retries_from_env(
         request = httpx.Request("POST", "https://example.com")
         return httpx.Response(503, request=request, text="busy")
 
-    monkeypatch.setattr(get_http_client(), "post", fake_post)
+    monkeypatch.setattr(provider_gateway._get_client(), "post", fake_post)
     req = PlacesTextSearchRequest(field_mask="places.id", text_query="coffee")
     with pytest.raises(GoogleMapsApiError):
         await req.call()
@@ -652,21 +422,16 @@ async def test_each_request_class_call(
     """Every public request class completes call() against mocked HTTP."""
     calls = {"n": 0}
 
-    async def fake_post(*_args, **_kwargs):
+    async def mock_gateway(url: str, **kwargs):
         calls["n"] += 1
-        request = httpx.Request("POST", "https://example.com")
-        return httpx.Response(200, request=request, json=response_json)
+        assert url == "http://gateway.test/v1/forward"
+        envelope = kwargs["json"]
+        assert envelope["url"].startswith("https://")
+        assert envelope["headers"]["X-Goog-Api-Key"] == "test-key"
+        assert (envelope["json"] is None) == (http_method == "get")
+        return httpx.Response(200, request=httpx.Request("POST", url), json=response_json)
 
-    async def fake_get(*_args, **_kwargs):
-        calls["n"] += 1
-        request = httpx.Request("GET", "https://example.com")
-        return httpx.Response(200, request=request, json=response_json)
-
-    client = get_http_client()
-    if http_method == "post":
-        monkeypatch.setattr(client, "post", fake_post)
-    else:
-        monkeypatch.setattr(client, "get", fake_get)
+    monkeypatch.setattr(provider_gateway._get_client(), "post", mock_gateway)
 
     result = await request_instance.call()  # type: ignore[attr-defined]
     assert result == response_json
@@ -745,6 +510,25 @@ async def test_cache_key_stable(env: None) -> None:
 
 
 @pytest.fixture(autouse=True)
-async def _close_client():
+async def gateway_settings(monkeypatch):
+    monkeypatch.setenv("PROVIDER_GATEWAY_URL", "http://gateway.test")
+    monkeypatch.setenv("GATEWAY_SERVICE_TOKEN", "fixture-service-token")
     yield
-    await close_http_client()
+    await provider_gateway.close_provider_gateway_client()
+
+
+async def test_gateway_quota_denial_does_not_retry(monkeypatch, env, fast_retry):
+    from unittest.mock import AsyncMock
+
+    send = AsyncMock(
+        return_value=httpx.Response(
+            429,
+            request=httpx.Request("POST", "http://gateway.test/v1/forward"),
+            headers={"X-Provider-Gateway-Error": "resource_exhausted"},
+            json={"code": "resource_exhausted"},
+        )
+    )
+    monkeypatch.setattr(provider_gateway._get_client(), "post", send)
+    with pytest.raises(GoogleMapsApiError, match="quota exhausted"):
+        await PlacesTextSearchRequest(field_mask="places.id", text_query="Otaru").call()
+    send.assert_awaited_once()

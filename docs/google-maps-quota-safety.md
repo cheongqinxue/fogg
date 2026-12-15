@@ -5,32 +5,22 @@ verify these controls.
 
 ## What local enforcement guarantees
 
-When `GMAPS_QUOTA_ENFORCE=true` and Redis is available, every uncached request reserves its estimated
-SKU units in Redis before HTTP is sent. A request that would exceed the
-configured monthly free cap is blocked before reaching Google. Reservations
-are atomic across workers sharing the same Redis instance. Matrix reservations
-count origin-destination elements. Requests whose outcome is ambiguous (for
-example, a read timeout) remain counted because Google may have received them;
-only failures known to happen before send are refunded. Retries reserve each
-attempt.
+For an uncached Google Maps request, the standalone gateway atomically reserves
+estimated SKU units for the credential and its billing group before forwarding
+the request. Matrix reservations count origin-destination pairs. The gateway
+refunds a failure before the client acquires an upstream connection. Ambiguous
+failures and provider HTTP errors remain counted. Each application retry needs
+its own reservation.
 
-SKU selection is deliberately conservative: unknown Places fields and wildcard
-masks map to the highest supported tier, and unknown internal SKUs are rejected
-before a request. Routes Two-Wheeler mode maps to Enterprise. These rules must
-be updated when request features or Google's SKU triggers change. See
-[`google-maps-pricing.md`](google-maps-pricing.md).
+The gateway rejects unsupported Places fields and wildcard masks. Routes
+Two-Wheeler mode maps to Enterprise. Update the billing rules when adding
+request features. See [Google Maps pricing](google-maps-pricing.md).
 
-This is a **local guardrail, not an absolute no-charge guarantee**. Google
-aggregates monthly SKU usage across every project linked to a billing account.
-Our Redis counter sees only calls through this client, so another project can
-consume the free allowance first. It also cannot account for other callers on
-this project, Google-side classification changes, loss of recent Redis writes,
-or inaccurate SKU assumptions. For the strongest no-charge setup, use a
-dedicated billing account with no other Maps usage, a dedicated project/key,
-and both local enforcement and Google daily quotas. Redis connection and timeout
-errors allow the API request through and log a warning. Usage during an outage
-may be missing from the counters, so local enforcement can remain inaccurate
-after Redis recovers. Google billing and service behavior are authoritative.
+The gateway fails closed when its Redis quota store is unavailable. Usage by
+direct callers and other projects can still consume the shared allowance.
+Keep a shared gateway billing group for keys on the same billing account,
+account for existing usage before switching traffic over, and use Google-side
+quotas where an independent breaker is needed.
 
 ## Add a Google-side hard stop
 
@@ -55,9 +45,10 @@ service's traffic.
 
 ## Compare local use with billing the next day
 
-Daily counters are stored alongside the monthly counters in the same Redis
-transaction. They use Google's Pacific billing day. Export a local snapshot
-for the prior day (in the agent environment, with Redis available):
+The gateway updates Pacific daily and monthly counters in the same Redis
+operation. Use its [daily quota report](../gateway/README.md#reconcile-google-maps-usage)
+for traffic sent through the gateway. For historical traffic from the direct
+Python client, run its separate report against the legacy Redis or SQLite store.
 
 ```bash
 uv run --project agent python -m gmaps.quota.report --day YYYY-MM-DD
@@ -101,14 +92,10 @@ usage can themselves incur charges; apply the project's normal controls.
 
 ## Operational checks
 
-- Keep `GMAPS_QUOTA_TRACKING=true` and `GMAPS_QUOTA_ENFORCE=true` in production.
-- Use Redis persistence and backups appropriate for quota state. AOF
-  `appendfsync everysec` can lose recent writes on abrupt failure; after Redis
-  data loss, pause Maps traffic until counters are reconciled or reset from
-  billing data.
+- Keep paid provider traffic routed through the same standalone gateway and its persistent quota store.
+- Use Redis persistence and backups appropriate for quota state. The gateway uses AOF with fsync on each quota write. After data loss, pause Maps traffic until counters are reconciled.
 - Review the prior Pacific day after billing export arrives and investigate
   mismatches before continuing if local usage appears understated.
 - Review monthly usage in Google Cloud Billing; local enforcement cannot
   observe calls made elsewhere on the billing account.
-- Never use wildcard Places masks in production unless the highest tier is
-  intended and budgeted.
+- Use explicit Places field masks for the SKU you intend to request.

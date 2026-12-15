@@ -15,6 +15,8 @@ if [[ -f "$REPO_ROOT/.env" ]]; then
 fi
 set +a
 
+source scripts/provider-gateway-env.sh
+
 : "${COMPOSE_PORT_OLLAMA:=11434}"
 : "${COMPOSE_PORT_REDIS:=16379}"
 : "${COMPOSE_PORT_POSTGRES:=15432}"

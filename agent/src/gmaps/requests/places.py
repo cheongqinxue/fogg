@@ -9,7 +9,9 @@ from pydantic import ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from gmaps.requests._google_json import GoogleJsonModel, LatLng
-from gmaps.requests.base import GoogleMapRequest, get_http_client
+from utils.provider_gateway import forward_provider_request
+
+from gmaps.requests.base import GoogleMapRequest
 from gmaps.requests.places_billing import nearby_search_sku, place_details_sku, text_search_sku
 from gmaps.requests.sku import BillableSKU
 from gmaps.response_cache import build_cache_key
@@ -96,7 +98,7 @@ class PlacesTextSearchRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().post(
+        return await forward_provider_request(
             f"{PLACES_BASE}/v1/places:searchText",
             json=self._body(),
             headers=await self._headers(),
@@ -151,7 +153,7 @@ class PlacesSearchNearbyRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().post(
+        return await forward_provider_request(
             f"{PLACES_BASE}/v1/places:searchNearby",
             json=self._body(),
             headers=await self._headers(),
@@ -192,7 +194,7 @@ class PlacesAutocompleteRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().post(
+        return await forward_provider_request(
             f"{PLACES_BASE}/v1/places:autocomplete",
             json=self._body(),
             headers=await self._headers(),
@@ -226,7 +228,7 @@ class PlacesGetRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().get(
+        return await forward_provider_request(
             f"{PLACES_BASE}/v1/places/{self.place_id}",
             headers=await self._headers(),
         )

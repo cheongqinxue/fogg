@@ -3,28 +3,30 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from gmaps.errors import GoogleMapsApiError
+
 import fakeredis.aioredis
 import httpx
 import pytest
 from backend.places import GeocoderUnavailable, PlaceMention, resolve_place
 from backend.places.providers import google_maps, nominatim
 from backend.places.providers.photon import LocalPhotonGeocoder
-from gmaps import GeocodeAddressRequest, GmapsQuotaExceededError, QuotaReservationUnavailable
-from gmaps.quota.types import BillableEvent
-from redis.exceptions import ConnectionError as RedisConnectionError
+from gmaps import GeocodeAddressRequest
 
 pytestmark = pytest.mark.unit
 
 
-async def test_public_nominatim_caches_and_limits_across_instances(monkeypatch):
-    """Same-query hits are cached and a fresh query shares the app-wide request slot."""
-    client_type = httpx.AsyncClient
+async def test_public_nominatim_caches_and_surfaces_gateway_rate_limit(monkeypatch):
+    """Same-query hits skip the gateway and a fresh query sees its shared rate limit."""
     calls: list[httpx.Request] = []
 
-    def respond(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
+    async def respond(url, *, params, headers, timeout):
+        calls.append(httpx.Request("GET", url, params=params, headers=headers))
+        if len(calls) > 1:
+            return httpx.Response(429)
         return httpx.Response(
             200,
+            request=calls[-1],
             json=[
                 {
                     "name": "Hakuba",
@@ -57,11 +59,7 @@ async def test_public_nominatim_caches_and_limits_across_instances(monkeypatch):
             redis_url="redis://example.test",
         ),
     )
-    monkeypatch.setattr(
-        nominatim.httpx,
-        "AsyncClient",
-        lambda **options: client_type(transport=httpx.MockTransport(respond), **options),
-    )
+    monkeypatch.setattr(nominatim, "forward_provider_request", respond)
     async with fakeredis.aioredis.FakeRedis(decode_responses=True) as redis:
         monkeypatch.setattr(nominatim, "get_async_redis_client", lambda _: redis)
         mention = PlaceMention(name="Hakuba", country_code="JP")
@@ -69,7 +67,7 @@ async def test_public_nominatim_caches_and_limits_across_instances(monkeypatch):
         assert await nominatim.PublicNominatimGeocoder().find_candidates(mention) == first
         with pytest.raises(GeocoderUnavailable, match="rate limited"):
             await nominatim.PublicNominatimGeocoder().find_candidates(PlaceMention(name="Nagano"))
-    assert len(calls) == 1
+    assert len(calls) == 2
     assert calls[0].headers["user-agent"].startswith("FOGG test")
     assert calls[0].url.params["countrycodes"] == "jp"
     assert calls[0].url.params["namedetails"] == "1"
@@ -125,35 +123,25 @@ async def test_google_maps_geocoding_starts_off_and_uses_maps_request_when_enabl
     assert result[0].point.coordinates == (137.85, 36.70)
 
 
-@pytest.mark.parametrize(
-    ("reservation_error", "expected_error"),
-    [
-        (RedisConnectionError(), QuotaReservationUnavailable),
-        (
-            GmapsQuotaExceededError(
-                "cap reached", sku="geocoding", used=10_000, cap=10_000, units_requested=1
-            ),
-            GmapsQuotaExceededError,
-        ),
-    ],
-)
-async def test_google_geocoding_blocks_http_without_a_quota_reservation(
-    monkeypatch, reservation_error, expected_error
-):
-    """Geocoding enforces its cap even when the other Maps APIs are configured to fail open."""
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "false")
-    monkeypatch.setenv("GMAPS_QUOTA_ENFORCE", "false")
-    reserve = AsyncMock(side_effect=reservation_error)
-    monkeypatch.setattr(
-        "gmaps.requests.base.get_usage_store", lambda: SimpleNamespace(try_reserve=reserve)
+async def test_google_geocoding_passes_address_and_returns_quota_error(monkeypatch):
+    """The gateway is the only admission path for Google Geocoding."""
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "fixture-key")
+    send = AsyncMock(
+        return_value=httpx.Response(
+            429,
+            request=httpx.Request("POST", "http://gateway.test/v1/forward"),
+            headers={"X-Provider-Gateway-Error": "resource_exhausted"},
+            json={"code": "resource_exhausted"},
+        )
     )
-    request_http = AsyncMock()
-    monkeypatch.setattr(GeocodeAddressRequest, "_do_http", request_http)
-    with pytest.raises(expected_error):
-        await GeocodeAddressRequest(address="Hakuba").call()
-    reserve.assert_awaited_once()
-    assert reserve.await_args.args[0] == [BillableEvent(sku="geocoding", units=1)]
-    request_http.assert_not_awaited()
+    monkeypatch.setattr("gmaps.requests.geocoding.forward_provider_request", send)
+    with pytest.raises(GoogleMapsApiError, match="quota exhausted"):
+        await GeocodeAddressRequest(address="Hakuba, Japan", country_code="JP").call()
+    send.assert_awaited_once()
+    assert send.await_args.args == (
+        "https://geocode.googleapis.com/v4/geocode/address/Hakuba%2C%20Japan",
+    )
+    assert send.await_args.kwargs["params"] == {"regionCode": "JP"}
 
 
 async def test_local_nominatim_without_endpoint_returns_no_candidates(monkeypatch):

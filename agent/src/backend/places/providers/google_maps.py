@@ -2,12 +2,7 @@
 
 from typing import Any
 
-from gmaps import (
-    GeocodeAddressRequest,
-    GmapsQuotaExceededError,
-    GoogleMapsApiError,
-    QuotaReservationUnavailable,
-)
+from gmaps import GeocodeAddressRequest, GoogleMapsApiError
 from utils.user_tool_config import get_tool_active_overrides
 
 from backend.places._models import PlaceCandidate, PlaceMention, Point
@@ -29,7 +24,7 @@ class GoogleMapsGeocoder(GeocoderProtocol):
                 address=", ".join(filter(None, (mention.name, mention.parent_region))),
                 country_code=mention.country_code,
             ).call()
-        except (GoogleMapsApiError, GmapsQuotaExceededError, QuotaReservationUnavailable) as exc:
+        except GoogleMapsApiError as exc:
             raise GeocoderUnavailable("Google Maps geocoding is unavailable") from exc
         return tuple(
             candidate

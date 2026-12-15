@@ -262,7 +262,6 @@ async def test_local_nominatim_uses_its_own_endpoint_and_provenance(
     assert find.await_args.args == (mention,)
     assert find.await_args.kwargs["endpoint"] == "http://nominatim.internal/search"
     assert find.await_args.kwargs["provider"] == "nominatim_local"
-    assert find.await_args.kwargs["rate_key"] is None
 
 
 @pytest.mark.unit

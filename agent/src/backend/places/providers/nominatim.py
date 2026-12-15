@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import TypeAdapter
 from redis.exceptions import RedisError
+from utils.provider_gateway import forward_provider_request
 from utils.redis_client import get_async_redis_client
 from utils.settings import get_settings
 
@@ -16,7 +17,6 @@ from backend.places.protocol import GeocoderProtocol, GeocoderRateLimited, Geoco
 
 _BOUNDARY = TypeAdapter(Boundary)
 _CANDIDATES = TypeAdapter(tuple[PlaceCandidate, ...])
-_RATE_KEY = "geocoding:nominatim-public:request-slot"
 _CACHE_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -34,7 +34,6 @@ class PublicNominatimGeocoder(GeocoderProtocol):
             endpoint=settings.nominatim_public_base_url.rstrip("/") + "/search",
             user_agent=user_agent,
             provider="nominatim_public",
-            rate_key=_RATE_KEY,
         )
 
 
@@ -53,7 +52,6 @@ class LocalNominatimGeocoder(GeocoderProtocol):
             endpoint=base_url + "/search",
             user_agent=user_agent,
             provider="nominatim_local",
-            rate_key=None,
         )
 
 
@@ -63,7 +61,6 @@ async def _find_candidates(
     endpoint: str,
     user_agent: str,
     provider: str,
-    rate_key: str | None,
 ) -> tuple[PlaceCandidate, ...]:
     """Run the shared Nominatim request, cache, and normalized parsing path."""
     settings = get_settings()
@@ -86,15 +83,16 @@ async def _find_candidates(
         cached = await redis.get(cache_key)
         if cached is not None:
             return _CANDIDATES.validate_json(cached)
-        if rate_key is not None and not await redis.set(rate_key, "1", nx=True, px=1100):
-            raise GeocoderRateLimited("Public Nominatim is rate limited")
-    except RedisError as exc:
-        raise GeocoderUnavailable("Public Nominatim rate limiter is unavailable") from exc
+    except RedisError:
+        pass
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(endpoint, params=params, headers={"User-Agent": user_agent})
-            response.raise_for_status()
+        response = await forward_provider_request(
+            endpoint, params=params, headers={"User-Agent": user_agent}, timeout=5.0
+        )
+        if response.status_code == 429 and provider == "nominatim_public":
+            raise GeocoderRateLimited("Public Nominatim is rate limited")
+        response.raise_for_status()
     except (httpx.RequestError, httpx.HTTPStatusError) as exc:
         raise GeocoderUnavailable("Nominatim lookup failed") from exc
 

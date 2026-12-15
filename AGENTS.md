@@ -19,6 +19,7 @@ Travel Assistant is the product name. FOGG is the internal project codename. Use
 | **Frontend** | `frontend/svelte/` | SvelteKit browser app for phone and desktop web; chat/SSE, local layout sync, and OSM map — see [`frontend/svelte/README.md`](frontend/svelte/README.md) |
 | **Shared presentation** | `frontend/shared/` | Common assets and presentation resources for the web UI and browser extensions; owned by `fogg-ui` |
 | **Agent** | `agent/` | LangGraph ReAct harness — see [`agent/README.md`](agent/README.md) |
+| **Provider gateway** | `gateway/` | Standalone Go service for forwarding provider calls and reserving quotas in dedicated Redis — see [`gateway/README.md`](gateway/README.md) |
 
 ## Client platform plan (browser first)
 
@@ -74,8 +75,8 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | Path | Import | Purpose |
 |------|--------|---------|
 | `agent/src/gmaps/` | `gmaps` | Google Maps client functionality module |
-| `agent/src/gmaps/requests/` | `gmaps.requests` | `GoogleMapRequest[T]` subclasses — `call()`, `check_quota()` |
-| `agent/src/gmaps/quota/` | `gmaps.quota` | Usage store (Redis/SQLite), free-tier caps |
+| `agent/src/gmaps/requests/` | `gmaps.requests` | `GoogleMapRequest[T]` subclasses — `call()` through the provider gateway |
+| `agent/src/gmaps/quota/` | `gmaps.quota` | Legacy reports (Redis/SQLite) and Google SKU definitions |
 | `agent/src/backend/` | `backend` | Postgres migrations and async profile storage. Run `uv run python -m backend.migrate` to apply migrations explicitly. |
 | `agent/src/backend/messages/` | `backend.messages` | Shared full-message archive and replay, reusable inside feature transactions; notifications and chat use the same history. |
 | `agent/src/backend/etl.py`, `agent/src/backend/pipeline/` | `backend.etl`, `backend.pipeline` | Shared PGMQ worker template, delivery fencing, and working documents. |
@@ -83,7 +84,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/backend/memory/retrieval/` | `backend.memory.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Ollama embeddings, and stable async `add_point`, `remove_point`, `search` API. |
 | `agent/src/backend/ideas/` | `backend.ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
 
-**Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. Quota: `await req.check_quota()` → `QuotaBalance(used, balance)`.
+**Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. The standalone gateway owns live quota reservations and reporting.
 
 ## Tests
 
@@ -179,6 +180,12 @@ Use [`python-code-review`](.agents/skills/python-code-review/SKILL.md) for reque
 LangGraph Studio: `cd agent && uv run langgraph dev` (needs Postgres URL like uvicorn).
 
 ### Docker (Redis + Postgres + Ollama + Phoenix + agent service)
+
+The provider gateway runs in its own Compose project. The debug skill and UAT
+runner start it separately with `./gateway/start.sh --no-recreate`. App Docker
+profiles connect to the gateway when it is available. Use `--init` for
+intentional first-time creation of its persistent quota volume.
+
 
 Both `full` and `debug-agent` profiles include local Phoenix tracing, available at
 `http://127.0.0.1:16006` by default (`COMPOSE_PORT_PHOENIX`). Trace data persists

@@ -10,8 +10,7 @@ def test_settings_parse_environment_and_share_database_url(
     monkeypatch.delenv("AGENT_DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("FOGG_ENV", "test")
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "true")
-    monkeypatch.setenv("GMAPS_QUOTA_WARN_RATIO", "0.65")
+    monkeypatch.setenv("PROVIDER_GATEWAY_URL", "http://provider-gateway:8080")
     monkeypatch.setenv("AGENT_DATABASE_HOST", "db.internal")
     monkeypatch.setenv("POSTGRES_USER", "fogg user")
     monkeypatch.setenv("POSTGRES_PASSWORD", "p@ss/word")
@@ -20,8 +19,7 @@ def test_settings_parse_environment_and_share_database_url(
     settings = AppSettings(_env_file=None)
 
     assert settings.fogg_env == "test"
-    assert settings.gmaps_quota_tracking is True
-    assert settings.gmaps_quota_warn_ratio == 0.65
+    assert settings.provider_gateway_url == "http://provider-gateway:8080"
     assert settings.database_url == ("postgresql://fogg+user:p%40ss%2Fword@db.internal:15432/fogg")
 
 
@@ -33,12 +31,12 @@ def test_explicit_agent_database_url_has_priority(monkeypatch: pytest.MonkeyPatc
 
 
 def test_empty_template_values_use_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GMAPS_QUOTA_TRACKING", "")
+    monkeypatch.setenv("PROVIDER_GATEWAY_URL", "")
     monkeypatch.setenv("KMS_LOCAL_ENCRYPTION_KEY", "")
 
     settings = AppSettings(_env_file=None)
 
-    assert settings.gmaps_quota_tracking is None
+    assert settings.provider_gateway_url == "http://127.0.0.1:18084"
     assert settings.kms_local_encryption_key == ""
 
 

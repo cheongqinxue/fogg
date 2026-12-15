@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote_plus
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -64,6 +64,13 @@ class AppSettings(BaseSettings):
     )
     redis_url: str = Field(default="redis://127.0.0.1:6379/0", validation_alias="REDIS_URL")
 
+    provider_gateway_url: str = Field(
+        default="http://127.0.0.1:18084", validation_alias="PROVIDER_GATEWAY_URL"
+    )
+    gateway_service_token: SecretStr = Field(
+        default=SecretStr(""), validation_alias="GATEWAY_SERVICE_TOKEN"
+    )
+
     # Public geocoding, enabled for eligible lookups by configuring an identifying User-Agent.
     nominatim_public_user_agent: str = Field(
         default="", validation_alias="NOMINATIM_PUBLIC_USER_AGENT"
@@ -98,21 +105,12 @@ class AppSettings(BaseSettings):
 
     # Google Maps
     google_maps_api_key: str = Field(default="", validation_alias="GOOGLE_MAPS_API_KEY")
-    gmaps_quota_tracking: bool | None = Field(default=None, validation_alias="GMAPS_QUOTA_TRACKING")
     gmaps_quota_store: Literal["sqlite", "redis"] = Field(
         default="redis", validation_alias="GMAPS_QUOTA_STORE"
     )
     gmaps_quota_sqlite_path: str = Field(
         default=".data/gmaps-proxy/gmaps_usage.sqlite3",
         validation_alias="GMAPS_QUOTA_SQLITE_PATH",
-    )
-    gmaps_quota_log: bool = Field(default=False, validation_alias="GMAPS_QUOTA_LOG")
-    gmaps_quota_enforce: bool | None = Field(default=None, validation_alias="GMAPS_QUOTA_ENFORCE")
-    gmaps_quota_warn_ratio: float = Field(
-        default=0.8, ge=0.0, le=1.0, validation_alias="GMAPS_QUOTA_WARN_RATIO"
-    )
-    gmaps_quota_warn_remaining: int = Field(
-        default=500, ge=0, validation_alias="GMAPS_QUOTA_WARN_REMAINING"
     )
     gmaps_cache_enabled: bool = Field(default=True, validation_alias="GMAPS_CACHE_ENABLED")
     gmaps_cache_ttl_seconds: int = Field(
@@ -241,26 +239,6 @@ class AppSettings(BaseSettings):
             f"postgresql://{user}:{password}@{self.agent_database_host}:"
             f"{self.compose_port_postgres}/{self.postgres_db}"
         )
-
-    def quota_tracking_enabled(self) -> bool:
-        """Whether to persist usage for wrapped Google Maps calls."""
-        if self.gmaps_quota_tracking is not None:
-            return self.gmaps_quota_tracking
-        return self.fogg_env == "dev"
-
-    def quota_enforce_enabled(self) -> bool:
-        """Whether to block Google Maps calls that would exceed local free-tier caps."""
-        if self.gmaps_quota_enforce is not None:
-            return self.gmaps_quota_enforce
-        return self.quota_tracking_enabled()
-
-    @property
-    def effective_quota_tracking(self) -> bool:
-        return self.quota_tracking_enabled()
-
-    @property
-    def effective_quota_enforce(self) -> bool:
-        return self.quota_enforce_enabled()
 
 
 @lru_cache

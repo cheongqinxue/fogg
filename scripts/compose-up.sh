@@ -61,6 +61,12 @@ SERVICES="$(compose_profile_services "$PROFILE")" || {
   exit 2
 }
 
+if [[ "$PROFILE" == full ]]; then
+  source scripts/provider-gateway-env.sh
+  docker network inspect fogg-provider-gateway >/dev/null 2>&1 ||
+    docker network create fogg-provider-gateway >/dev/null
+fi
+
 read -r -a SVC <<<"$SERVICES"
 echo "Profile: $PROFILE → docker compose up $* ${SVC[*]}" >&2
 exec docker compose up "$@" "${SVC[@]}"

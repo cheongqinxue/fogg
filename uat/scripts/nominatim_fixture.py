@@ -11,10 +11,25 @@ from urllib.parse import parse_qs, urlsplit
 class TempleLookup(BaseHTTPRequestHandler):
     """Return a single synthetic temple result for the expected lookup."""
 
-    def do_GET(self):
-        request = urlsplit(self.path)
-        if request.path != "/search":
+    def do_POST(self):
+        if self.path != "/v1/forward":
             self.send_error(404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 4096:
+                raise ValueError("invalid fixture request size")
+            payload = json.loads(self.rfile.read(size))
+            request = urlsplit(payload["url"])
+            if (
+                request.scheme != "https"
+                or request.netloc != "nominatim.openstreetmap.org"
+                or request.path != "/search"
+                or payload["json"] is not None
+            ):
+                raise ValueError("unexpected fixture target")
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
             return
         params = parse_qs(request.query)
         name = params.get("q", [""])[0].partition(",")[0]

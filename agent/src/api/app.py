@@ -21,6 +21,7 @@ from utils.authorization import AuthorizationDenied, request_credentials
 from utils.checkpointing import get_checkpointer, init_checkpointer, shutdown_checkpointer
 from utils.kms import close_kms_client
 from utils.logging_config import audit_event, configure_logging, log_event, should_audit_request
+from utils.provider_gateway import close_provider_gateway_client
 from utils.redis_client import close_async_redis_clients
 from utils.request_context import request_account_id, request_id_context
 from utils.settings import get_settings
@@ -78,6 +79,7 @@ async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         await shutdown_checkpointer()
         await shutdown_database()
         await close_kms_client()
+        await close_provider_gateway_client()
         await close_async_redis_clients()
 
 

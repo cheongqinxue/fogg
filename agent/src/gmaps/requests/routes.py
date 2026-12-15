@@ -9,7 +9,9 @@ from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from gmaps.requests._google_json import GoogleJsonModel, LatLng
-from gmaps.requests.base import GoogleMapRequest, get_http_client
+from utils.provider_gateway import forward_provider_request
+
+from gmaps.requests.base import GoogleMapRequest
 from gmaps.requests.routes_billing import (
     compute_route_matrix_sku,
     compute_routes_sku,
@@ -86,7 +88,7 @@ class RoutesComputeRoutesRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().post(
+        return await forward_provider_request(
             f"{ROUTES_BASE}/directions/v2:computeRoutes",
             json=self._body(),
             headers=await self._headers(),
@@ -132,7 +134,7 @@ class RoutesComputeRouteMatrixRequest(GoogleMapRequest[dict[str, Any]]):
         return headers
 
     async def _do_http(self) -> httpx.Response:
-        return await get_http_client().post(
+        return await forward_provider_request(
             f"{ROUTES_BASE}/distanceMatrix/v2:computeRouteMatrix",
             json=self._body(),
             headers=await self._headers(),

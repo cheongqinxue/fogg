@@ -11,7 +11,6 @@ req = PlacesTextSearchRequest(
     page_size=10,
 )
 result = await req.call()
-quota = await req.check_quota()  # QuotaBalance(used=..., balance=...)
 ```
 
 ## Request classes
@@ -24,21 +23,16 @@ quota = await req.check_quota()  # QuotaBalance(used=..., balance=...)
 | `PlacesGetRequest` | Place details |
 | `RoutesComputeRoutesRequest` | Routes computeRoutes |
 | `RoutesComputeRouteMatrixRequest` | Route matrix |
+| `GeocodeAddressRequest` | Forward geocoding |
 
-Each class declares **billable SKUs and units** in `_billable_for_attempt()` (not inferred from URL paths). `billable_sku` is the primary SKU for `check_quota()`.
+The agent checks its Redis response cache first. On a cache miss it forwards
+the provider URL, headers and payload through the standalone gateway. The
+gateway reserves quota before each upstream attempt. The agent retries
+transient failures with bounded backoff. A gateway quota denial ends the
+attempt sequence immediately.
 
-## Pipeline (on `call()`)
-
-1. **Cache** — hit returns JSON with no HTTP and no quota.
-2. **Retry loop** (in `GoogleMapRequest`) — up to 6 attempts; 429/5xx and network errors retry with backoff.
-3. **Per attempt** — `_billing_scope()` reserves or records quota, then `_do_http()` runs once.
-4. **Refund** — only if the HTTP request was **not executed** (connect/timeout errors). Responses received (any status) keep the charge.
-
-## Quota
-
-- `await request.check_quota()` → `QuotaBalance` with **`used`** and **`balance`** (two ints) for the request’s primary SKU.
-- Tracking/enforcement flags: `GMAPS_QUOTA_TRACKING`, `GMAPS_QUOTA_ENFORCE`, `FOGG_ENV=dev` (same semantics as before).
-- Raises `GmapsQuotaExceededError` when enforcement blocks an attempt.
+See the [provider gateway](../gateway/README.md) for quota enforcement, billing
+groups, and daily reports.
 
 ## Environment
 
@@ -47,7 +41,8 @@ Variables use **module namespaces** (see comments in `.env-template`).
 | Variable | Module | Default |
 |----------|--------|---------|
 | `GOOGLE_MAPS_API_KEY` | — | (required for live calls) |
-| `GMAPS_QUOTA_*` | `quota.store` | see template |
+| `PROVIDER_GATEWAY_URL` | Gateway transport | Host debug defaults to `http://127.0.0.1:18084` |
+| `GATEWAY_SERVICE_TOKEN` | Gateway transport | Read from local gateway settings by the launcher or provided by deployment |
 | `GMAPS_CACHE_*` | `response_cache` | enabled, TTL 3600s |
 | `GMAPS_REQUESTS_BASE_MAX_RETRIES` | `requests.base` | `5` (6 HTTP tries total) |
 | `GMAPS_REQUESTS_BASE_RETRY_WAIT_INITIAL_SECONDS` | `requests.base` | `1` |

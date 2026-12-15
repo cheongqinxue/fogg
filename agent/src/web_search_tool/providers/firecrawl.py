@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import httpx
+from utils.provider_gateway import forward_provider_request
 from utils.settings import get_settings
 
 from web_search_tool.providers.base import SearchResult, results_from_items
@@ -21,14 +21,14 @@ class FirecrawlProvider:
         return cls(key) if key else None
 
     async def _post(self, path: str, payload: dict) -> dict:
-        async with httpx.AsyncClient(timeout=40, trust_env=False) as client:
-            response = await client.post(
-                f"{self.base_url}{path}",
-                json=payload,
-                headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"},
-            )
-            response.raise_for_status()
-            data = response.json()
+        response = await forward_provider_request(
+            f"{self.base_url}{path}",
+            json=payload,
+            headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"},
+            timeout=40,
+        )
+        response.raise_for_status()
+        data = response.json()
         if not isinstance(data, dict):
             raise TypeError("Firecrawl returned an unexpected response.")
         return data

@@ -78,6 +78,7 @@ services:
       - phoenix_data:/data
 
   agent:
+    networks: [default, provider_gateway]
     build:
       context: .
       dockerfile: docker/agent/Dockerfile
@@ -103,6 +104,8 @@ services:
       KMS_LOCAL_ENCRYPTION_KEY: ${KMS_LOCAL_ENCRYPTION_KEY:-}
       KMS_KEY_NAME: ${KMS_KEY_NAME:-}
       REDIS_URL: ${COMPOSE_AGENT_REDIS_URL:-redis://redis:6379/0}
+      PROVIDER_GATEWAY_URL: ${PROVIDER_GATEWAY_URL:-http://provider-gateway:8080}
+      GATEWAY_SERVICE_TOKEN: ${GATEWAY_SERVICE_TOKEN:-}
       IDEAS_PUBLIC_NOMINATIM_ENABLED: ${IDEAS_PUBLIC_NOMINATIM_ENABLED:-false}
       MEMORY_PUBLIC_NOMINATIM_ENABLED: ${MEMORY_PUBLIC_NOMINATIM_ENABLED:-false}
       MESSAGES_PRIVATE_NOMINATIM_ENABLED: ${MESSAGES_PRIVATE_NOMINATIM_ENABLED:-false}
@@ -142,6 +145,11 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+
+networks:
+  provider_gateway:
+    external: true
+    name: fogg-provider-gateway
 
 volumes:
   phoenix_data:

@@ -1,0 +1,47 @@
+name: fogg-gateway
+services:
+  gateway:
+    build: .
+    container_name: fogg-gateway-gateway-1
+    networks:
+      default: {}
+      provider_gateway:
+        aliases: [provider-gateway]
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-18084}:8080"
+    environment:
+      GATEWAY_ADDR: 0.0.0.0:8080
+      GATEWAY_SERVICE_TOKEN: ${GATEWAY_SERVICE_TOKEN:?set a gateway service token}
+      GATEWAY_QUOTA_SECRET: ${GATEWAY_QUOTA_SECRET:?set a gateway quota secret}
+      RATE_LIMIT_REDIS_URL: ${RATE_LIMIT_REDIS_URL:-redis://quota-redis:6379/0}
+      GATEWAY_BILLING_GROUPS: ${GATEWAY_BILLING_GROUPS:-}
+      GATEWAY_WEB_BUDGETS: ${GATEWAY_WEB_BUDGETS:-}
+      GATEWAY_LOCAL_NOMINATIM_URL: ${GATEWAY_LOCAL_NOMINATIM_URL:-}
+      GMAPS_QUOTA_WARN_RATIO: ${GMAPS_QUOTA_WARN_RATIO:-0.8}
+      GMAPS_QUOTA_WARN_REMAINING: ${GMAPS_QUOTA_WARN_REMAINING:-500}
+    depends_on:
+      quota-redis:
+        condition: service_healthy
+    stop_grace_period: 55s
+
+  quota-redis:
+    container_name: fogg-gateway-quota-redis-1
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - quota_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+
+networks:
+  provider_gateway:
+    external: true
+    name: fogg-provider-gateway
+
+volumes:
+  quota_data:
+    external: true
+    name: fogg-gateway_quota_data

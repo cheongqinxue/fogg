@@ -7,31 +7,34 @@ import json
 import httpx
 import pytest
 from pydantic import ValidationError
+from utils import provider_gateway
 from web_search_tool.tools import web_extract, web_search
 
 pytestmark = pytest.mark.usefixtures("account_context")
 
 
 @pytest.fixture(autouse=True)
-def disable_redis_cache_by_default(monkeypatch):
+async def disable_redis_cache_by_default(monkeypatch):
     """Provider adapter unit tests must not depend on a running Redis service."""
     monkeypatch.setenv("WEB_SEARCH_CACHE_ENABLED", "false")
+    yield
+    await provider_gateway.close_provider_gateway_client()
 
 
 def _mock_async_client(monkeypatch, handler):
-    original_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        "web_search_tool.providers.tavily.httpx.AsyncClient",
-        lambda **kwargs: original_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
-    monkeypatch.setattr(
-        "web_search_tool.providers.exa.httpx.AsyncClient",
-        lambda **kwargs: original_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
-    monkeypatch.setattr(
-        "web_search_tool.providers.firecrawl.httpx.AsyncClient",
-        lambda **kwargs: original_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
+    monkeypatch.setenv("PROVIDER_GATEWAY_URL", "http://gateway.test")
+    monkeypatch.setenv("GATEWAY_SERVICE_TOKEN", "fixture-service-token")
+
+    async def forward(request: httpx.Request) -> httpx.Response:
+        assert request.url == "http://gateway.test/v1/forward"
+        assert request.headers["Authorization"] == "Bearer fixture-service-token"
+        payload = json.loads(request.content)
+        return await handler(
+            httpx.Request("POST", payload["url"], json=payload["json"], headers=payload["headers"])
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(forward))
+    monkeypatch.setattr(provider_gateway, "_client", client)
 
 
 @pytest.mark.asyncio
