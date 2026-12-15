@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Any
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Any
 from uuid import uuid4
 
 from langchain_core.callbacks.manager import adispatch_custom_event
@@ -14,6 +15,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.prebuilt import ToolNode
 from langgraph.prebuilt.tool_node import ToolInvocationError
+from pydantic import Field, TypeAdapter, ValidationError
 
 from master.intent import turn_intent
 from master.tool_judge import (
@@ -24,14 +26,23 @@ from master.tools import LIMITED_CONCURRENCY_TOOL_NAMES
 from utils.settings import get_settings
 
 logger = logging.getLogger(__name__)
+_TOOL_PRIORITY = TypeAdapter(Annotated[int, Field(ge=1)])
 
 
-def _priority(call: dict[str, Any]) -> int | None:
-    args = call.get("args")
-    value = args.get("priority") if isinstance(args, dict) else None
-    if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
-        return value
-    return None
+def _priority_key(call: dict[str, Any]) -> tuple[int, Decimal | str]:
+    """Sort numbers first, then text, then calls without a sortable priority."""
+    value = call["args"].get("priority")
+    if isinstance(value, (int, float, str)) and not isinstance(value, bool):
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation:
+            pass
+        else:
+            if number.is_finite():
+                return 0, number
+    if isinstance(value, str) and (text := value.strip()):
+        return 1, text.casefold()
+    return 2, ""
 
 
 def _blocked_tool_message(call: dict[str, Any]) -> ToolMessage:
@@ -104,7 +115,21 @@ class PriorityToolExecutor(ToolNode):
         if not calls:
             return {}
         messages: list[BaseMessage] = state.get("messages") or []
-        assistant_message = messages[-1].model_copy(update={"tool_calls": calls})
+        invocation_calls = []
+        for call in calls:
+            schema = self.tools_by_name[call["name"]].get_input_schema()
+            if "priority" not in schema.model_fields:
+                invocation_calls.append(call)
+                continue
+            # Priority is scheduling metadata. Repair it on the invocation copy
+            # while leaving LangGraph to validate the other arguments normally.
+            args = call["args"]
+            try:
+                priority = _TOOL_PRIORITY.validate_python(args.get("priority"))
+            except ValidationError:
+                priority = 1
+            invocation_calls.append({**call, "args": {**args, "priority": priority}})
+        assistant_message = messages[-1].model_copy(update={"tool_calls": invocation_calls})
         result = await super()._afunc(
             {**state, "messages": [*messages[:-1], assistant_message]}, config, runtime
         )
@@ -158,31 +183,11 @@ class PriorityToolExecutor(ToolNode):
         if not calls or last_message is None:
             return {"messages": [], "tool_judge_feedback": None}
 
-        priorities = [_priority(call) for call in calls]
-        if any(priority is None for priority in priorities) or len(set(priorities)) != len(calls):
-            error_content = (
-                "Every tool call needs a positive integer `priority`; priorities must be "
-                "unique within the assistant's tool-call batch. Use 1 for the most important "
-                "call. Correct the priorities and retry the call or batch."
-            )
-            return {
-                "messages": [
-                    ToolMessage(
-                        content=error_content,
-                        tool_call_id=call["id"],
-                        name=call.get("name"),
-                        status="error",
-                    )
-                    for call in calls
-                ],
-                "tool_judge_feedback": None,
-            }
-
         active_tools = await self._active_tools()
         active_names = {tool.name for tool in active_tools}
         registered_names = {tool.name for tool in self.tools}
         known_active = active_names & registered_names
-        ordered_calls = sorted(calls, key=lambda call: _priority(call) or 1)
+        ordered_calls = sorted(calls, key=_priority_key)
         results: dict[str, ToolMessage] = {}
         active_calls = []
         for call in ordered_calls:
@@ -193,9 +198,6 @@ class PriorityToolExecutor(ToolNode):
 
         limited_calls = [
             call for call in active_calls if call.get("name") in LIMITED_CONCURRENCY_TOOL_NAMES
-        ]
-        unlimited_calls = [
-            call for call in active_calls if call.get("name") not in LIMITED_CONCURRENCY_TOOL_NAMES
         ]
         if len(limited_calls) <= self.max_concurrency:
             results.update(
@@ -222,9 +224,8 @@ class PriorityToolExecutor(ToolNode):
                 config,
             )
         first_limited = limited_calls[: self.max_concurrency]
-        first_wave = sorted(
-            [*unlimited_calls, *first_limited], key=lambda call: _priority(call) or 1
-        )
+        queued_ids = {call["id"] for call in limited_calls[self.max_concurrency :]}
+        first_wave = [call for call in active_calls if call["id"] not in queued_ids]
         results.update(await self._execute_calls(state, first_wave, config=config, runtime=runtime))
 
         intent = await asyncio.shield(intent_task) if intent_task is not None else None

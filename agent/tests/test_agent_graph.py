@@ -487,12 +487,14 @@ async def test_validation_error_is_returned_to_agent_with_retry_guidance(
         return str(count)
 
     tool_messages = await _run_tool_error_graph(
-        monkeypatch, count_tool, {"count": "not-an-integer", "priority": 1}
+        monkeypatch, count_tool, {"count": "not-an-integer", "priority": "later"}
     )
 
     assert len(tool_messages) == 1
     assert tool_messages[0].status == "error"
-    assert "count" in str(tool_messages[0].content)
+    lines = [line.strip() for line in tool_messages[0].text.splitlines()]
+    assert any(line.startswith("count:") for line in lines)
+    assert not any(line.startswith("priority:") for line in lines)
     assert "Correct the invalid arguments and retry" in str(tool_messages[0].content)
 
 
@@ -549,7 +551,7 @@ async def test_disabled_tool_is_not_executed_and_error_returns_to_agent(
     monkeypatch.setattr("master.nodes.get_active_tools", no_active_tools)
 
     tool_messages = await _run_tool_error_graph(
-        monkeypatch, disabled_test_tool, {"name": "must-not-run", "priority": 1}
+        monkeypatch, disabled_test_tool, {"name": "must-not-run", "priority": "1"}
     )
 
     assert calls == []
@@ -641,7 +643,7 @@ async def test_parallel_tool_calls_execute_in_ascending_priority_order(
     ],
     ids=["duplicate", "missing"],
 )
-async def test_parallel_tool_calls_with_invalid_priorities_return_retry_guidance(
+async def test_parallel_tool_calls_tolerate_duplicate_and_missing_priorities(
     monkeypatch: pytest.MonkeyPatch,
     args: list[dict[str, object]],
 ) -> None:
@@ -656,7 +658,7 @@ async def test_parallel_tool_calls_with_invalid_priorities_return_retry_guidance
 
     @tool(args_schema=OrderedInput)
     async def record_order(value: str, priority: int) -> str:
-        """Record an unexpected execution in this validation test."""
+        """Record the executed value."""
         execution_order.append(value)
         return value
 
@@ -666,11 +668,9 @@ async def test_parallel_tool_calls_with_invalid_priorities_return_retry_guidance
     ]
     messages = await _run_tool_batch(monkeypatch, record_order, calls)
 
-    assert execution_order == []
+    assert sorted(execution_order) == ["one", "two"]
     assert len(messages) == 2
-    assert all(message.status == "error" for message in messages)
-    assert all("positive integer `priority`" in str(message.content) for message in messages)
-    assert all("retry the call or batch" in str(message.content) for message in messages)
+    assert all(message.status == "success" for message in messages)
 
 
 def test_every_registered_tool_schema_exposes_priority() -> None:
@@ -681,12 +681,14 @@ def test_every_registered_tool_schema_exposes_priority() -> None:
 
 
 @pytest.mark.asyncio
-async def test_single_tool_call_must_include_priority(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_missing_priority_is_supplied_before_tool_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from langchain_core.tools import tool
     from pydantic import Field
     from utils.tools import PrioritizedToolInput
 
-    executions: list[str] = []
+    executions: list[tuple[str, int]] = []
 
     class RequiredPriorityInput(PrioritizedToolInput):
         value: str = Field(description="Value recorded if execution proceeds.")
@@ -694,7 +696,7 @@ async def test_single_tool_call_must_include_priority(monkeypatch: pytest.Monkey
     @tool(args_schema=RequiredPriorityInput)
     async def record(value: str, priority: int) -> str:
         """Record the tool execution for this regression test."""
-        executions.append(value)
+        executions.append((value, priority))
         return value
 
     messages = await _run_tool_batch(
@@ -703,7 +705,6 @@ async def test_single_tool_call_must_include_priority(monkeypatch: pytest.Monkey
         [{"name": "record", "args": {"value": "missing"}, "id": "call-1", "type": "tool_call"}],
     )
 
-    assert executions == []
+    assert executions == [("missing", 1)]
     assert len(messages) == 1
-    assert messages[0].status == "error"
-    assert "Every tool call needs a positive integer `priority`" in str(messages[0].content)
+    assert messages[0].status == "success"

@@ -32,7 +32,7 @@ def _limited_tool(name: str, seen: list[str], *, delay: float = 0):
     return tool(args_schema=SearchInput)(capture_tool_io(invoke))
 
 
-def _call(name: str, call_id: str, priority: int, query: str = "search") -> dict:
+def _call(name: str, call_id: str, priority: object, query: str = "search") -> dict:
     return {
         "name": name,
         "args": {"query": query, "priority": priority},
@@ -268,19 +268,33 @@ async def test_unavailable_intent_preserves_results_without_judging(monkeypatch,
 
 
 @pytest.mark.asyncio
-async def test_invalid_or_duplicate_priorities_block_entire_batch() -> None:
+async def test_imperfect_priorities_sort_stably_and_still_execute() -> None:
     seen: list[str] = []
     search = _limited_tool("places_text_search", seen)
-    calls = [_call(search.name, "c1", 1), _call(search.name, "c2", 1)]
+    web = _limited_tool("web_search", seen)
+    missing = _call(web.name, "missing", None, "missing")
+    del missing["args"]["priority"]
+    calls = [
+        _call(search.name, "z", "zulu", "zulu"),
+        _call(web.name, "ten", "10", "ten"),
+        _call(search.name, "first-two", "2", "first two"),
+        _call(web.name, "second-two", 2, "second two"),
+        missing,
+        _call(search.name, "a", "Alpha", "alpha"),
+        _call(search.name, "object", {"unexpected": 1}, "object"),
+    ]
 
     result = await _run_executor(
-        PriorityToolExecutor([search]), [AIMessage(content="", tool_calls=calls)]
+        PriorityToolExecutor([search, web], max_concurrency=1),
+        [AIMessage(content="", tool_calls=calls)],
     )
 
-    assert seen == []
-    assert result["tool_judge_feedback"] is None
-    assert all(message.status == "error" for message in _tool_messages(result))
-    assert all("unique" in str(message.content) for message in _tool_messages(result))
+    assert seen == ["first two", "second two", "ten", "alpha", "zulu", "missing", "object"]
+    assert [message.tool_call_id for message in _tool_messages(result)] == [
+        call["id"] for call in calls
+    ]
+    assert all(message.status == "success" for message in _tool_messages(result))
+    assert result["messages"][0].tool_calls == calls
 
 
 @pytest.mark.asyncio
