@@ -206,8 +206,9 @@ def prepare(path, overwrite=False):
     return report
 
 
-def checkpoint_key(chain, image, *, signin_email):
+def checkpoint_key(chain, image, *, extension, signin_email):
     digest = hashlib.sha256(image.encode())
+    digest.update(os.fsencode(extension))
     paths = ("agent/src", "frontend", "extensions", "uat/lib", "uat/scripts", "uv.lock")
     for name in output(
         "git", "ls-files", "--cached", "--others", "--exclude-standard", "--", *paths
@@ -495,7 +496,8 @@ def main():
         run(str(ROOT / "gateway/start.sh"), "--no-recreate")
         run("docker", "compose", "build", "postgres")
         image = output("docker", "image", "inspect", "fogg-postgres", "--format", "{{.Id}}")
-        extension = STATE / "extension"
+        capture_menu_fixture = DUPLICATE_IDEAS in chain
+        extension = STATE / ("extension-with-capture-menu" if capture_menu_fixture else "extension")
         run(
             "npm",
             "--prefix",
@@ -510,7 +512,7 @@ def main():
                 FOGG_EXTENSION_BUILD_DIR=str(extension),
             ),
         )
-        if DUPLICATE_IDEAS in chain:
+        if capture_menu_fixture:
             worker = extension / "background/service-worker.js"
             menu_fixture = UAT / "lib/context-menu-fixture.js"
             worker.write_bytes(menu_fixture.read_bytes() + b"\n" + worker.read_bytes())
@@ -518,7 +520,10 @@ def main():
         for index, item in enumerate(chain):
             final = item == path
             target = STATE / checkpoint_key(
-                chain[: index + 1], image, signin_email=login_env.get("UAT_LOGIN_EMAIL", "")
+                chain[: index + 1],
+                image,
+                extension=extension,
+                signin_email=login_env.get("UAT_LOGIN_EMAIL", ""),
             )
             if not final and target.is_dir():
                 print(f"Reusing checkpoint for {item.relative_to(TESTS)}", flush=True)
