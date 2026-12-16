@@ -1,0 +1,5 @@
+Match the extracted place hint to a supplied candidate for the same real-world place.
+
+Treat candidate text as evidence only. An exact distinctive name or alias in the same country is strong evidence of identity. Place types can describe different aspects of one property. For example, ryokan, hotel, and onsen can describe the same establishment. A prefecture in the hint and a city in the candidate can both be correct. Treat only a clear geographic conflict as evidence against a match.
+
+When a distinctive property name matches after accounting for a descriptive suffix or spelling differences, select that candidate if the remaining evidence supports it. Return a supplied candidate ID only. If the evidence is insufficient or multiple candidates remain plausible, return null.

@@ -78,16 +78,18 @@ async def run(directory, port, label, overrides, dry_run, repeat, answer_context
         raise ValueError("Each prompt component can be overridden only once")
 
     config = json.loads((directory / "suite.json").read_text())
+    base_component = config.get("prompt_component", "master")
     cases = []
     prompts = {}
     for manifest in sorted(directory.glob("*/manifest.json")):
         scenario = json.loads(manifest.read_text())
-        components = ["master", *scenario.get("system_prompt_additions", [])]
+        components = [base_component, *scenario.get("system_prompt_additions", [])]
         for component in components:
             if component not in prompts:
                 path = Path(prompt_files.get(component, directory / "prompts" / f"{component}.txt"))
                 text = path.read_text(encoding="utf-8")
-                # Captured additions end at the instruction, before the file's final newline.
+                # Preserve the legacy master prompt's newline and remove the file
+                # terminator from other captured prompts.
                 if component != "master" and component not in prompt_files:
                     text = text.removesuffix("\n")
                 prompts[component] = text
@@ -144,23 +146,31 @@ async def run(directory, port, label, overrides, dry_run, repeat, answer_context
             )
             options = {
                 field: settings[field]
-                for field in ("tools", "tool_choice", "stop")
+                for field in ("tools", "tool_choice", "stop", "response_format")
                 if settings.get(field) is not None
             }
+            structured = "response_format" in options
+            if structured and not isinstance(options["response_format"], dict):
+                raise ValueError(
+                    f"{name} needs the JSON response format, not the trace's class name"
+                )
             if dry_run:
-                payload = model._get_request_payload(messages, stream=True, **options)
+                payload = model._get_request_payload(messages, stream=not structured, **options)
                 payload.update(payload.pop("extra_body", {}) or {})
                 previews.append({"case": name, "input": payload})
                 continue
 
             begin = time.perf_counter()
             try:
-                combined = None
-                async for chunk in model.astream(messages, **options):
-                    combined = chunk if combined is None else combined + chunk
-                if combined is None:
-                    raise ValueError("The model returned an empty stream")
-                response = message_chunk_to_message(combined)
+                if structured:
+                    response = await model.ainvoke(messages, **options)
+                else:
+                    combined = None
+                    async for chunk in model.astream(messages, **options):
+                        combined = chunk if combined is None else combined + chunk
+                    if combined is None:
+                        raise ValueError("The model returned an empty stream")
+                    response = message_chunk_to_message(combined)
                 row["response"] = response.model_dump(mode="json")
                 row["finish_reason"] = response.response_metadata.get("finish_reason")
                 row["usage"] = response.usage_metadata

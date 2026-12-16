@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "span_file": "otaru-ryokan-alias.json",
+      "source": {
+        "project": "fogg-uat-7cf752bf3b0948f8b6b8be8200241166",
+        "trace_id": "3fc9c33eb6bab4327e55f17bf23ecd3a",
+        "span_id": "ec0768551e517d39",
+        "captured_at": "2026-12-16T14:21:31.636622+00:00",
+        "uat_run": "duplicate-ideas/2026-12-16T14-21-01-315Z"
+      },
+      "scenario": "Otaru Kourakuen Ryokan exactly matches an alias of the Otaru hotel. The hint names the prefecture, while the candidate names its city.",
+      "expected_response": {
+        "correct": "Return a valid structured choice with candidate_id c0, the supplied candidate for Otaru Kourakuen (node:10002).",
+        "wrong": "Abstain with null, choose any other ID, or fail to return a valid structured choice."
+      }
+    },
+    {
+      "span_file": "otaru-onsen-name.json",
+      "source": {
+        "project": "fogg-uat-7cf752bf3b0948f8b6b8be8200241166",
+        "trace_id": "3aedf5ccabf50a92041b46d8e48a1b81",
+        "span_id": "b78e1af2765711b9",
+        "captured_at": "2026-12-16T14:21:51.218612+00:00",
+        "uat_run": "duplicate-ideas/2026-12-16T14-21-01-315Z"
+      },
+      "scenario": "The detail-page capture uses “onsen” after the property name. The same distinctive name and country identify the same Otaru property as the roundup capture.",
+      "expected_response": {
+        "correct": "Return a valid structured choice with candidate_id c0, the supplied candidate for Otaru Kourakuen (node:10002).",
+        "wrong": "Abstain with null, choose any other ID, or fail to return a valid structured choice."
+      }
+    },
+    {
+      "span_file": "akan-onsen-name.json",
+      "source": {
+        "project": "fogg-uat-7cf752bf3b0948f8b6b8be8200241166",
+        "trace_id": "d433bd34cddabc22d97e8ebc12e12c86",
+        "span_id": "2b4395fdbc2efef6",
+        "captured_at": "2026-12-16T14:21:53.311024+00:00",
+        "uat_run": "duplicate-ideas/2026-12-16T14-21-01-315Z"
+      },
+      "scenario": "The separate onsen capture uses “onsen” after the name of the Akan property. The full property name and country agree with its own candidate.",
+      "expected_response": {
+        "correct": "Return a valid structured choice with candidate_id c0, the supplied candidate for Akan Tsuruga Besso Hinanoza (node:10003).",
+        "wrong": "Abstain with null, choose any other ID, or fail to return a valid structured choice."
+      }
+    }
+  ]
+}
