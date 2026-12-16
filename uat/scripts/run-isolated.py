@@ -354,6 +354,7 @@ def execute(path, options, source, target, image, extension, report, *, login_en
             UAT_RUN_DIR=str(report),
             UAT_EXTENSION_DIR=str(extension),
             UAT_BROWSER_PROFILE=str(profile),
+            UAT_SEED_IMAGES=str(path == TEMPLE_CAPTURE).lower(),
         )
         env.pop("UAT_BASE_URL", None)
         env.pop("UAT_LOGIN_EMAIL", None)

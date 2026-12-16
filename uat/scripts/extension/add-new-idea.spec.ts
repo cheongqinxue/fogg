@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { ideaFixtureSlugs, startFixtureSite } from "../../lib/fixture-site.js";
+import { ideaFixtureSlugs, serveSeedImages, startFixtureSite } from "../../lib/fixture-site.js";
 import { launchFoggExtensionBrowser } from "../../lib/extension.js";
 
 type IdeaEvidence = {
@@ -47,6 +47,7 @@ test("capture a temple photo as an idea", async () => {
     ]);
   };
   try {
+    await serveSeedImages(extension.context);
     const page = extension.context.pages()[0] ?? await extension.context.newPage();
     const response = await page.goto("https://www.gltjp.com/en/article/item/20174/", {
       waitUntil: "load",

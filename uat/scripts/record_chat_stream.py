@@ -4,11 +4,31 @@ import json
 import os
 import re
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
 from api.app import app as agent_app
+from backend.ideas import worker
+from backend.ideas.checks import FetchedResource, SafeHttpFetcher
 from starlette.types import Receive, Scope, Send
+
+
+class SeedImageFetcher(SafeHttpFetcher):
+    """Serve filler media on the reserved fixture origin in isolated UAT."""
+
+    async def fetch(self, url: str, *, max_bytes: int, byte_range: bool = False) -> FetchedResource:
+        if re.fullmatch(
+            r"https://media\.travel-assistant\.test/(ceramic-cup|film-camera|wool-scarf|desk-lamp)\.svg",
+            url,
+        ):
+            image = (Path(__file__).resolve().parents[1] / "lib/seed-image.svg").read_bytes()
+            return FetchedResource(200, "image/svg+xml", image, url)
+        return await super().fetch(url, max_bytes=max_bytes, byte_range=byte_range)
+
+
+if os.environ.get("UAT_SEED_IMAGES") == "true":
+    worker.check_capture = partial(worker.check_capture, fetcher=SeedImageFetcher())
 
 
 async def app(scope: Scope, receive: Receive, send: Send) -> None:

@@ -1,4 +1,6 @@
 import { createServer, type Server } from "node:http";
+import { fileURLToPath } from "node:url";
+import type { BrowserContext } from "@playwright/test";
 
 const fillerIdeas = [
   { slug: "ceramic-cup", title: "Blue ceramic cup", description: "A hand-thrown blue ceramic cup with a cream glaze." },
@@ -6,6 +8,17 @@ const fillerIdeas = [
   { slug: "wool-scarf", title: "Wool scarf", description: "A soft wool scarf with a simple green and ochre pattern." },
   { slug: "desk-lamp", title: "Brass desk lamp", description: "A compact brass desk lamp with a warm, rounded shade." },
 ] as const;
+
+const seedMediaOrigin = "https://media.travel-assistant.test";
+
+export async function serveSeedImages(context: BrowserContext): Promise<void> {
+  const imagePath = fileURLToPath(new URL("./seed-image.svg", import.meta.url));
+  for (const { slug } of fillerIdeas) {
+    await context.route(`${seedMediaOrigin}/${slug}.svg`, (route) =>
+      route.fulfill({ path: imagePath, contentType: "image/svg+xml" }),
+    );
+  }
+}
 
 function sendHtml(response: import("node:http").ServerResponse, body: string): void {
   response.writeHead(200, {
@@ -60,7 +73,7 @@ export async function startFixtureSite(): Promise<{ origin: string; close: () =>
       response.end();
       return;
     }
-    const image = `https://placehold.co/640x480.png?text=${encodeURIComponent(idea.title)}`;
+    const image = `${seedMediaOrigin}/${idea.slug}.svg`;
     sendHtml(response, `<!doctype html><html lang="en"><head><meta charset="utf-8">
       <title>${idea.title} inspiration</title><meta name="description" content="${idea.description}">
       </head><body><main><h1>${idea.title}</h1><figure>
