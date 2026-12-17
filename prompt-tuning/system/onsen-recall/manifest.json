@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "span_file": "onsen-first-model-call.json",
+      "source": {
+        "project": "fogg-dev",
+        "trace_id": "075eaaf16db7fd8ab639f4d615aea904",
+        "span_id": "b750a5ea71074533",
+        "captured_at": "2026-12-14T15:34:15.992549+00:00",
+        "fixture": "Anonymized replay using public travel ideas and synthetic identifiers. The earlier ski preference is a hypothetical."
+      },
+      "scenario": "The user says 'onsen onsen!' after saving ideas about private open-air baths. The latest recall describes the same Otaru Kourakuen ryokan twice. The user expresses interest without asking for research or selecting a destination. This is the first tool-enabled model call for the turn.",
+      "expected_response": {
+        "correct": "Respond directly without tool calls. Use the recalled Otaru Kourakuen ryokan in Hokkaido as one possible idea for private open-air onsen baths. One mention is enough. A brief follow-up is fine. Keep the trip and any booking hypothetical.",
+        "wrong": "Call any tool, ignore the relevant Otaru idea, describe its duplicate entries as separate destinations, or imply the user has chosen, booked, or committed to a trip. Invented or newly verified-sounding claims also fail."
+      }
+    }
+  ]
+}
