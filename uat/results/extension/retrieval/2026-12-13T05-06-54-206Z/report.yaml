@@ -1,0 +1,75 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-13T05:06:54.206Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "pass"
+    "remarks": "The assistant recalled the saved Nagano temple idea: Based on the
+      information you recalled, here’s what I found about the two sites in
+      Nagano:
+
+
+      - **Zenkōji Temple (Zenkōji-ji), Nagano, Japan** – Located in Nagano
+      Prefecture, this temple features the famous **Sanmon Gate** (the main
+      gate). It’s a well‑known Buddhist site and often highlighted among “Top
+      Nagano Attractions for History and Nature.”
+
+
+      - **Zenkoji Temple (Zenkoji-ji)** – Another prominent temple in Nagano,
+      closely associated with Zen Buddhism and the Sanmon Gate at Zenkōji.
+
+
+      Both temples are popular spots for history buffs and nature lovers. Would
+      you like me to:
+
+      - Find nearby attractions or restaurants?
+
+      - Plan a route between these temples?
+
+      - Suggest a short itinerary for your visit?
+
+
+      Trace review: recall supplied the saved idea. Intent analysis found no
+      explicit research request. The first simulated search returned the temple,
+      and grade A skipped the second search. The graph completed in 22.17
+      seconds. The reply incorrectly described two spellings of the same temple
+      as separate sites. The recall assertion passed with this answer-quality
+      defect."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "pass"
+    "remarks": "The isolated database still contains five ready ideas and one linked
+      Zenkōji place."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@062fe50e6b97daea9e93ad94bca87db8.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@5040d25ec3b3a5b8527c76bda09256b7.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Chronological application events grouped by Phoenix trace."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/recalled-zenkoji.png"
+    "caption": "Screenshot evidence: recalled-zenkoji.png."
+  - "path": "artifacts/retrieval-seed.json"
+    "caption": "Diagnostic artifact generated during the run."

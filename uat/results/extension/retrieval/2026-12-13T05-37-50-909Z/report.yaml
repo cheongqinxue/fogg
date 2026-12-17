@@ -1,0 +1,64 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-13T05:37:50.909Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "fail"
+    "remarks": "The visible reply did not mention Zenkōji in Nagano. Visible reply:
+      I couldn't complete this with the information available.
+
+
+      Phoenix confirms recall completed and the master received Zenkōji. The
+      first batch was rejected because both calls had the same priority. On step
+      4 the master was prompted to answer with no tools bound, but still
+      produced tool calls and no text. The model node removed the calls and
+      saved its fallback reply. No second tool batch or judge ran, and
+      assistant_done arrived in 9.78 seconds. The outgoing SSE contained no
+      assistant_delta for the fallback."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "pass"
+    "remarks": "The isolated database still contains five ready ideas and one linked
+      Zenkōji place."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/chat-stream.jsonl"
+    "caption": "Timestamped chat SSE bodies emitted by the isolated API, without
+      HTTP headers."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@4859e4d2488e29d30da9ffe31d397e1e.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@bc6919b313f443e7f57f0fadecb9e280.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-retrieval-recall-0f800-pan-idea-from-a-\
+      casual-chat-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/recall-response.png"
+    "caption": "Screenshot evidence: recall-response.png."
+  - "path": "artifacts/retrieval-seed.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/visible-reply.txt"
+    "caption": "Reply text read from the browser chat after streaming."

@@ -1,0 +1,58 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-13T04:08:14.949Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "fail"
+    "remarks": "Recall completed in 1.30 s and the first main model call received
+      the saved Zenkōji idea. Both expected simulated searches returned the
+      temple. The extension displayed internal tool-judge JSON. The graph
+      reached step 17 without a final reply or assistant_done, then the 120 s
+      browser assertion expired and closing the test browser cancelled the
+      stream. An offline reproduction with the installed LangGraph shows
+      astream_events(version='v2') uses the default 25 even when the graph has
+      with_config(recursion_limit=5), unless the limit is supplied in the
+      streaming call config. See artifacts/phoenix-spans.json and
+      artifacts/visible-judge-output.png."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "fail"
+    "remarks": "Blocked by the browser timeout in step 3 before the post-chat
+      database query. The add-new-idea pre-sequence independently verified five
+      ready ideas, with only Zenkōji linked to a place in Japan."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@0c991688e9bda04e6e191cec235d5bef.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@0d8847d744e7bb5fbf454409ce59f3e0.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-retrieval-recall-0f800-pan-idea-from-a-\
+      casual-chat-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/step-3-failure.png"
+    "caption": "Screenshot evidence: step-3-failure.png."
+  - "path": "artifacts/visible-judge-output.png"
+    "caption": "Screenshot evidence: visible-judge-output.png."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Chronological application events grouped by Phoenix trace."

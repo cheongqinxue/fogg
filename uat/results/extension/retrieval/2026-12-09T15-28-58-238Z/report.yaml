@@ -1,0 +1,43 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-09T15:28:58.238Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "fail"
+    "remarks": "Error: Could not find FOGG shadow element form button[type=\"submit\"]."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "fail"
+    "remarks": "Blocked by step 3."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@49b8aa924d20ef07a31ae1167902c836.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@91e9d32256ab03a75896f8333ae76ed7.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-retrieval-recall-0f800-pan-idea-from-a-\
+      casual-chat-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/step-3-failure.png"
+    "caption": "Screenshot evidence: step-3-failure.png."

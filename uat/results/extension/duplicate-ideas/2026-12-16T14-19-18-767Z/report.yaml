@@ -1,0 +1,71 @@
+"test_title": "Capture the same Otaru onsen idea as a link and as a page, then
+  verify idea recording and recall treat it as one idea about one place."
+"run": "2026-12-16T14:19:18.767Z"
+"results":
+  - "step": "1. Open the local onsen roundup fixture and save its Otaru Kourakuen
+      link using the extension."
+    "expected": "Expected: The extension acknowledges the link capture. The source
+      URL points to the ryokan detail fixture, while the hosting page is the
+      roundup."
+    "outcome": "fail"
+    "remarks": "Error: worker.evaluate: TypeError: fixture.uatSelectCaptureMenu is
+      not a function
+
+      \    at eval (eval at evaluate (:370:30), <anonymous>:7:24)
+
+      \    at UtilityScript.evaluate (<anonymous>:372:16)
+
+      \    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+  - "step": "2. Open that ryokan detail page directly and save the page using the
+      extension. The roundup calls it “Otaru Kourakuen Ryokan” and the detail
+      page calls it “Otaru Kourakuen.” Both describe private open-air baths at
+      the same property."
+    "expected": "Expected: The extension acknowledges the second action. The two
+      captures have different capture IDs and kinds but the same source URL."
+    "outcome": "fail"
+    "remarks": "Blocked by step 1."
+  - "step": "3. Save a fixture for a different onsen property in Hokkaido, then wait
+      for all captures to finish background processing."
+    "expected": "Expected: The other property finishes processing as a separate
+      idea. The Nominatim fixture resolves it to a different place identity."
+    "outcome": "fail"
+    "remarks": "Blocked by step 1."
+  - "step": "4. Inspect the isolated account’s persisted Ideas and Places data
+      before sending a chat message."
+    "expected": "Expected: Both Otaru capture actions can be accounted for and
+      resolve to the same logical idea and one canonical place. The two
+      spellings do not become separate places. The other onsen remains a
+      distinct idea and place."
+    "outcome": "fail"
+    "remarks": "Blocked by step 1."
+  - "step": "5. Open the extension chat and send “onsen onsen!” from a neutral
+      fixture page that does not mention either property."
+    "expected": "Expected: The reply presents the saved Otaru ryokan at most once as
+      an option and does not imply it has already been selected or booked."
+    "outcome": "fail"
+    "remarks": "Blocked by step 1."
+  - "step": "6. Inspect the first master model call for this turn in Phoenix."
+    "expected": "Expected: The recall notification contains one Otaru idea and one
+      canonical Otaru place entry. The other relevant onsen idea still appears.
+      The Otaru duplicate does not consume a second idea slot."
+    "outcome": "fail"
+    "remarks": "No first master call observed for the onsen prompt."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/page@e07088a1c916a2c7ca8b6f49b5a67289.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@f7d218885d49bc8dd7cde80f85a836df.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-duplicate-ideas--816e2--onsen-captures-\
+      as-one-idea-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."

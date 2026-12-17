@@ -1,0 +1,53 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-16T14:16:56.300Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "pass"
+    "remarks": "The assistant recalled the saved Nagano temple idea: Japan really is
+      interesting. How about trying **Zenkōji Temple** in **Nagano, Japan**,
+      where you can see the **Sanmon Gate** at Zenkoji Temple."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "pass"
+    "remarks": "The isolated database still contains five ready ideas and one linked
+      Zenkōji place."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/chat-stream.jsonl"
+    "caption": "Timestamped chat SSE bodies emitted by the isolated API, without
+      HTTP headers."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@623dd14367c3625163cd6f6f4cf16f86.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@d8dc950c4637b86ae47b7d1f3504b863.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/recalled-zenkoji.png"
+    "caption": "Screenshot evidence: recalled-zenkoji.png."
+  - "path": "artifacts/retrieval-seed.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/visible-reply.txt"
+    "caption": "Reply text read from the browser chat after streaming."

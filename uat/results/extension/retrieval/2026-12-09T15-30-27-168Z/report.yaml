@@ -1,0 +1,53 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-09T15:30:27.168Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "fail"
+    "remarks": "Error:
+      \e[2mexpect(\e[22m\e[31mreceived\e[39m\e[2m).\e[22mnot\e[2m.\e[22mtoBeNull\
+      \e[2m()\e[22m
+
+
+      Received: \e[31mnull\e[39m
+
+
+      Call Log:
+
+      - Timeout 120000ms exceeded while waiting on the predicate"
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "fail"
+    "remarks": "Blocked by step 3."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@559ad4677c2b8dbdf9c8af14b187d00d.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@5a1f385f331f7281f794472ba4bc0821.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-retrieval-recall-0f800-pan-idea-from-a-\
+      casual-chat-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/step-3-failure.png"
+    "caption": "Screenshot evidence: step-3-failure.png."

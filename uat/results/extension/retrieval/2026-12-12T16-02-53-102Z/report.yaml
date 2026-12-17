@@ -1,0 +1,53 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-12T16:02:53.102Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "fail"
+    "remarks": "The assistant gave a generic reply about Japan without mentioning
+      Zenkōji. Phoenix shows the recall node completed without emitting a memory
+      message, and the answering model received only the system prompt and the
+      user message. With the default GeoLM setting disabled, this lookup did not
+      turn Japan into a JP country search. The separate background indexing
+      model extracted Japan, but this first chat turn had no earlier indexed
+      chat message to supply geographic context. Postgres confirms the saved
+      temple idea was ready and linked in Nagano, JP."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "pass"
+    "remarks": "The isolated database still contains five ready ideas and one linked
+      Zenkōji place."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@2190acf95ccfe72b8fa554f6cd4f59b0.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@a7eeb410c19494639d8b07e97ea1e804.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/playwright/extension-retrieval-recall-0f800-pan-idea-from-a-\
+      casual-chat-chromium/error-context.md"
+    "caption": "Playwright browser and assertion context at failure."
+  - "path": "artifacts/recall-response.png"
+    "caption": "Screenshot evidence: recall-response.png."
+  - "path": "artifacts/retrieval-seed.json"
+    "caption": "Diagnostic artifact generated during the run."

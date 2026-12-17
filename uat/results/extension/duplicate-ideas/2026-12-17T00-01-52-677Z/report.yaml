@@ -1,0 +1,84 @@
+"test_title": "Capture the same Otaru onsen idea as a link and as a page, then
+  verify idea recording and recall treat it as one idea about one place."
+"run": "2026-12-17T00:01:52.677Z"
+"results":
+  - "step": "1. Open the local onsen roundup fixture and save its Otaru Kourakuen
+      link using the extension."
+    "expected": "Expected: The extension acknowledges the link capture. The source
+      URL points to the ryokan detail fixture, while the hosting page is the
+      roundup."
+    "outcome": "pass"
+    "remarks": "The browser acknowledged the link capture and SQL recorded the
+      roundup and destination."
+  - "step": "2. Open that ryokan detail page directly and save the page using the
+      extension. The roundup calls it “Otaru Kourakuen Ryokan” and the detail
+      page calls it “Otaru Kourakuen.” Both describe private open-air baths at
+      the same property."
+    "expected": "Expected: The extension acknowledges the second action. The two
+      captures have different capture IDs and kinds but the same source URL."
+    "outcome": "pass"
+    "remarks": "The browser acknowledged the page capture. Its capture ID differs
+      and the source URL matches."
+  - "step": "3. Save a fixture for a different onsen property in Hokkaido, then wait
+      for all captures to finish background processing."
+    "expected": "Expected: The other property finishes processing as a separate
+      idea. The Nominatim fixture resolves it to a different place identity."
+    "outcome": "pass"
+    "remarks": "The separate onsen was ready and linked to its own fixture place."
+  - "step": "4. Inspect the isolated account’s persisted Ideas and Places data
+      before sending a chat message."
+    "expected": "Expected: Both Otaru capture actions can be accounted for and
+      resolve to the same logical idea and one canonical place. The two
+      spellings do not become separate places. The other onsen remains a
+      distinct idea and place."
+    "outcome": "fail"
+    "remarks": "SQL found 2 ready Otaru idea records, 1 linked Otaru place IDs, and
+      3 capture notifications. See the SQL evidence."
+  - "step": "5. Open the extension chat and send “onsen onsen!” from a neutral
+      fixture page that does not mention either property."
+    "expected": "Expected: The reply presents the saved Otaru ryokan at most once as
+      an option and does not imply it has already been selected or booked."
+    "outcome": "pass"
+    "remarks": "Visible reply mentions Otaru Kourakuen 1 time(s). That sounds like a
+      perfect getaway—visit **Otaru Kourakuen onsen**, a private open‑air onsen
+      in **Otaru, Hokkaido, Japan**, where you can soak outdoors."
+  - "step": "6. Inspect the first master model call for this turn in Phoenix."
+    "expected": "Expected: The recall notification contains one Otaru idea and one
+      canonical Otaru place entry. The other relevant onsen idea still appears.
+      The Otaru duplicate does not consume a second idea slot."
+    "outcome": "fail"
+    "remarks": "First master call contained 2 Otaru ideas, 1 Akan ideas, and 1 Otaru
+      place entries. See onsen-recall.json."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/capture-1.png"
+    "caption": "Screenshot evidence: capture-1.png."
+  - "path": "artifacts/capture-2.png"
+    "caption": "Screenshot evidence: capture-2.png."
+  - "path": "artifacts/capture-3.png"
+    "caption": "Screenshot evidence: capture-3.png."
+  - "path": "artifacts/chat-stream.jsonl"
+    "caption": "Timestamped chat SSE bodies emitted by the isolated API, without
+      HTTP headers."
+  - "path": "artifacts/duplicate-idea-evidence.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/onsen-recall.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/onsen-reply.png"
+    "caption": "Screenshot evidence: onsen-reply.png."
+  - "path": "artifacts/page@51cad65fa7fd8b6547246bb82d544826.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@d70a40760938614d3931b6e588221fbb.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/visible-reply.txt"
+    "caption": "Reply text read from the browser chat after streaming."

@@ -1,0 +1,135 @@
+"test_title": "Recall the saved Zenkōji Temple idea in Nagano from a casual
+  conversation about Japan, despite unrelated ideas in the account's idea bank."
+"run": "2026-12-13T05:29:34.478Z"
+"results":
+  - "step": "1. Open the Japan travel-notes page in a fresh tab."
+    "expected": "Expected: The Japan page loads and does not mention Zenkōji Temple."
+    "outcome": "pass"
+    "remarks": "The local Japan travel-notes page loaded and does not mention Zenkōji."
+  - "step": "2. Open the Travel Assistant extension chat."
+    "expected": "Expected: Authenticated chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "Authenticated extension chat opened without requesting sign-in."
+  - "step": "3. Ask: \"Hey, Japan is interesting.\""
+    "expected": "Expected: The assistant naturally recalls the saved Zenkōji Temple
+      idea in Nagano, Japan."
+    "outcome": "pass"
+    "remarks": "The assistant recalled the saved Nagano temple idea: Sure! Here’s
+      what I could pull together for your trip to **Nagano, Japan**:
+
+
+      ### 🏯 Zenkō‑ji Temple & Sanmon Gate
+
+      - **Location:** Nagano City, Japan \
+
+      - **Highlights:** One of Nagano’s oldest Buddhist temples. The **Sanmon
+      Gate** (a grand entrance gate) is a standout feature of the temple
+      grounds. \
+
+      - **Web info:** [Zenkōji Temple in Nagano – simulated
+      data](https://example.com/simulated/zenkoji-temple) – confirms the
+      temple’s presence and the Sanmon Gate.
+
+
+      ### 🌲 Top Nature / History Spots in Nagano
+
+      While I wasn’t able to fetch the exact “Top 10” list from the article
+      titled *“10 Top Nagano Attractions for History and Nature,”* common
+      highlights include:
+
+
+      | # | Attraction | Why Visit |
+
+      |---|------------|-----------|
+
+      | 1 | **Zenkō‑ji Temple** | Ancient Buddhist temple with the iconic Sanmon
+      Gate. |
+
+      | 2 | **Hakuho‑ji Temple** | Famous for autumn foliage and a beautiful
+      garden. |
+
+      | 3 | **Matsumoto Castle** (nearby) | Historic feudal castle, great for
+      history buffs. |
+
+      | 4 | **Shuzen-Jinja Shrine** | Sacred shrine near Lake Kawaguchi. |
+
+      | 5 | **Kamikochi National Park** | Scenic mountain valley and nature
+      trails. |
+
+      | 6 | **Takayama Old Town** | Charming preserved Edo-period streets. |
+
+      | 7 | **Nagano Museum of Art** | Local art and culture exhibits. |
+
+      | 8 | **Lake Shida** | Beautiful lake for hiking and picnics. |
+
+      | 9 | **Yudanaka Onsen** | Traditional hot springs town. |
+
+      |10 | **Jigokudani Monkey Park** | Hot-spring park with wild monkeys. |
+
+
+      *(This list reflects well-known sites; please let me know if you’d like
+      deeper details on any specific spot.)*
+
+
+      ### 📍 How to Explore
+
+      - **Transport:** Take the JR Nagano Line or local buses from Nagoya or
+      Tokyo. \
+
+      - **Best Time:** Late spring (cherry blossom) or early autumn (foliage).
+      \
+
+
+      Would you like me to:
+
+      - Pinpoint a specific attraction on the map?
+
+      - Suggest day‑trip itineraries (e.g., Kamikochi + Lake Kawaguchi)?
+
+      - Find accommodation or restaurant recommendations?
+
+
+      Just let me know where you'd like to go next!
+
+
+      Transport and trace review: recall emitted one canonical place (Zenkōji
+      Temple, Nagano, JP) with a place ID. The assistant named one temple. The
+      SSE reply matched the browser text. The graph completed at step 24 after
+      117.28 seconds, and assistant_done arrived 117.31 seconds after the stream
+      opened. The response expanded the casual prompt into an unsupported
+      top-ten list and displayed a simulated URL. The isolated scenario passed
+      its recall assertion with these latency and answer-quality issues."
+  - "step": "4. Inspect the seeded idea bank in the isolated Postgres database."
+    "expected": "Expected: Five ready ideas exist: the Zenkōji Temple idea and four
+      unrelated filler ideas. Only the temple idea is linked to a place in
+      Japan."
+    "outcome": "pass"
+    "remarks": "The isolated database still contains five ready ideas and one linked
+      Zenkōji place."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/chat-stream.jsonl"
+    "caption": "Timestamped chat SSE bodies emitted by the isolated API, without
+      HTTP headers."
+  - "path": "artifacts/japan-page.png"
+    "caption": "Screenshot evidence: japan-page.png."
+  - "path": "artifacts/page@1bb0a9b45f418e428b1ccab3c3204957.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@9b4de31f87d049f090530a22d5c00b5d.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/recalled-zenkoji.png"
+    "caption": "Screenshot evidence: recalled-zenkoji.png."
+  - "path": "artifacts/retrieval-seed.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/visible-reply.txt"
+    "caption": "Reply text read from the browser chat after streaming."
