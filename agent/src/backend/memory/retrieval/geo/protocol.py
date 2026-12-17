@@ -23,3 +23,10 @@ class GeoIndexProtocol(Protocol):
     ) -> Sequence[SearchHit]:
         """Return account-scoped message hits for a resolved geographic target."""
         ...
+
+    @abstractmethod
+    async def search_itineraries(
+        self, query: GeoQuery, *, limit: int, exclude_versions: Sequence[UUID] = ()
+    ) -> Sequence[SearchHit]:
+        """Return account-scoped selected itinerary hits for a geographic target."""
+        ...

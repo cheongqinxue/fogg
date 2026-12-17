@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -24,12 +25,20 @@ class RetrievalPoint(BaseModel):
     metadata: Mapping[str, Any] = Field(default_factory=dict)
 
 
+class RetrievalScope(BaseModel):
+    """Limit candidate point identities before any index ranks them."""
+
+    point_ids: tuple[str, ...] | None = None
+    point_prefix: str = ""
+
+
 class RetrievalQuery(BaseModel):
     """Model-independent text or multimodal search input."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     content: Mapping[str, Any]
+    scope: RetrievalScope = Field(default_factory=RetrievalScope)
 
 
 class SearchHit(BaseModel):
@@ -56,3 +65,8 @@ class TextPoint(BaseModel):
 def message_point_id(message_id: str) -> str:
     """Return the retrieval ID shared by all indexes for a transcript message."""
     return f"message:{message_id}"
+
+
+def itinerary_point_id(version_id: UUID) -> str:
+    """Return the point ID shared by indexes for an itinerary snapshot."""
+    return f"itinerary:{version_id}"

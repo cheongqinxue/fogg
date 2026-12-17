@@ -7,7 +7,13 @@ from psycopg.types.json import Jsonb
 
 from backend.pipeline._models import PipelineDocument, StageMessage
 
-QueueName = Literal["memory_indexing", "ideas_ingestion"]
+QueueName = Literal["memory_indexing", "ideas_ingestion", "itinerary_indexing"]
+
+SOURCE_COLUMNS: dict[QueueName, str] = {
+    "memory_indexing": "message_id",
+    "ideas_ingestion": "idea_id",
+    "itinerary_indexing": "itinerary_version_id",
+}
 
 
 async def schedule(
@@ -19,7 +25,7 @@ async def schedule(
     fingerprint: str,
 ) -> None:
     """Register the first stage in the transaction that saves its source."""
-    column = sql.Identifier("message_id" if queue == "memory_indexing" else "idea_id")
+    column = sql.Identifier(SOURCE_COLUMNS[queue])
     cursor = await conn.execute(
         sql.SQL("""
             INSERT INTO pipeline_documents (account_id, {source}, stage, source_fingerprint)

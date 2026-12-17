@@ -13,6 +13,7 @@ from uuid import uuid4
 from backend.accounts import seed_debug_account
 from backend.database import init_database, shutdown_database
 from backend.ideas import IdeasWorker
+from backend.itineraries import ItineraryIndexing, backfill_itinerary_indexing
 from backend.messages import MessageIndexing, backfill_checkpoint_transcripts
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -55,9 +56,10 @@ async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         await seed_debug_account()
         await init_checkpointer()
         await backfill_checkpoint_transcripts(get_checkpointer())
+        await backfill_itinerary_indexing()
         agent_module.reset_graph_for_tests()
         agent_module.get_graph()
-        for worker in (IdeasWorker(), MessageIndexing()):
+        for worker in (IdeasWorker(), MessageIndexing(), ItineraryIndexing()):
             workers.append(asyncio.create_task(worker.run(workers_stop), name=worker.queue))
         log_event(
             _lifecycle_logger,

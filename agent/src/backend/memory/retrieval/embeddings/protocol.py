@@ -8,7 +8,7 @@ from typing import Any, Protocol
 
 from psycopg import AsyncConnection
 
-from backend.memory.retrieval._models import SearchHit
+from backend.memory.retrieval._models import RetrievalScope, SearchHit
 
 
 class EmbeddingModelProtocol(Protocol):
@@ -36,6 +36,8 @@ class VectorIndexProtocol(Protocol):
         ...
 
     @abstractmethod
-    async def search(self, vector: Sequence[float], *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, vector: Sequence[float], *, limit: int, scope: RetrievalScope | None = None
+    ) -> Sequence[SearchHit]:
         """Return nearest account-scoped point references."""
         ...

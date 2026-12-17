@@ -6,14 +6,14 @@ from uuid import UUID
 
 from backend.database import get_pool, init_database, shutdown_database
 from backend.pipeline._models import StageMessage
-from backend.pipeline.postgres import send
+from backend.pipeline.postgres import SOURCE_COLUMNS, send
 
 
 async def replay_dead_letter(document_id: UUID, failed_run: int) -> bool:
     """Schedule one replay of the current failed run. Requires operator DB access."""
     async with get_pool().connection() as conn:
         cursor = await conn.execute(
-            """SELECT d.document_id, d.run_number, d.idea_id, l.stage
+            """SELECT d.document_id, d.run_number, d.idea_id, d.message_id, d.itinerary_version_id, l.stage
                FROM pipeline_documents d
                JOIN pipeline_dead_letters l USING (document_id, run_number)
                WHERE d.document_id = %s AND d.run_number = %s AND d.stage = 'failed'
@@ -28,7 +28,7 @@ async def replay_dead_letter(document_id: UUID, failed_run: int) -> bool:
             "UPDATE pipeline_documents SET run_number = %s, stage = %s WHERE document_id = %s",
             (run, row["stage"], document_id),
         )
-        queue = "ideas_ingestion" if row["idea_id"] is not None else "memory_indexing"
+        queue = next(name for name, column in SOURCE_COLUMNS.items() if row[column] is not None)
         await send(
             conn, queue, StageMessage(document_id=document_id, run_number=run, stage=row["stage"])
         )

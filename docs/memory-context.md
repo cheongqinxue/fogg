@@ -14,11 +14,12 @@ neither is available, it returns `None`. The evidence is a typed `MemoryRecall`.
 | `messages` | Up to three ranked snippets. Each includes the hit turn and its immediate previous and next turns when available. A turn pairs a user message with its first user-facing assistant reply before the next user message. |
 | `ideas` | Up to three ready ideas ranked by saved place links and lexical matches on title, caption, and enriched location. |
 | `places` | Saved place links, saved names found in the returned text, and unresolved locations recorded by message or idea enrichment. An idea contributes its extracted location only if it has no saved place link. |
+| `trips` | Reserved. Trip records are not yet retrieved independently. |
+| `itineraries` | Up to three selected itinerary versions ranked by BM25, exact vector similarity, and linked places. Each includes dates, the version ID, and a preview of up to eight steps. |
 
 The Ideas worker records `enrichment_result.location_place_id` when it publishes a
 resolved place. Recall reads the account-scoped `idea_places` link, which also
 covers ideas saved before the enrichment field was added.
-| `trips` and `itineraries` | Reserved sections. Both values are null until those sources are implemented. |
 
 Message search uses BM25, Ollama embeddings, and saved place links. The same
 lookup checks `message_places` for prior checkpoint messages. Newly committed
@@ -26,7 +27,11 @@ links become geographic targets, and their source messages are excluded from the
 results. The checkpoint tracks which links were searched successfully, including
 searches that found no evidence.
 
-Earlier recall notifications provide the IDs of messages, ideas, and places
+All three itinerary searches restrict their candidates to the trip's selected
+version before ranking. Text search in Postgres covers a version until the worker
+publishes its indexes. Old embeddings can remain stored for previous versions.
+
+Earlier recall notifications provide the IDs of messages, ideas, places, and itinerary versions
 already shown. Recall excludes these before selecting results. Snippets can omit
 individual excerpts already shown in an overlapping snippet. Tool calls, tool
 results, and notifications are excluded from snippets.
@@ -47,7 +52,7 @@ I recall the following relevant information:
 ## Trips
 Not implemented yet.
 ## Itineraries
-Not implemented yet.
+…
 ```
 
 The notification carries `lc_source="memory_recall"` and typed `lc_data` with
@@ -64,7 +69,7 @@ excludes recall notifications, including during checkpoint backfill.
 Both chat SSE routes emit at most one new `memory_recall` event per turn.
 
 ```json
-{"type":"memory_recall","message":{"type":"human","data":{"content":"Recalled memory ...","additional_kwargs":{"lc_source":"memory_recall","lc_data":{"scope":"checkpoint","source_message_id":"message-id","recall":{"messages":[],"ideas":[],"places":[],"trips":null,"itineraries":null}}}}}}
+{"type":"memory_recall","message":{"type":"human","data":{"content":"Recalled memory ...","additional_kwargs":{"lc_source":"memory_recall","lc_data":{"scope":"checkpoint","source_message_id":"message-id","recall":{"messages":[],"ideas":[],"places":[],"trips":null,"itineraries":[]}}}}}}
 ```
 
 `message` is the full LangChain message serialization. Clients may ignore the

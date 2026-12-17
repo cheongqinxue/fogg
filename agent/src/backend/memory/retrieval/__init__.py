@@ -3,8 +3,10 @@
 from backend.memory.retrieval._models import (
     RetrievalPoint,
     RetrievalQuery,
+    RetrievalScope,
     SearchHit,
     TextPoint,
+    itinerary_point_id,
     message_point_id,
 )
 from backend.memory.retrieval.protocol import (
@@ -18,10 +20,12 @@ __all__ = [
     "RetrievalPoint",
     "RetrievalProtocol",
     "RetrievalQuery",
+    "RetrievalScope",
     "SearchHit",
     "TextIndexProtocol",
     "TextPoint",
     "create_retrieval",
     "fuse_rankings",
+    "itinerary_point_id",
     "message_point_id",
 ]

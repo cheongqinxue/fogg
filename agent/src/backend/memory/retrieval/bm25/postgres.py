@@ -11,7 +11,7 @@ from psycopg.rows import dict_row
 from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
-from backend.memory.retrieval._models import SearchHit, TextPoint
+from backend.memory.retrieval._models import RetrievalScope, SearchHit, TextPoint
 from backend.memory.retrieval._text import tokenize
 from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndexProtocol
 
@@ -55,7 +55,9 @@ class PostgresBM25Index(TextIndexProtocol):
 
         return write
 
-    async def search(self, text: str, *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, text: str, *, limit: int, scope: RetrievalScope | None = None
+    ) -> Sequence[SearchHit]:
         """Return the highest scoring lexical matches."""
         account_id = await authorized_account_id()
         if limit < 1:
@@ -63,17 +65,25 @@ class PostgresBM25Index(TextIndexProtocol):
         query_terms = list(dict.fromkeys(tokenize(text)))
         if not query_terms:
             return []
+        scope = scope or RetrievalScope()
+        point_ids = list(scope.point_ids) if scope.point_ids is not None else None
         sql = """WITH query_terms AS (
-                     SELECT unnest(%s::text[]) AS term
+                     SELECT term FROM unnest(%s::text[]) AS term
+                     WHERE to_tsvector('english', term) <> ''::tsvector
+                   ), eligible AS (
+                     SELECT account_id, point_id, document_length, metadata FROM retrieval_documents
+                     WHERE account_id = %s AND starts_with(point_id, %s)
+                       AND (%s::text[] IS NULL OR point_id = ANY(%s::text[]))
                    ), corpus AS (
                      SELECT count(*)::float8 AS n,
                             greatest(coalesce(avg(document_length), 0), 1)::float8 AS avgdl
-                     FROM retrieval_documents WHERE account_id = %s
+                     FROM eligible
                    ), term_stats AS (
-                     SELECT q.term, count(t.point_id)::float8 AS df
+                     SELECT q.term, count(d.point_id)::float8 AS df
                      FROM query_terms q
                      LEFT JOIN retrieval_terms t
                        ON t.account_id = %s AND t.term = q.term
+                     LEFT JOIN eligible d USING (account_id, point_id)
                      GROUP BY q.term
                    )
                    SELECT d.point_id,
@@ -85,7 +95,7 @@ class PostgresBM25Index(TextIndexProtocol):
                    FROM retrieval_terms t
                    JOIN query_terms q ON q.term = t.term
                    JOIN term_stats s ON s.term = t.term
-                   JOIN retrieval_documents d
+                   JOIN eligible d
                      ON d.account_id = t.account_id AND d.point_id = t.point_id
                    CROSS JOIN corpus c
                    WHERE t.account_id = %s
@@ -98,6 +108,9 @@ class PostgresBM25Index(TextIndexProtocol):
                 (
                     query_terms,
                     account_id,
+                    scope.point_prefix,
+                    point_ids,
+                    point_ids,
                     account_id,
                     self.k1,
                     self.k1,

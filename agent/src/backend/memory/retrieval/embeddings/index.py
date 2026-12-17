@@ -5,7 +5,7 @@ from typing import Any
 
 from psycopg import AsyncConnection
 
-from backend.memory.retrieval._models import SearchHit, TextPoint
+from backend.memory.retrieval._models import RetrievalScope, SearchHit, TextPoint
 from backend.memory.retrieval.embeddings.protocol import EmbeddingModelProtocol, VectorIndexProtocol
 from backend.memory.retrieval.protocol import PreparedIndexWrite, TextIndexProtocol
 
@@ -26,6 +26,10 @@ class SemanticTextIndex(TextIndexProtocol):
 
         return write
 
-    async def search(self, text: str, *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, text: str, *, limit: int, scope: RetrievalScope | None = None
+    ) -> Sequence[SearchHit]:
         """Embed the query and return the closest matching references."""
-        return await self._vectors.search(await self._model.embed_query(text), limit=limit)
+        return await self._vectors.search(
+            await self._model.embed_query(text), limit=limit, scope=scope
+        )

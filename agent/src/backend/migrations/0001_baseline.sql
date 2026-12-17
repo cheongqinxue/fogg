@@ -6,6 +6,7 @@ CREATE EXTENSION IF NOT EXISTS pgmq;
 
 SELECT pgmq.create('ideas_ingestion');
 SELECT pgmq.create('memory_indexing');
+SELECT pgmq.create('itinerary_indexing');
 
 CREATE TABLE agent_chat_messages (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -374,13 +375,15 @@ CREATE TABLE pipeline_documents (
     account_id UUID NOT NULL REFERENCES users(account_id) ON DELETE CASCADE,
     message_id TEXT,
     idea_id UUID,
+    itinerary_version_id UUID REFERENCES itinerary_versions(itinerary_version_id) ON DELETE CASCADE,
     source_fingerprint TEXT NOT NULL,
     run_number INTEGER NOT NULL DEFAULT 1,
     stage TEXT NOT NULL,
     stage_results JSONB NOT NULL DEFAULT '{}'::jsonb,
     UNIQUE (account_id, message_id),
     UNIQUE (account_id, idea_id),
-    CHECK (num_nonnulls(message_id, idea_id) = 1),
+    UNIQUE (account_id, itinerary_version_id),
+    CHECK (num_nonnulls(message_id, idea_id, itinerary_version_id) = 1),
     FOREIGN KEY (account_id, message_id)
         REFERENCES agent_chat_messages(account_id, message_id) ON DELETE CASCADE,
     FOREIGN KEY (account_id, idea_id) REFERENCES ideas(account_id, idea_id) ON DELETE CASCADE
@@ -391,6 +394,7 @@ COMMENT ON COLUMN pipeline_documents.document_id IS 'Identifier carried in PGMQ 
 COMMENT ON COLUMN pipeline_documents.account_id IS 'Account owning the referenced source.';
 COMMENT ON COLUMN pipeline_documents.message_id IS 'Archived message source, when present.';
 COMMENT ON COLUMN pipeline_documents.idea_id IS 'Idea capture source, when present.';
+COMMENT ON COLUMN pipeline_documents.itinerary_version_id IS 'Saved itinerary snapshot source, when present.';
 COMMENT ON COLUMN pipeline_documents.source_fingerprint IS 'Fingerprint of the searchable source input used to schedule this run.';
 COMMENT ON COLUMN pipeline_documents.run_number IS 'Generation used to invalidate superseded deliveries.';
 COMMENT ON COLUMN pipeline_documents.stage IS 'Next pipeline stage, or its terminal state.';

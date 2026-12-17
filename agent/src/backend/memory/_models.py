@@ -1,9 +1,10 @@
 """Account-independent sections returned by memory recall."""
 
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class RecalledTurn(BaseModel):
@@ -50,6 +51,19 @@ class RecalledPlace(BaseModel):
         )
 
 
+class RecalledItinerary(BaseModel):
+    """A saved trip's selected itinerary and a bounded preview of its steps."""
+
+    trip_id: UUID
+    trip_name: str
+    itinerary_version_id: UUID
+    itinerary_name: str | None
+    starts_on: date | None
+    ends_on: date | None
+    step_previews: tuple[str, ...]
+    step_count: int
+
+
 class MemoryRecall(BaseModel):
     """Ranked recall sections for the agent and structured event consumers."""
 
@@ -57,7 +71,13 @@ class MemoryRecall(BaseModel):
     ideas: tuple[RecalledIdea, ...] = Field(default=(), max_length=3)
     places: tuple[RecalledPlace, ...] = ()
     trips: None = None
-    itineraries: None = None
+    itineraries: tuple[RecalledItinerary, ...] = Field(default=(), max_length=3)
+
+    @field_validator("itineraries", mode="before")
+    @classmethod
+    def normalize_legacy_itineraries(cls, value: object) -> object:
+        """Read older checkpoint notifications that used null for this section."""
+        return () if value is None else value
 
     def to_agent_text(self) -> str:
         """Format the recalled evidence as readable, separately labeled sections."""
@@ -93,7 +113,25 @@ class MemoryRecall(BaseModel):
                 "- " + ", ".join(part for part in (place.name, place.region, place.country) if part)
             )
 
-        sections.extend(("## Trips\nNot implemented yet.", "## Itineraries\nNot implemented yet."))
+        sections.extend(("## Trips\nNot implemented yet.", "## Itineraries"))
+        if not self.itineraries:
+            sections.append("No matching saved itineraries.")
+        for itinerary in self.itineraries:
+            name = itinerary.itinerary_name or "Unnamed itinerary"
+            lines = [
+                f"- {itinerary.trip_name}: {name}",
+                f"  Saved version ID: {itinerary.itinerary_version_id}",
+            ]
+            if itinerary.starts_on or itinerary.ends_on:
+                lines.append(
+                    f"  Dates: {itinerary.starts_on or 'unknown'} to {itinerary.ends_on or 'unknown'}"
+                )
+            lines.extend(f"  {i}. {step}" for i, step in enumerate(itinerary.step_previews, 1))
+            if itinerary.step_count > len(itinerary.step_previews):
+                lines.append(
+                    f"  Showing the first {len(itinerary.step_previews)} of {itinerary.step_count} steps."
+                )
+            sections.append("\n".join(lines))
         return "\n\n".join(sections)
 
 

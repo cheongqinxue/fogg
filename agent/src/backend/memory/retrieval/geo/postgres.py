@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from contextlib import nullcontext
+from typing import Any, LiteralString
 from uuid import UUID
 
 from psycopg.rows import dict_row
@@ -9,7 +10,7 @@ from psycopg.types.json import Jsonb
 from utils.authorization import authorized_account_id
 
 from backend.database import get_pool
-from backend.memory.retrieval._models import SearchHit, message_point_id
+from backend.memory.retrieval._models import SearchHit, itinerary_point_id, message_point_id
 from backend.memory.retrieval.geo._models import GeoQuery
 from backend.memory.retrieval.geo.protocol import GeoIndexProtocol
 
@@ -47,15 +48,67 @@ class PostgresGeoIndex(GeoIndexProtocol):
         self, query: GeoQuery, *, limit: int, exclude_message_ids: Sequence[str] = ()
     ) -> Sequence[SearchHit]:
         """Rank exact matches first, then contained or nearby places."""
-        if limit < 1:
-            raise ValueError("limit must be positive")
-        area = Jsonb(query.area.model_dump(mode="json")) if query.area else None
-        point = Jsonb(query.nearby.point.model_dump(mode="json")) if query.nearby else None
-        radius = query.nearby.radius_meters if query.nearby else None
-        async with get_pool().connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
-            account_id = await authorized_account_id(connection=conn)
-            await cursor.execute(
-                """WITH target AS (
+        rows = await _search_places(
+            query,
+            limit,
+            list(exclude_message_ids),
+            """SELECT m.message_id, max(p.score) AS score
+                   FROM matched_places p
+                   JOIN message_places l USING (account_id, place_id)
+                   JOIN agent_chat_messages m USING (account_id, message_id)
+                   WHERE NOT (m.message_id = ANY(%(excluded)s::text[]))
+                   GROUP BY m.id, m.message_id
+                   ORDER BY score DESC, m.id DESC
+                   LIMIT %(limit)s""",
+        )
+        return [
+            SearchHit(
+                point_id=message_point_id(row["message_id"]), score=row["score"], sources=("geo",)
+            )
+            for row in rows
+        ]
+
+    async def search_itineraries(
+        self, query: GeoQuery, *, limit: int, exclude_versions: Sequence[UUID] = ()
+    ) -> Sequence[SearchHit]:
+        """Rank selected itinerary versions by their linked places."""
+        rows = await _search_places(
+            query,
+            limit,
+            list(exclude_versions),
+            """SELECT l.itinerary_version_id, max(p.score) AS score
+               FROM matched_places p
+               JOIN itinerary_version_places l USING (account_id, place_id)
+               JOIN trips t USING (account_id, trip_id)
+               WHERE t.head_itinerary_version_id = l.itinerary_version_id
+                 AND NOT (l.itinerary_version_id = ANY(%(excluded)s::uuid[]))
+               GROUP BY l.itinerary_version_id, t.updated_at
+               ORDER BY score DESC, t.updated_at DESC, l.itinerary_version_id
+               LIMIT %(limit)s""",
+        )
+        return [
+            SearchHit(
+                point_id=itinerary_point_id(row["itinerary_version_id"]),
+                score=row["score"],
+                sources=("geo",),
+            )
+            for row in rows
+        ]
+
+
+async def _search_places(
+    query: GeoQuery, limit: int, excluded: list[str] | list[UUID], select: LiteralString
+) -> list[dict[str, Any]]:
+    """Apply the same geographic predicates for either linked source."""
+    if limit < 1:
+        raise ValueError("limit must be positive")
+    area = Jsonb(query.area.model_dump(mode="json")) if query.area else None
+    point = Jsonb(query.nearby.point.model_dump(mode="json")) if query.nearby else None
+    radius = query.nearby.radius_meters if query.nearby else None
+    async with get_pool().connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
+        account_id = await authorized_account_id(connection=conn)
+        await cursor.execute(
+            """WITH target AS (
                        SELECT %(account_id)s::uuid AS account_id,
                               %(place_id)s::uuid AS place_id,
                               %(country_code)s::text AS country_code,
@@ -80,32 +133,18 @@ class PostgresGeoIndex(GeoIndexProtocol):
                               1.0 / (1.0 + ST_Distance(p.point_geometry::geography, t.point))
                        FROM target t JOIN places p ON p.account_id = t.account_id
                        WHERE ST_DWithin(p.point_geometry::geography, t.point, t.radius)
-                   )
-                   SELECT m.message_id, max(p.score) AS score
-                   FROM matched_places p
-                   JOIN message_places l USING (account_id, place_id)
-                   JOIN agent_chat_messages m USING (account_id, message_id)
-                   WHERE NOT (m.message_id = ANY(%(excluded)s::text[]))
-                   GROUP BY m.id, m.message_id
-                   ORDER BY score DESC, m.id DESC
-                   LIMIT %(limit)s""",
-                {
-                    "account_id": account_id,
-                    "place_id": query.place_id,
-                    "country_code": query.country_code,
-                    "area": area,
-                    "point": point,
-                    "radius": radius,
-                    "limit": limit,
-                    "excluded": list(exclude_message_ids),
-                },
-            )
-            rows = await cursor.fetchall()
-        return [
-            SearchHit(
-                point_id=message_point_id(row["message_id"]),
-                score=row["score"],
-                sources=("geo",),
-            )
-            for row in rows
-        ]
+                   )"""
+            + " "
+            + select,
+            {
+                "account_id": account_id,
+                "place_id": query.place_id,
+                "country_code": query.country_code,
+                "area": area,
+                "point": point,
+                "radius": radius,
+                "limit": limit,
+                "excluded": excluded,
+            },
+        )
+        return await cursor.fetchall()

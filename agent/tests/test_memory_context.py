@@ -27,6 +27,10 @@ from master.tool_judge import ToolJudge
 RECALL = MemoryRecall(messages=[MessageSnippet(hit=RecalledTurn(user="Wants to ski in Hakuba"))])
 
 
+def test_legacy_recall_accepts_null_itineraries():
+    assert MemoryRecall.model_validate({"itineraries": None}).itineraries == ()
+
+
 async def test_memory_preserves_structured_recall(monkeypatch, account_context):
     update = RecallUpdate(memory=RECALL)
     search = AsyncMock(side_effect=[update, None])

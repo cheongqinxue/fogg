@@ -13,6 +13,7 @@ class PipelineDocument(BaseModel):
     account_id: UUID
     message_id: str | None
     idea_id: UUID | None
+    itinerary_version_id: UUID | None = None
     run_number: int
     stage: str
     stage_results: dict[str, Any]

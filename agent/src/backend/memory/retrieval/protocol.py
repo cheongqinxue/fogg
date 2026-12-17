@@ -8,7 +8,13 @@ from typing import Any, Protocol, TypeAlias
 
 from psycopg import AsyncConnection
 
-from backend.memory.retrieval._models import RetrievalPoint, RetrievalQuery, SearchHit, TextPoint
+from backend.memory.retrieval._models import (
+    RetrievalPoint,
+    RetrievalQuery,
+    RetrievalScope,
+    SearchHit,
+    TextPoint,
+)
 
 
 class RetrievalProtocol(Protocol):
@@ -47,6 +53,8 @@ class TextIndexProtocol(Protocol):
         ...
 
     @abstractmethod
-    async def search(self, text: str, *, limit: int) -> Sequence[SearchHit]:
+    async def search(
+        self, text: str, *, limit: int, scope: RetrievalScope | None = None
+    ) -> Sequence[SearchHit]:
         """Return account-scoped hits in descending relevance order."""
         ...

@@ -11,6 +11,7 @@ from backend.memory.retrieval import (
     HybridRetrieval,
     RetrievalPoint,
     RetrievalQuery,
+    RetrievalScope,
     SearchHit,
     TextPoint,
 )
@@ -93,7 +94,7 @@ async def test_hybrid_shares_prepared_text_for_indexing_and_search(
     for index in (bm25, semantic):
         index.prepare_point.assert_awaited_once_with(point)
         index.prepare_point.return_value.assert_awaited_once_with(conn)
-        index.search.assert_awaited_once_with(point.text, limit=4)
+        index.search.assert_awaited_once_with(point.text, limit=4, scope=RetrievalScope())
     assert [hit.sources for hit in hits] == [("bm25", "embedding")]
 
 

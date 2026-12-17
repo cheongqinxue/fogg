@@ -66,12 +66,12 @@ class HybridRetrieval(RetrievalProtocol):
         if limit < 1:
             raise ValueError("limit must be positive")
         text = payload_text(query.content)
-        if not text:
+        if not text or query.scope.point_ids == ():
             return []
         bm25, semantic = self._indexes
         lexical, dense = await asyncio.gather(
-            bm25.search(text, limit=limit * 4),
-            semantic.search(text, limit=limit * 4),
+            bm25.search(text, limit=limit * 4, scope=query.scope),
+            semantic.search(text, limit=limit * 4, scope=query.scope),
             return_exceptions=True,
         )
         if isinstance(lexical, BaseException):

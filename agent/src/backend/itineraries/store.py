@@ -16,6 +16,7 @@ from backend.itineraries._models import (
     SavedItineraryVersion,
     TripItineraries,
 )
+from backend.pipeline import schedule
 
 
 async def list_saved_itineraries() -> SavedItineraries:
@@ -70,7 +71,7 @@ async def create_itinerary(plan: CreateItinerary) -> SavedItineraryVersion:
         )
         trip = await cursor.fetchone()
         assert trip is not None
-        return await _save_version(conn, trip["trip_id"], plan.name, plan.steps)
+        return await _save_version(conn, account_id, trip["trip_id"], plan.name, plan.steps)
 
 
 async def edit_itinerary(plan: EditItinerary) -> SavedItineraryVersion | None:
@@ -91,6 +92,7 @@ async def edit_itinerary(plan: EditItinerary) -> SavedItineraryVersion | None:
             return None
         return await _save_version(
             conn,
+            account_id,
             current["trip_id"],
             plan.name if plan.name is not None else current["name"],
             plan.steps,
@@ -100,6 +102,7 @@ async def edit_itinerary(plan: EditItinerary) -> SavedItineraryVersion | None:
 
 async def _save_version(
     conn: AsyncConnection,
+    account_id: UUID,
     trip_id: UUID,
     name: str | None,
     steps: list[ItineraryStep] | None,
@@ -142,5 +145,13 @@ async def _save_version(
         """UPDATE trips SET head_itinerary_version_id = %s, updated_at = now()
            WHERE trip_id = %s""",
         (version.itinerary_version_id, trip_id),
+    )
+    await schedule(
+        conn,
+        "itinerary_indexing",
+        str(version.itinerary_version_id),
+        account_id,
+        "extract_places",
+        str(version.itinerary_version_id),
     )
     return version

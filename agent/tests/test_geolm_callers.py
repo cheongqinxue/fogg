@@ -235,6 +235,8 @@ async def test_recall_retrieves_ideas_through_resolved_geography(
     monkeypatch.setattr(memory, "read_ideas", read_ideas)
     monkeypatch.setattr(memory, "read_places", AsyncMock(return_value=[]))
     monkeypatch.setattr(memory, "read_snippets", AsyncMock(return_value=([], set(), [])))
+    monkeypatch.setattr(memory, "read_itineraries", AsyncMock(return_value=[]))
+    monkeypatch.setattr(memory, "indexed_itinerary_points", AsyncMock(return_value=()))
 
     history = (
         []
@@ -305,6 +307,8 @@ async def test_recall_continues_with_text_when_geography_times_out(
     monkeypatch.setattr(memory, "read_ideas", read_ideas)
     monkeypatch.setattr(memory, "read_places", AsyncMock(return_value=[]))
     monkeypatch.setattr(memory, "read_snippets", AsyncMock(return_value=([], set(), [])))
+    monkeypatch.setattr(memory, "read_itineraries", AsyncMock(return_value=[]))
+    monkeypatch.setattr(memory, "indexed_itinerary_points", AsyncMock(return_value=()))
 
     result = await memory.recall({"messages": [HumanMessage(text)]})
 
@@ -341,6 +345,8 @@ async def test_recall_searches_all_unique_toponyms_with_bounded_concurrency(
     monkeypatch.setattr(memory, "read_ideas", AsyncMock(return_value=([], [])))
     monkeypatch.setattr(memory, "read_places", AsyncMock(return_value=[]))
     monkeypatch.setattr(memory, "read_snippets", AsyncMock(return_value=([], set(), [])))
+    monkeypatch.setattr(memory, "read_itineraries", AsyncMock(return_value=[]))
+    monkeypatch.setattr(memory, "indexed_itinerary_points", AsyncMock(return_value=()))
     monkeypatch.setattr(
         memory, "create_retrieval", lambda: MagicMock(search=AsyncMock(return_value=[]))
     )

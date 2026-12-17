@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from backend.database import get_pool
+from backend.itineraries import CreateItinerary, EditItinerary, create_itinerary, edit_itinerary
 from backend.memory import MemoryRecall, RecalledIdea, RecallNotificationData, recall
 from backend.memory.retrieval import SearchHit
 from backend.memory.retrieval.geo import PostgresGeoIndex
@@ -100,7 +101,7 @@ async def test_recall_groups_ranked_hits_into_turns_and_separate_sections(
         "Linked resort",
         "Bessho Onsen",
     }
-    assert result.memory.trips is None and result.memory.itineraries is None
+    assert result.memory.trips is None and result.memory.itineraries == ()
     rendered = result.memory.to_agent_text()
     for title in ("Message snippets", "Ideas", "Places", "Trips", "Itineraries"):
         assert f"## {title}" in rendered
@@ -132,6 +133,56 @@ async def test_ideas_recall_is_available_without_indexed_chat(isolated_storage_a
     assert result.memory.messages == ()
     assert [idea.idea_id for idea in result.memory.ideas] == [idea_id]
     assert [(place.name, place.place_id) for place in result.memory.places] == [("Hakuba", None)]
+    assert await recall({"messages": [HumanMessage("Aquarium")]}) is None
+
+
+async def test_itinerary_recall_is_account_scoped_and_tracks_versions(
+    isolated_storage_account, authenticated_storage_session, monkeypatch
+):
+    monkeypatch.setattr("backend.memory.service.recognize_toponyms", AsyncMock(return_value=()))
+    draft = CreateItinerary(
+        action="create",
+        trip_name="Winter holiday",
+        name="Rail option",
+        steps=[
+            {"kind": "home", "label": "Depart home"},
+            {"kind": "activity", "label": "Ski in Hakuba"},
+            {"kind": "home", "label": "Return home"},
+        ],
+    )
+    first = await create_itinerary(draft)
+    async with get_pool().connection() as conn:
+        cursor = await conn.execute("INSERT INTO users DEFAULT VALUES RETURNING account_id")
+        other = await cursor.fetchone()
+    await authenticated_storage_session(other["account_id"])
+    await create_itinerary(draft)
+    await authenticated_storage_session(isolated_storage_account)
+
+    latest = HumanMessage("Can we plan a trip to Hakuba?")
+    update = await recall({"messages": [latest]})
+    (itinerary,) = update.memory.itineraries
+    assert itinerary.itinerary_version_id == first.itinerary_version_id
+    rendered = update.memory.to_agent_text()
+    assert "Winter holiday: Rail option" in rendered
+    assert "2. activity: Ski in Hakuba" in rendered
+    assert str(first.itinerary_version_id) in rendered
+
+    data = RecallNotificationData(recall=update.memory)
+    previous = add_notification_metadata(
+        HumanMessage(rendered), source="memory_recall", data=data.model_dump(mode="json")
+    )
+    state = {"messages": [previous, latest]}
+    assert await recall(state) is None
+
+    second = await edit_itinerary(
+        EditItinerary(
+            action="edit", itinerary_version_id=first.itinerary_version_id, name="New plan"
+        )
+    )
+    update = await recall(state)
+    assert [item.itinerary_version_id for item in update.memory.itineraries] == [
+        second.itinerary_version_id
+    ]
     assert await recall({"messages": [HumanMessage("Aquarium")]}) is None
 
 

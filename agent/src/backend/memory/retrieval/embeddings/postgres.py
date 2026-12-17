@@ -11,7 +11,7 @@ from utils.authorization import authorized_account_id
 from utils.settings import AppSettings, get_settings
 
 from backend.database import get_pool
-from backend.memory.retrieval._models import SearchHit
+from backend.memory.retrieval._models import RetrievalScope, SearchHit
 from backend.memory.retrieval.embeddings.protocol import VectorIndexProtocol
 
 
@@ -50,12 +50,16 @@ class PostgresVectorIndex(VectorIndexProtocol):
             (account_id, point_id, model_name, num_dimensions, literal),
         )
 
-    async def search(self, vector: Sequence[float], *, limit: int = 10) -> Sequence[SearchHit]:
+    async def search(
+        self, vector: Sequence[float], *, limit: int = 10, scope: RetrievalScope | None = None
+    ) -> Sequence[SearchHit]:
         account_id = await authorized_account_id()
         if limit < 1:
             raise ValueError("limit must be positive")
         if len(vector) != self.settings.retrieval_embedding_num_dimensions:
             raise ValueError("Query embedding dimensions do not match configured dimensions")
+        scope = scope or RetrievalScope()
+        point_ids = list(scope.point_ids) if scope.point_ids is not None else None
         literal = _pgvector_literal(vector)
         async with get_pool().connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
             await cursor.execute(
@@ -63,6 +67,8 @@ class PostgresVectorIndex(VectorIndexProtocol):
                    FROM retrieval_vectors v
                    JOIN retrieval_documents d USING (account_id, point_id)
                    WHERE v.account_id = %s AND v.model_name = %s AND v.num_dimensions = %s
+                     AND starts_with(v.point_id, %s)
+                     AND (%s::text[] IS NULL OR v.point_id = ANY(%s::text[]))
                    ORDER BY v.embedding <=> %s::vector, d.point_id
                    LIMIT %s""",
                 (
@@ -70,6 +76,9 @@ class PostgresVectorIndex(VectorIndexProtocol):
                     account_id,
                     self.model_name,
                     self.settings.retrieval_embedding_num_dimensions,
+                    scope.point_prefix,
+                    point_ids,
+                    point_ids,
                     literal,
                     limit,
                 ),

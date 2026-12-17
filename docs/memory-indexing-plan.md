@@ -248,7 +248,7 @@ deliberate migration of its data.
 The API saves eligible chat messages and their initial queue deliveries in one
 transaction. Ideas captures do the same for the inbox row, notification, and first
 quarantine stage. Workers share `backend.etl.ETLProcess` and run independently of
-chat streaming. Both queues use `pipeline_documents` for working state. Three
+chat streaming. All queues use `pipeline_documents` for working state. Three
 delivery attempts are allowed for transient failures. A failed stage appears in
 `pipeline_dead_letters` with its document ID, run number, stage, and error type.
 An operator can replay the current failed run with
@@ -261,6 +261,14 @@ match takes precedence over geocoders. Unresolved or ambiguous mentions are
 omitted. Background lookups skip public Nominatim. Google geocoding retains its
 account opt-in and quota controls; its geometry stays out of durable memory.
 Deleting a transcript message also deletes its index records and pending work.
+
+Creating or editing an itinerary saves the selected snapshot and queues
+`itinerary_indexing` in the same transaction. The worker follows the message
+stages and renders one document from the trip and itinerary names, known dates,
+and ordered step text. BM25 and embeddings share that text. Resolved places are
+linked through `itinerary_version_places` in the same publication transaction.
+The API backfills missing jobs for selected versions at startup. Recall filters
+to the selected version by ID before ranking across all three indexes.
 
 Indexing and recall use the configured Ollama embedding model. Pull
 `embeddinggemma` into the Ollama instance, or set `RETRIEVAL_EMBEDDING_MODEL` to
