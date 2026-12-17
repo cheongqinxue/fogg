@@ -1,5 +1,6 @@
 """Assemble functionality module tools into the master agent toolbox."""
 
+from backend.itineraries.tools import list_saved_itineraries, save_itinerary
 from gmaps.tools import (
     places_get,
     places_search_nearby,
@@ -58,6 +59,8 @@ def get_tools():
         routes_compute,
         routes_compute_matrix,
         map_set_viewport,
+        list_saved_itineraries,
+        save_itinerary,
         echo_destination,
         web_search,
         web_extract,
@@ -107,7 +110,12 @@ async def get_active_tools(*, tools=None):
     """Select tools for an account or restrict a standalone graph to unscoped tools."""
     source = get_tools() if tools is None else tools
     if request_credentials.get() is None:
-        account_tools = {*TOOL_CREDENTIAL_PROVIDERS, map_set_viewport.name}
+        account_tools = {
+            *TOOL_CREDENTIAL_PROVIDERS,
+            map_set_viewport.name,
+            list_saved_itineraries.name,
+            save_itinerary.name,
+        }
         return [tool for tool in source if tool.name not in account_tools]
 
     configurations = await get_user_tool_configuration()

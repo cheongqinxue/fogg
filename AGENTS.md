@@ -83,6 +83,7 @@ The app reads `AGENT_API_BASE_URL`, `AGENT_USER_ID`, and frontend port values fr
 | `agent/src/backend/places/` | `backend.places` | Account-owned Places, sourced notes schema, geographic types, and ordered geocoder resolution. |
 | `agent/src/backend/memory/retrieval/` | `backend.memory.retrieval` | Account-scoped hybrid BM25 + pgvector indexes, configurable Ollama embeddings, and stable async `add_point`, `remove_point`, `search` API. |
 | `agent/src/backend/ideas/` | `backend.ideas` | Capture schemas, quarantine checks, enrichment workflow, and the Postgres queue adapter. |
+| `agent/src/backend/itineraries/` | `backend.itineraries` | Account-owned itinerary snapshots and the `list_saved_itineraries` and `save_itinerary` agent tools. |
 
 **Call pattern:** construct a request (e.g. `PlacesTextSearchRequest(...)`), then `await req.call()`. The standalone gateway owns live quota reservations and reporting.
 

@@ -59,6 +59,8 @@ async def test_tool_status_lists_all_tools_and_reports_missing_keys(
         "routes_compute_matrix",
         "google_maps_geocoding",
         "map_set_viewport",
+        "list_saved_itineraries",
+        "save_itinerary",
         "echo_destination",
         "web_search",
         "web_extract",
