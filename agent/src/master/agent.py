@@ -16,7 +16,7 @@ from master.tools import get_tools
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
 
-DEFAULT_RECURSION_LIMIT = 5
+DEFAULT_RECURSION_LIMIT = 7
 
 SYSTEM_PROMPT = """You are a travel assistant. Help users plan trips. Keep answers concise.
 

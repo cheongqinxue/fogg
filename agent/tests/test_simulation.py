@@ -273,10 +273,7 @@ async def test_graph_selects_tool_transport_by_environment(monkeypatch, environm
                         }
                     ],
                 )
-            assert any(
-                m.additional_kwargs.get("lc_source") == "tool_evidence" and place_id in m.text
-                for m in messages
-            )
+            assert any(isinstance(m, ToolMessage) and place_id in m.text for m in messages)
             return AIMessage(content="Here are resorts.")
 
     monkeypatch.setenv("FOGG_ENV", environment)

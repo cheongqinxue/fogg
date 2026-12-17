@@ -214,7 +214,7 @@ async def test_graph_reserves_a_tool_free_final_answer_on_each_turn(
                 tool_calls=[{"name": "lookup", "args": {"priority": 1}, "id": f"call-{index}"}],
             )
             for index, content in enumerate(
-                ("", "Try the saved temple.", "", "The temple is in Nagano.")
+                ("", "", "Try the saved temple.", "", "", "The temple is in Nagano.")
             )
         ]
     )
@@ -271,8 +271,8 @@ async def test_graph_reserves_a_tool_free_final_answer_on_each_turn(
         assert "writing the final user-facing reply" in final_input[0].text
         assert "Saved temple in Nagano." in final_input[-1].text
 
-    assert executions == [1, 1]
-    assert bind_tools.call_count == 2
+    assert executions == [1, 1, 1, 1]
+    assert bind_tools.call_count == 4
 
 
 def test_final_answer_keeps_recall_but_omits_tool_errors_and_skips():
