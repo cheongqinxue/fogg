@@ -1,0 +1,57 @@
+"test_title": "Use the saved Zenkōji Temple idea to create one draft itinerary
+  with a single planned stop."
+"run": "2026-12-17T01:32:20.221Z"
+"results":
+  - "step": "1. Open the local Japan travel-notes page in a fresh tab and open the
+      Travel Assistant extension chat."
+    "expected": "Expected: The page loads without mentioning Zenkōji Temple, and
+      chat opens without asking the user to sign in."
+    "outcome": "pass"
+    "remarks": "The neutral Japan fixture loaded and authenticated chat opened."
+  - "step": "2. Ask: \"Use my saved temple idea in Nagano, Japan, to create and save
+      a new itinerary called Nagano Temple Visit. The temple should be the only
+      stop. Start and end at home and leave the dates open. No research or
+      bookings needed.\""
+    "expected": "Expected: The assistant confirms that it saved the draft itinerary
+      for Zenkōji Temple in Nagano."
+    "outcome": "pass"
+    "remarks": "Your new itinerary “Nagano Temple Visit” is saved, set to start and
+      end at home with the dates left open and featuring Zenkōji Temple, Nagano,
+      JP as the only stop. At Zenkōji Temple you’ll find the Sanmon Gate at
+      Zenkoji Temple."
+  - "step": "3. Inspect the signed-in account's trip and selected itinerary version
+      in the isolated Postgres database."
+    "expected": "Expected: Exactly one new draft trip has a selected first itinerary
+      named Nagano Temple Visit with no trip dates. Its ordered steps are
+      departure from home, a single activity at Zenkōji Temple, and return
+      home."
+    "outcome": "pass"
+    "remarks": "Postgres shows one new draft with the requested name, no dates, and
+      only Zenkōji Temple between the two home steps."
+"artifacts":
+  - "path": "scenario.md"
+    "caption": "Scenario Markdown used for this run."
+  - "path": "artifacts/agent-startup.log"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/chat-stream.jsonl"
+    "caption": "Timestamped chat SSE bodies emitted by the isolated API, without
+      HTTP headers."
+  - "path": "artifacts/itinerary-evidence.json"
+    "caption": "Diagnostic artifact generated during the run."
+  - "path": "artifacts/itinerary-reply.png"
+    "caption": "Screenshot evidence: itinerary-reply.png."
+  - "path": "artifacts/page@280f913ddba22de22db29207212b8bd7.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@4fd34b9accd780e400a58e8f8d9a7ee4.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/page@d91e61966f65efe55cf89cf279f35324.webm"
+    "caption": "Browser video recording of the scenario attempt."
+  - "path": "artifacts/phoenix-spans.json"
+    "caption": "Arize Phoenix spans for this UAT run, including LLM inputs and outputs."
+  - "path": "artifacts/phoenix-timeline.txt"
+    "caption": "Phoenix execution timeline and outgoing chat event timeline, each
+      with timestamps."
+  - "path": "artifacts/playwright/.last-run.json"
+    "caption": "Playwright runner status metadata."
+  - "path": "artifacts/visible-reply.txt"
+    "caption": "Reply text read from the browser chat after streaming."
