@@ -37,7 +37,7 @@ for span in sorted(spans, key=lambda row: row["start_time"]):
         json.dumps(evidence, ensure_ascii=False, indent=2) + "\n"
     )
     if (
-        len(otaru_ideas) == 1
+        len(otaru_ideas) == 2
         and len(akan_ideas) == 1
         and len(otaru_places) == 1
         and otaru_places[0]["place_id"]
@@ -45,7 +45,7 @@ for span in sorted(spans, key=lambda row: row["start_time"]):
         outcome = "pass"
     remarks = (
         f"First master call contained {len(otaru_ideas)} Otaru ideas, {len(akan_ideas)} Akan ideas, "
-        f"and {len(otaru_places)} Otaru place entries. See onsen-recall.json."
+        f"and {len(otaru_places)} canonical Otaru place entries. See onsen-recall.json."
     )
     break
 

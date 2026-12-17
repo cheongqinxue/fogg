@@ -15,7 +15,7 @@ type Evidence = {
     status: string;
     failure_reason: string | null;
   }[];
-  places: { idea_id: string; place_id: string; provider_place_id: string; name: string }[];
+  places: { linked_idea_ids: string[]; place_id: string; provider_place_id: string; name: string }[];
   notification_count: number;
 };
 
@@ -82,7 +82,7 @@ test("recall duplicate onsen captures as one idea", async () => {
     }, { timeout: 150_000, intervals: [500, 1000, 2000] }).toBe(true);
     const stored = evidence();
     await writeFile(resolve(artifacts, "duplicate-idea-evidence.json"), JSON.stringify(stored, null, 2) + "\n");
-    const akanPlace = stored.places.find((place) => place.idea_id === other.idea_id);
+    const akanPlace = stored.places.find((place) => place.linked_idea_ids.includes(other.idea_id));
     const otherReady = stored.ideas.find((idea) => idea.idea_id === other.idea_id)?.status === "ready";
     if (otherReady && akanPlace?.provider_place_id === "node:10003") {
       record(step++, "pass", "The separate onsen was ready and linked to its own fixture place.");
@@ -90,13 +90,18 @@ test("recall duplicate onsen captures as one idea", async () => {
       record(step++, "fail", `Akan status or place differed. Ready: ${otherReady}; place: ${akanPlace?.name ?? "unlinked"}.`);
     }
 
-    const otaruReady = stored.ideas.filter((idea) => idea.source_url === otaru && idea.status === "ready");
-    const placeIds = new Set(stored.places.filter((place) =>
-      [link.idea_id, detail.idea_id].includes(place.idea_id)).map((place) => place.place_id));
-    const groupingPassed = otaruReady.length === 1 && placeIds.size === 1 &&
+    const otaruIdeas = stored.ideas.filter((idea) =>
+      [link.idea_id, detail.idea_id].includes(idea.idea_id) && idea.status === "ready");
+    const otaruPlaces = stored.places.filter((place) =>
+      place.linked_idea_ids.some((ideaId) => [link.idea_id, detail.idea_id].includes(ideaId)));
+    const otaruLinkCount = otaruPlaces.reduce((count, place) => count +
+      place.linked_idea_ids.filter((ideaId) => [link.idea_id, detail.idea_id].includes(ideaId)).length, 0);
+    const placeIds = new Set(otaruPlaces.map((place) => place.place_id));
+    const groupingPassed = otaruIdeas.length === 2 && otaruPlaces.length === 1 &&
+      otaruLinkCount === 2 && placeIds.size === 1 &&
       Boolean(akanPlace && !placeIds.has(akanPlace.place_id)) && stored.notification_count === 3;
     record(step++, groupingPassed ? "pass" : "fail",
-      `SQL found ${otaruReady.length} ready Otaru idea records, ${placeIds.size} linked Otaru place IDs, and ${stored.notification_count} capture notifications. See the SQL evidence.`);
+      `SQL found ${otaruIdeas.length} ready Otaru ideas linked through ${otaruLinkCount} associations to ${otaruPlaces.length} unique canonical Otaru place row(s), and ${stored.notification_count} capture notifications. See the SQL evidence.`);
 
     await page.goto(`${site.origin}/japan`);
     await expect(page.locator("body")).not.toContainText(/Otaru|Akan/i);

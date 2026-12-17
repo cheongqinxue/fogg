@@ -44,13 +44,20 @@ def main() -> None:
         ).fetchall()
         idea_ids = [idea["idea_id"] for idea in ideas]
         places = conn.execute(
-            """SELECT ip.idea_id, p.place_id, p.name, p.country_code, p.parent_region,
+            """WITH linked_places AS (
+                   SELECT account_id, place_id,
+                          array_agg(idea_id ORDER BY idea_id) AS linked_idea_ids
+                   FROM idea_places
+                   WHERE account_id = %s AND idea_id = ANY(%s::uuid[])
+                   GROUP BY account_id, place_id
+               )
+               SELECT p.place_id, p.name, p.country_code, p.parent_region,
                       p.provider, p.provider_place_id,
-                      ST_X(p.point_geometry) AS longitude, ST_Y(p.point_geometry) AS latitude
-               FROM idea_places ip
+                      ST_X(p.point_geometry) AS longitude, ST_Y(p.point_geometry) AS latitude,
+                      lp.linked_idea_ids
+               FROM linked_places lp
                JOIN places p USING (account_id, place_id)
-               WHERE ip.account_id = %s AND ip.idea_id = ANY(%s::uuid[])
-               ORDER BY ip.idea_id, p.place_id""",
+               ORDER BY p.name, p.place_id""",
             (account_id, idea_ids),
         ).fetchall()
         notification = conn.execute(

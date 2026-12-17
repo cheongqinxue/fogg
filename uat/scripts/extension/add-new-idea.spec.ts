@@ -16,7 +16,7 @@ type IdeaEvidence = {
     failure_reason: string | null;
   }[];
   places: {
-    idea_id: string;
+    linked_idea_ids: string[];
     name: string;
     country_code: string;
     parent_region: string;
@@ -148,7 +148,7 @@ test("capture a temple photo as an idea", async () => {
       expect(idea.status, idea.failure_reason ?? "Idea must finish enrichment").toBe("ready");
       expect(places, `No account-scoped place association. See artifacts/${artifact}.`).toHaveLength(1);
       const temple = places[0];
-      expect(temple.idea_id).toBe(idea.idea_id);
+      expect(temple.linked_idea_ids).toContain(idea.idea_id);
       expect(temple.name.normalize("NFKD").replace(/\p{Mark}/gu, "")).toMatch(/zenko[- ]?ji|善光寺/i);
       expect(temple.country_code).toBe("JP");
       expect(temple.parent_region).toMatch(/nagano|長野/i);

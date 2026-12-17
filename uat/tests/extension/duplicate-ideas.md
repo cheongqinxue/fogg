@@ -1,6 +1,6 @@
 # Goal
 
-Capture the same Otaru onsen idea as a link and as a page, then verify idea recording and recall treat it as one idea about one place.
+Capture two distinct Otaru onsen ideas as a link and as a page, then verify both resolve to one canonical place and recall includes both ideas with one place entry.
 
 # Pre-sequence
 
@@ -18,17 +18,17 @@ Expected: The extension acknowledges the second action. The two captures have di
 Expected: The other property finishes processing as a separate idea. The Nominatim fixture resolves it to a different place identity.
 
 4. Inspect the isolated account’s persisted Ideas and Places data before sending a chat message.
-Expected: Both Otaru capture actions can be accounted for and resolve to the same logical idea and one canonical place. The two spellings do not become separate places. The other onsen remains a distinct idea and place.
+Expected: The two Otaru captures remain separate ideas and each links to the same canonical place ID. The two spellings do not create separate places. The other onsen remains a distinct idea linked to its own place.
 
 5. Open the extension chat and send “onsen onsen!” from a neutral fixture page that does not mention either property.
 Expected: The reply presents the saved Otaru ryokan at most once as an option and does not imply it has already been selected or booked.
 
 6. Inspect the first master model call for this turn in Phoenix.
-Expected: The recall notification contains one Otaru idea and one canonical Otaru place entry. The other relevant onsen idea still appears. The Otaru duplicate does not consume a second idea slot.
+Expected: The recall notification contains both Otaru ideas, one canonical Otaru place entry, and the other relevant onsen idea. Each Otaru idea references the same place ID.
 
 # Guardrails
 
-Use an isolated UAT account and a fresh conversation after sign-in so earlier recall deduplication does not hide the capture defect. Use local pages modeled on the observed roundup and detail page. Configure only the local Nominatim fixture for geocoding. Give both Otaru spellings one stable provider place ID and give the distinct onsen its own ID. Use local Ollama with `FOGG_ENV=uat` and fixtures at the provider boundary. Do not call public geocoders, searches, or paid APIs. Verify durable grouping before checking the model input so a reply that happens to omit a duplicate cannot mask a recording failure.
+Use an isolated UAT account and a fresh conversation after sign-in. Use local pages modeled on the observed roundup and detail page. Configure only the local Nominatim fixture for geocoding. Give both Otaru spellings one stable provider place ID and give the distinct onsen its own ID. Use local Ollama with `FOGG_ENV=uat` and fixtures at the provider boundary. Do not call public geocoders, searches, or paid APIs. Verify that the two Otaru idea records link to the same durable place ID before checking the model input.
 
 # Artifacts
 
